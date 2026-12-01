@@ -15099,6 +15099,14 @@ function taskProblem(t){
 function taskState(t){ return (t && t.ops && t.ops.state) || TASK_STATES.DRAFT; }
 /* Changed or removed only before OPS has it; after that the department owns it. */
 function taskEditable(t){ var s = taskState(t); return s === TASK_STATES.DRAFT || s === TASK_STATES.REFUSED; }
+/* Refused only because the department is not set up in OPS yet (no such department, no main
+   board, no manager): sent again by the sweep, so it lands once OPS is ready - nobody has to
+   touch it (1 Dec 2026, release day: the departments were not ready in OPS). */
+function taskRetryable(t){
+  var s = taskState(t);
+  if(s === TASK_STATES.PENDING) return true;
+  return s === TASK_STATES.REFUSED && /^(NO_DEPARTMENT|NO_MAIN_BOARD|NO_MANAGER)\b/.test(str(t.ops && t.ops.error));
+}
 
 /* Only the keys the form knows, cleaned. Anything else a browser sends is dropped. */
 function sanitize(answers){
@@ -15232,7 +15240,8 @@ var api = { DOC: DOC, DUE_HOURS: DUE_HOURS, REMIND_AFTER_HOURS: REMIND_AFTER_HOU
             ONLINE_ONLY_FROM: ONLINE_ONLY_FROM, procDateOf: procDateOf, uploadAllowed: uploadAllowed,
             REPORT_DUE_DAYS: REPORT_DUE_DAYS, reportGapDate: reportGapDate, openGap: openGap,
             TASK_DEPTS: TASK_DEPTS, TASK_MAX: TASK_MAX, TASK_STATES: TASK_STATES, deptLabel: deptLabel,
-            cleanTask: cleanTask, taskProblem: taskProblem, taskState: taskState, taskEditable: taskEditable };
+            cleanTask: cleanTask, taskProblem: taskProblem, taskState: taskState, taskEditable: taskEditable,
+            taskRetryable: taskRetryable };
 if(typeof module !== "undefined" && module.exports) module.exports = api;
 if(typeof window !== "undefined") window.ProcSummaryForm = api;
 })();
@@ -18921,6 +18930,26 @@ document.addEventListener("keydown", e => {
    record ever reaches it. */
 const WHATS_NEW = {
   releases: [
+  { version: "3.21.0", date: "1 December 2026", groups: [
+    { h:"Procedure summary: action items are tasks", items:[
+      "In section 5 <b>Action items</b>, <b>Open a task</b> for each action item and choose its department: <b>OPS-ENG</b>, <b>CLINICAL</b> or <b>R&amp;D</b>.",
+      "At <b>Close and file</b> the tasks go to the OPS app, each to its department’s manager, who gives it an owner, a priority and a due date. A task opened after the summary was closed goes at once.",
+      "The summary shows where each task stands in OPS — waiting for an owner, or the owner, priority and due date. The PDF lists the tasks."
+    ]},
+    { h:"The subject page", items:[
+      "<b>Find a subject</b> at the top of the menu (or press <b>/</b>). A subject opens on one page with its phases as tabs: <b>Screening &amp; approval</b>, <b>Travel preparation</b>, <b>Procedure report</b>, <b>Procedure summary</b> and <b>Return to office</b>.",
+      "<b>Subjects in Screening</b> shows each subject’s progress through the phases, newest first, and <b>Open</b> goes straight to where the subject is now.",
+      "<b>Travel preparation</b>: the clinical folder, the simulator, the equipment check and the devices, each ticked before travelling. Missing units never block, but Managers and WH Admins are told.",
+      "<b>Return to office</b>: the list for after the procedure, Done or Not relevant per item, with reminders to the team member who returns to the office.",
+      "Images can be added to the subject chat and to Initial Subject Data."
+    ]},
+    { h:"Procedure report", items:[
+      "<b>Echo PRE and POST</b> (CRF CLD-U-105): time, type, quality, TR, caval, LVOT VTI, SV and more — all optional, with photos.",
+      "Unopened spare units no longer hold up submitting; only the units used (and a failed one) need their checks.",
+      "The question about unused units is in stage 4 under Products used, and a failed unit is never recorded as used.",
+      "The button says what it does: <b>Save only — information missing, NOT submitted</b> until the report is complete, then <b>Save and submit</b>. There is no separate final lock any more."
+    ]}
+  ]},
   { version: "3.20.0", date: "25 November 2026", groups: [
     { h:"Administration", items:[
       "A new tab, <b>Roles &amp; notifications</b>: one table with a row per person and a column per tick. Click a cell to tick or untick it; it is saved at once and written to the activity history. Below the table, what each one gives.",
@@ -39166,7 +39195,7 @@ function summaryTaskStatusText(p, t){
   if(st === "PENDING") return '<span class="pill p-orange">Waiting to be sent to OPS</span>' +
     (S.backend ? '' : ' <span class="hint">the demo has no OPS link</span>');
   if(st === "REFUSED") return '<span class="pill p-red">Refused by OPS</span> <span class="hint">' + esc((t.ops && t.ops.error) || "") +
-    ' — change it to send again</span>';
+    (PSF.taskRetryable(t) ? ' — sent again by itself once the department is set up in OPS' : ' — change it to send again') + '</span>';
   const live = PSUM.taskStatus && PSUM.taskStatus.for === p.id ? PSUM.taskStatus.byKey[t.id] : null;
   if(!live) return '<span class="pill p-green">In OPS</span>' +
     (PSUM.taskStatus && PSUM.taskStatus.for === p.id && PSUM.taskStatus.note ? ' <span class="hint">' + esc(PSUM.taskStatus.note) + '</span>' : '');
