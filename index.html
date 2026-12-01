@@ -158,6 +158,151 @@ textarea{min-height:70px; resize:vertical;}
 .chat-item.crit{border-left-color:var(--brand);}
 .chat-item.solved{opacity:.75;}
 .chat-text{white-space:pre-wrap; margin:4px 0;}
+/* Images in the chat and in Initial Subject Data (26 Nov 2026). */
+.subj-thumbs{display:flex; flex-wrap:wrap; gap:6px; margin:6px 0;}
+.subj-thumb{position:relative; display:inline-block;}
+.subj-thumb img{width:84px; height:84px; object-fit:cover; border-radius:6px; border:1px solid var(--line, #ddd); display:block;}
+.subj-thumb-x{position:absolute; top:-6px; right:-6px; width:20px; height:20px; border-radius:50%; border:0;
+  background:#c0392b; color:#fff; font-weight:700; line-height:18px; padding:0; cursor:pointer;}
+
+/* ---- THE SUBJECT PAGE (26 Nov 2026) ---- */
+/* ---- 29 Nov 2026: five phases, rails green when done, travel rows, Home cards in one row ---- */
+.ws-prog, .ws-mini, .wso-prog, .wso-prog-l{grid-template-columns:repeat(5,minmax(0,1fr)) !important;}
+.wso-prog-h, .wso-prog{min-width:400px;}
+.ws-framed .rail-i.done{background:var(--ok-bg); border-color:#b9e3c8;}
+.ws-framed .rail-i.done .rail-t b{color:var(--ok-fg);}
+.scr-rail{flex-wrap:wrap; margin:0 0 12px;}
+.scr-rail .rail-i{min-width:150px; flex:1 1 150px;}
+.scr-rail .rail-i.locked{opacity:.55;}
+.tp-row{display:flex; align-items:center; gap:10px; flex-wrap:wrap; border-bottom:1px solid var(--line-2); padding:4px 0;}
+.tp-row .check{margin:0; flex:1 1 320px;}
+.tp-row.na{opacity:.7;}
+.tp-qty{min-width:90px; color:var(--muted); font-size:12.5px;}
+.tp-simt{flex:1 1 320px;}
+.tp-simg h3{margin:12px 0 4px;}
+.tp-vx{display:inline-flex; gap:4px;}
+.tp-vx .tp-v{background:var(--ok-line); border-color:var(--ok-line); color:#fff;}
+.tp-vx .tp-x{background:var(--bad-line); border-color:var(--bad-line); color:#fff;}
+.tp-vx .tp-na{background:var(--grey-fg); border-color:var(--grey-fg); color:#fff;}
+.tp-row.bad .tp-simt{color:var(--bad-fg);}
+.ro-note{flex:1 1 220px; min-width:180px;}
+.tp-xnote{flex:1 1 100%; margin:2px 0 4px; border-color:var(--bad-line);}
+body.ws-mode .nav-cards{display:flex; gap:8px;}
+body.ws-mode .nav-card{flex:1 1 0; min-width:0; padding:10px 12px; gap:4px;}
+body.ws-mode .nav-card-ic{width:30px; height:30px;}
+body.ws-mode .nav-card-d{font-size:11.5px;}
+@media (max-width:820px){ body.ws-mode .nav-cards{flex-wrap:wrap;} body.ws-mode .nav-card{flex:1 1 40%;} }
+.ws-head{padding:0 0 6px; margin:0 0 4px;}
+/* Only the phases stay on screen; the report's own rail and save strip sit under them. */
+.ws-framed .ws-head{display:contents;}     /* so the strip sticks for the whole page, not inside the header */
+.ws-framed .ws-top{margin-bottom:8px;}
+.ws-framed .ws-prog{position:sticky; top:0; z-index:25; background:var(--bg); padding:6px 0; margin-bottom:8px;}
+.ws-framed [data-acc], .ws-framed .card.stage{scroll-margin-top:calc(var(--wsh, 0px) + 10px);}
+.ws-framed .rail{top:var(--wsh, 0px);}
+.ws-framed .cf-state-wrap{top:var(--wsh, 0px);}
+.ws-top{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:8px;}
+.ws-id{display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:15px;}
+.ws-id b{font-size:18px;}
+.ws-prog{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px;}
+.ws-ph{display:flex; gap:8px; align-items:flex-start; text-align:left; background:var(--card); border:1px solid var(--line);
+  border-radius:var(--radius); padding:8px 10px; cursor:pointer; font:inherit; color:inherit; min-width:0;}
+.ws-ph:hover{background:#f7f9fb;}
+.ws-ph.on{border-color:var(--brand-md); box-shadow:inset 0 -3px 0 var(--brand-md); background:var(--brand-wash);}
+.ws-ph-n{flex:0 0 24px; height:24px; border-radius:50%; display:grid; place-items:center; font-size:12px; font-weight:700;
+  background:var(--grey-bg); color:var(--grey-fg);}
+.ws-ph.s-done .ws-ph-n{background:var(--ok-line); color:#fff;}
+.ws-ph.s-active .ws-ph-n{background:var(--brand-md); color:#fff;}
+.ws-ph.s-stop .ws-ph-n{background:var(--warn-line); color:#fff;}
+.ws-ph.s-na{opacity:.6;}
+.ws-ph-t{display:flex; flex-direction:column; min-width:0; flex:1;}
+.ws-ph-t b{font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.ws-ph-t small{font-size:11.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.ws-ph-t small{white-space:normal; line-height:1.3;}
+.ws-ph-t small.ws-ph-2{color:var(--faint);}
+/* Subjects in Screening, the subject page's table (29 Nov 2026) */
+.btn-reg{margin-left:auto; background:#c0392b; border-color:#c0392b; color:#fff; font-weight:700;}
+.btn-reg:hover{background:#a93226; border-color:#a93226;}
+.wso-chips{display:flex; gap:8px; flex-wrap:wrap; margin:0 0 10px;}
+.wso-chip{display:flex; flex-direction:column; align-items:flex-start; min-width:120px; padding:8px 12px; border:1px solid var(--line);
+  border-radius:10px; background:#fff; cursor:pointer; font:inherit; color:inherit; text-align:left;}
+.wso-chip b{font-size:20px; line-height:1.1;} .wso-chip span{font-size:12px; color:var(--muted);}
+.wso-chip.on{border:2px solid var(--brand-md); padding:7px 11px;}
+.wso-filters{margin:0 0 6px;} .wso-filters summary{cursor:pointer; color:var(--ink-2); font-weight:600; margin-bottom:6px;}
+.wso-table td{vertical-align:top;}
+.wso-prog-h{min-width:330px;}
+.wso-prog-l{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; font-size:10.5px; font-weight:500; text-transform:none;
+  letter-spacing:0; color:var(--muted); margin-top:3px;}
+.wso-prog{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; min-width:330px;}
+.wso-bar{display:block; height:8px; border-radius:4px; background:var(--line-2); overflow:hidden;}
+.wso-bar i{display:block; height:100%; background:var(--brand-md);}
+.wso-seg small{display:block; font-size:11px; margin-top:3px; color:var(--muted); white-space:nowrap;}
+.wso-seg.s-done .wso-bar i{background:var(--ok-line);} .wso-seg.s-done small{color:var(--ok-fg);}
+.wso-seg.s-active small{color:var(--brand-dk); font-weight:600;}
+.wso-seg.s-stop .wso-bar i{background:var(--warn-line);} .wso-seg.s-stop small{color:var(--warn-fg); font-weight:600;}
+.wso-now{max-width:220px; font-size:12.5px;}
+.ws-ph-bar{display:block; height:4px; border-radius:2px; background:var(--line-2); margin-top:5px; overflow:hidden;}
+.ws-ph-bar i{display:block; height:100%; background:var(--brand-md);}
+.ws-ph.s-done .ws-ph-bar i{background:var(--ok-line);}
+.ws-ph.s-stop .ws-ph-bar i{background:var(--warn-line);}
+.ws-framed .scr-pt-field, .ws-framed #cf-who, .ws-framed #ps-back{display:none !important;}
+.ws-mini{display:grid; grid-template-columns:repeat(4,1fr); gap:3px; width:120px;}
+.ws-mini-seg{height:7px; border-radius:3px; background:var(--line-2); overflow:hidden;}
+.ws-mini-seg i{display:block; height:100%; background:var(--brand-md);}
+.ws-mini-seg.s-done i{background:var(--ok-line);} .ws-mini-seg.s-stop i{background:var(--warn-line);}
+.ws-mini-seg.s-na{background:repeating-linear-gradient(45deg,var(--line-2),var(--line-2) 3px,#fff 3px,#fff 6px);}
+.ws-mini-t{font-size:11px; margin-top:2px; white-space:nowrap;}
+#ws-search{padding:8px 10px 4px; position:relative;}
+.ws-s-box{display:flex; align-items:center; gap:6px; background:#fff; border:1px solid var(--line); border-radius:8px; padding:0 8px;}
+.ws-s-box svg{width:15px; height:15px; color:var(--muted); flex:0 0 auto;}
+.ws-s-box input{border:0; outline:0; padding:8px 0; flex:1; min-width:0; font:inherit; background:transparent;}
+.ws-s-box kbd{font-size:11px; color:var(--muted); border:1px solid var(--line); border-radius:4px; padding:0 5px;}
+.ws-s-box:focus-within{border-color:var(--brand-md); box-shadow:0 0 0 2px var(--brand-wash);}
+#ws-dd{position:absolute; left:10px; right:10px; top:46px; z-index:60; background:#fff; border:1px solid var(--line);
+  border-radius:8px; box-shadow:0 8px 24px rgba(20,32,43,.16); max-height:360px; overflow:auto;}
+.ws-dd-i{display:block; width:100%; text-align:left; border:0; background:none; padding:7px 10px; cursor:pointer; font:inherit; color:inherit;}
+.ws-dd-i small{display:block; color:var(--muted); font-size:11.5px;}
+.ws-dd-i.hl, .ws-dd-i:hover{background:var(--brand-wash);}
+#ws-recent .nav-lbl{margin-top:6px;}
+/* Report sections: what kind of information each part holds. */
+.rsec{border-left:3px solid var(--rs, var(--line)); padding:2px 0 6px 12px; margin:10px 0;}
+.rsec-hd{display:flex; align-items:center; gap:6px; font-size:11px; font-weight:700; letter-spacing:.6px;
+  text-transform:uppercase; color:var(--rs, var(--muted)); margin:0 0 8px;}
+.rsec-hd i, .rsec-chip i{width:8px; height:8px; border-radius:50%; background:var(--rs); display:inline-block;}
+.k-clin{--rs:#1f6fb2;} .k-prod{--rs:#8a5a00;} .k-doc{--rs:#6b3fa0;} .k-close{--rs:#14622f;}
+.rsec-chips{display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:8px 0;}
+.rsec-chip{display:inline-flex; align-items:center; gap:5px; border:1px solid var(--line); background:#fff; border-radius:14px;
+  padding:3px 10px; font:inherit; font-size:12px; cursor:pointer;}
+.rsec-chip.on{border-color:var(--rs, var(--brand-md)); background:var(--brand-wash); font-weight:600;}
+#cform[data-cat="clin"] .rsec:not(.k-clin), #cform[data-cat="prod"] .rsec:not(.k-prod),
+#cform[data-cat="doc"] .rsec:not(.k-doc), #cform[data-cat="close"] .rsec:not(.k-close){display:none;}
+/* Travel preparation */
+.tp-sec.off .card-bd{opacity:.7;}
+.tp-item{align-items:flex-start;}
+.tp-sig{margin-left:6px; font-size:11px;}
+.tp-plan{gap:14px; flex-wrap:wrap;}
+.tp-hist summary{cursor:pointer; list-style:none;}
+/* TEST MODE: the mails that were not sent */
+#tm-panel{position:fixed; right:16px; bottom:16px; z-index:900; width:min(380px, calc(100vw - 32px)); background:#fff;
+  border:2px solid #c0392b; border-radius:10px; box-shadow:0 10px 30px rgba(20,32,43,.25);}
+.tm-hd{display:flex; align-items:center; gap:8px; padding:8px 10px; background:#fdeceb; border-radius:8px 8px 0 0;}
+.tm-hd svg{width:18px; height:18px; color:#c0392b;} .tm-hd span{color:var(--muted); font-size:12px; margin-left:auto;}
+.tm-x{border:0; background:none; font-size:20px; line-height:1; cursor:pointer; padding:0 4px;}
+.tm-list{max-height:260px; overflow:auto;}
+.tm-i{display:block; width:100%; text-align:left; border:0; border-top:1px solid var(--line-2); background:none; padding:8px 10px;
+  cursor:pointer; font:inherit; color:inherit;}
+.tm-i:hover{background:var(--brand-wash);} .tm-i small{display:block; color:var(--muted); font-size:11.5px; word-break:break-all;}
+.tm-ft{padding:8px 10px; border-top:1px solid var(--line-2);}
+#tm-view{position:fixed; inset:0; z-index:950;}
+.tm-v-bg{position:absolute; inset:0; background:rgba(20,32,43,.45);}
+.tm-v{position:absolute; inset:24px; max-width:900px; margin:0 auto; background:#fff; border-radius:10px; display:flex;
+  flex-direction:column; overflow:hidden;}
+.tm-v .card-hd h2{display:flex; align-items:center; gap:6px;} .tm-v .card-hd svg{width:18px; height:18px;}
+.tm-meta{padding:8px 16px; border-bottom:1px solid var(--line); font-size:13px; display:grid; gap:3px; word-break:break-word;}
+.tm-body{flex:1; border:0; width:100%; background:#fff;}
+@media (max-width:820px){
+  .ws-prog{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .tm-v{inset:8px;}
+}
 .chat-sig{font-size:12px; color:var(--muted);}
 .chat-reply{margin:6px 0 0 14px; padding:4px 0 0 8px; border-left:2px solid var(--line-2);}
 .chat-rem{margin:6px 0 0; font-size:13px;}
@@ -12400,7 +12545,273 @@ function responsibleCpm(locations, siteId, users){
   return clinicManagerOf(users);
 }
 
+/* ---- TRAVEL PREPARATION (26 Nov 2026, the owner; lists replaced 29 Nov 2026) ----------------------
+   Before the team leaves for the procedure. Four parts, in this order (the owner, 29 Nov):
+   1. the clinical folder - his list, with quantities; 2. the simulator - waits at the site, or
+   comes with the team, and then the whole DGD-088 Rev 18 list is marked V/X (recorded only, never
+   blocks); 3. the equipment check; 4. the devices at the site - automatic (the page reads the
+   reserved units), plus what happens to the unused ones (stay / back / head office / other + text).
+   Missing units never block Ready to travel: they warn, and Managers and WH Admins are told 3 days
+   before the procedure and when Ready is pressed with gaps (server). Any internal user ticks and
+   marks Ready; every action signed. Stored as p.travelPrep, written ONLY by
+   POST /api/patients/:id/travel-prep (server-owned). */
+var TRAVEL_FOLDER = [
+  ["slides", "Connected Slides", "2"], ["crimped", "Crimped module drawing", "1"], ["deployed", "Deployed module drawing", "1"],
+  ["markers", "Implant with markers locations", "1"], ["procform", "Procedure Form", "3"], ["shortform", "Short Procedure Form", "3"],
+  ["cld014", "CLD-014 Usability Questionnaire", "3"], ["sop", "Short specific SOP", "1"], ["biohazard", "Biohazard labels", "10"],
+  ["card", "Patient card", "2"], ["ports", "Ports' map", "1"], ["aelog", "Patient file study - AE log", "1"],
+  ["deficiency", "Patient file study - Device Deficiency", "1"],
+  ["dgd081", "Laminated DGD-081 Proposed Protocols for pre and post-implantation management", "2"],
+  ["dgd088h", "DGD-088 Clinical Procedure - Hospital equipment (Laminated)", "1"],
+  ["dgd088k", "DGD-088 Clinical Procedure - Company Kit (Laminated)", "1"],
+  ["cld012", "CLD-012/CLD-U-099 Clinical Procedure Check Lists Trillium/Unica", "1"],
+  ["cld020", "CLD-020/CLD-U-052 Rinsing and flushing instructions (Laminated)", "1"],
+  ["cld022", "CLD-022/CLD-U-051 Sterile Room Checklist (Laminated)", "1"],
+  ["cldu104", "CLD-U-104 Procedure summary template", "1 per patient"],
+  ["roadmap", "Road Map with the desired deployment configuration", "1"]
+];
+var TRAVEL_EQUIPMENT = [
+  ["implants", "Training implants - the right size, in good condition"],
+  ["model", "Physical anatomical model", "", true],           // true: may be marked Not needed
+  ["roadmap", "Physical Road Map, and the updated one is in the app"],
+  ["ppt", "PPT updated, and all the information is in the app - checked"],
+  ["tablet", "Tablet charged, with the procedure report open on it"]
+];
+/* DGD-088 Rev 18, Simulator Training Equipment - only when the simulator comes with the team. */
+var TRAVEL_SIM = [
+  { k: "am", title: "Anatomical Models", items: [
+    ["am1", "Ensure that all Anatomical Models include the necessary syringes and connectors"],
+    ["am2", "Verify that all of the Anatomical Models are marked and match the patients"]] },
+  { k: "lk", title: "Laminar Simulator Kit and Anatomical Model Functionality", items: [
+    ["lk1", "RA chamber (with two short outflow silicon tubes)", "1"], ["lk2", "Water pump + reservoir tank", "1"],
+    ["lk3", "Pump inflow and IVC-SVC silicon tubes", "1"], ["lk4", "Pump outflow silicon tube", "1"],
+    ["lk5", "Fill the pump reservoir with water, then insert the IVC-SVC silicon tubes into the RA chamber and connect the pump's inflow and outflow tubes to the RA chamber using the CPC connectors"],
+    ["lk6", "Mount the relevant anatomical models to the simulator using the RA connectors, and ensure that all O-rings are fit and mounted properly"],
+    ["lk7", "Connect the pump to the power supply using a power strip with switch and run the simulator, check for leaks in both the anatomical models and the Laminar Simulator Kit"],
+    ["lk8", "Check the GORE sealing and functionality using a compatible syringe, ensure that there is no leak between the silicon tube and the Gore introducer"],
+    ["lk9", "Check the CF ports ability to be flushed. If necessary, clean or replace them"],
+    ["lk10", "Verify that the written angles are relevant to the anatomical models and erase all non-relevant angles from the simulator RA chamber"]] },
+  { k: "ds", title: "Delivery System", items: [
+    ["ds1", "Two compatible Training delivery systems", "2"],
+    ["ds2", "Small Unica (training implant)", "2"], ["ds3", "Medium Unica (training implant)", "2"],
+    ["ds4", "Large Unica (training implant)", "2"], ["ds5", "Extra Large Unica (training implant)", "2"],
+    ["ds6", "Inspect the DS from the inside and outside - ensure the delivery systems are intact and functional"],
+    ["ds7", "Close the DSs ports to prevent water outflow during the training"]] },
+  { k: "ef", title: "Equipment Folder", items: [
+    ["ef1", "Stiff 260cm .035\" Guide wire", "2"], ["ef2", "Stiff 180cm .035\" Guide wire", "2"], ["ef3", "Soft 260cm .035\" Guide wire", "2"],
+    ["ef4", "Pigtail catheter", "2"], ["ef5", "Multi purpose catheter", "2"], ["ef6", "Extension lines", "2"],
+    ["ef7", "27x2 N70 O-Rings (properly labelled)", "10"], ["ef8", "25x2 N70 O-Rings (properly labelled)", "10"]] },
+  { k: "ae", title: "Additional Equipment", items: [
+    ["ae1", "UV set", "1"], ["ae2", "4011 adhesive", "1"], ["ae3", "Extension Electric Cable", "1"], ["ae4", "Power strip with switch", "1"],
+    ["ae5", "Electrical adapter", "2"], ["ae6", "220V to 110V voltage converter (for US/Canada)", "1"], ["ae7", "Crimping cone", "2"],
+    ["ae8", "3 Way stop cock", "2"], ["ae9", "Zip ties (Large and Small)", "2"], ["ae10", "Vaseline", "1"],
+    ["ae11", "Gore introducer + syringe", "1"], ["ae12", "Contrast Fluid", "1"], ["ae13", "Alcohol pads pack", "1"],
+    ["ae14", "20ml syringes", "4"], ["ae15", "Anatomical Models spare connectors set (4 IVC/SVC connectors + 2 Valve connectors)", "1"]] },
+  { k: "tp", title: "Tool Pouch", items: [
+    ["tp1", "Big cutter", "1"], ["tp2", "Small Cutter", "1"], ["tp3", "Pliers", "1"], ["tp4", "Scissors", "1"],
+    ["tp5", "If rust exists on the tools, perform the rust removal procedure as outlined in PRD-232"]] },
+  { k: "rk", title: "Radiation Kit", note: "The radiation tags are stored in a protective case and hand-carried by a team member during flights.", items: [
+    ["rk1", "Radiation tags", "2 per person"], ["rk2", "Lead Apron + Thyroid Collar", "1 per person"], ["rk3", "Protective Glasses", "2"]] }
+];
+var TRAVEL_PLANS = { stay: "Stay at the site", back: "Come back with the team", hq: "Sent to head office", other: "Other" };
+var TRAVEL_SIM_MODES = { site: "Waits for me at the site", with: "Comes with me" };
+/* Kept for the screens: the four parts in their order. */
+var TRAVEL_SECTIONS = [
+  { k: "folder", title: "Clinical folder is ready", items: TRAVEL_FOLDER },
+  { k: "sim", title: "Simulator" },
+  { k: "equipment", title: "Equipment check", items: TRAVEL_EQUIPMENT },
+  { k: "devices", title: "Devices at the site - and after the procedure", plan: true }
+];
+
+function travelPrepOf(p){
+  var t = (p && p.travelPrep) || {};
+  return { ticks: t.ticks || {}, sim: t.sim || null, simMarks: t.simMarks || {}, plan: t.plan || null,
+           ready: t.ready || null, history: t.history || [], unitAlerts: t.unitAlerts || [] };
+}
+function travelItem(key){
+  var parts = String(key || "").split("."), list = parts[0] === "folder" ? TRAVEL_FOLDER : parts[0] === "equipment" ? TRAVEL_EQUIPMENT : null;
+  if(!list) return null;
+  for(var i = 0; i < list.length; i++) if(list[i][0] === parts[1]) return list[i];
+  return null;
+}
+function travelSimItem(key){
+  for(var g = 0; g < TRAVEL_SIM.length; g++) for(var i = 0; i < TRAVEL_SIM[g].items.length; i++)
+    if(TRAVEL_SIM[g].items[i][0] === key) return TRAVEL_SIM[g].items[i];
+  return null;
+}
+/* {done, total, missing[], ready}. The simulator's V/X marks are recorded only (the owner) - what
+   counts is that it was decided whether it waits at the site or comes with the team. */
+function travelProgress(p){
+  var t = travelPrepOf(p), done = 0, total = 0, missing = [];
+  function count(prefix, list){
+    for(var i = 0; i < list.length; i++){
+      total++;
+      var tk = t.ticks[prefix + "." + list[i][0]];
+      if(tk && (tk.done || tk.na)) done++; else missing.push(list[i][1]);
+    }
+  }
+  count("folder", TRAVEL_FOLDER);
+  total++; if(t.sim && TRAVEL_SIM_MODES[t.sim.value]) done++; else missing.push("Simulator: waits at the site or comes with me");
+  count("equipment", TRAVEL_EQUIPMENT);
+  total++;
+  if(t.plan && TRAVEL_PLANS[t.plan.value] && (t.plan.value !== "other" || String(t.plan.text || "").trim())) done++;
+  else missing.push("What happens to the unused units");
+  return { done: done, total: total, missing: missing, ready: !!t.ready };
+}
+/* One action from the route (or the standalone page). Pure: returns {travelPrep} or {error}. */
+function applyTravelAction(p, action, actor, at){
+  var t = JSON.parse(JSON.stringify(travelPrepOf(p)));
+  var a = action || {};
+  var sign = { by: actor.email, byName: actor.name || actor.email, at: at };
+  function err(code, message){ return { error: { code: code, message: message } }; }
+  function hist(o){ o.by = sign.by; o.byName = sign.byName; o.at = at; t.history.push(o); }
+  var locked = a.type !== "READY" && a.type !== "UNREADY" && a.type !== "UNIT_ALERT" && t.ready;
+  if(locked) return err("READY", "Travel preparation is marked ready. Take that back first.");
+  if(a.type === "TICK"){
+    var item = travelItem(a.key);
+    if(!item) return err("BAD_ITEM", "That is not an item on the travel checklist.");
+    if(a.na && !item[3]) return err("BAD_ITEM", "Only the anatomical model can be marked Not needed.");
+    t.ticks[a.key] = { done: !!a.done && !a.na, na: !!a.na, by: sign.by, byName: sign.byName, at: at };
+    hist({ type: a.na ? "NOT_NEEDED" : a.done ? "TICK" : "UNTICK", key: a.key, label: item[1] });
+  }else if(a.type === "SIM_MODE"){
+    if(!TRAVEL_SIM_MODES[a.value]) return err("BAD_ITEM", "Choose whether the simulator waits at the site or comes with you.");
+    t.sim = { value: a.value, by: sign.by, byName: sign.byName, at: at };
+    hist({ type: "SIM_MODE", key: a.value, label: "Simulator: " + TRAVEL_SIM_MODES[a.value] });
+  }else if(a.type === "SIM_MARK"){
+    var si = travelSimItem(a.key);
+    if(!si) return err("BAD_ITEM", "That is not an item on the simulator list.");
+    if(["V", "X", ""].indexOf(a.mark) < 0) return err("BAD_ITEM", "Mark it V or X.");
+    if(a.mark) t.simMarks[a.key] = { mark: a.mark, by: sign.by, byName: sign.byName, at: at };
+    else delete t.simMarks[a.key];
+    hist({ type: "SIM_MARK", key: a.key, label: si[1] + (a.mark ? ": " + a.mark : ": cleared") });
+  }else if(a.type === "SIM_NOTE"){
+    /* An optional comment on an item marked X (29 Nov 2026, the owner) - never required. */
+    var sn = travelSimItem(a.key), cur = t.simMarks[a.key];
+    if(!sn) return err("BAD_ITEM", "That is not an item on the simulator list.");
+    if(!cur || cur.mark !== "X") return err("BAD_ITEM", "A comment goes with an item marked X.");
+    cur.note = String(a.note || "").trim().slice(0, 300);
+    cur.noteBy = sign.by; cur.noteByName = sign.byName; cur.noteAt = at;
+    hist({ type: "SIM_NOTE", key: a.key, label: sn[1] + (cur.note ? ": " + cur.note : ": comment removed") });
+  }else if(a.type === "PLAN"){
+    if(!TRAVEL_PLANS[a.value]) return err("BAD_PLAN", "Choose what happens to the unused units.");
+    var text = String(a.text || "").trim().slice(0, 300);
+    if(a.value === "other" && text.length < 3) return err("NO_TEXT", "Write what happens to the unused units.");
+    t.plan = { value: a.value, text: a.value === "other" ? text : "", by: sign.by, byName: sign.byName, at: at };
+    hist({ type: "PLAN", key: a.value, label: TRAVEL_PLANS[a.value] + (t.plan.text ? ": " + t.plan.text : "") });
+  }else if(a.type === "READY"){
+    var pr = travelProgress({ travelPrep: t });
+    if(pr.missing.length) return err("NOT_DONE", "Still open: " + pr.missing.join("; ") + ".");
+    t.ready = sign;
+    hist({ type: "READY" });
+  }else if(a.type === "UNREADY"){
+    if(!t.ready) return err("NOT_READY", "It is not marked ready.");
+    if(String(a.reason || "").trim().length < 3) return err("NO_REASON", "Say why it is taken back.");
+    hist({ type: "UNREADY", reason: String(a.reason).trim().slice(0, 300) });
+    t.ready = null;
+  }else{
+    return err("BAD_ACTION", "That is not something travel preparation can do.");
+  }
+  return { travelPrep: t };
+}
+
+/* ---- RETURN TO OFFICE (29 Nov 2026, the owner) --------------------------------------------------
+   After the procedure, back at the office. His "Upon returning to the office" table (CLD-U-099)
+   and the list he typed, merged without repeating anything - to be completed when he sends the
+   full CLD-U-099. Each item: Done or Not relevant (and a comment). "Remind me later" postpones the
+   reminders for the whole list to a date. The person responsible is the team member marked at
+   stage 9 as coming from and returning to the office (anat.scheduling.team_office); reminders go
+   to them 1 day after the procedure date and then every 2 days, until every item is answered.
+   Stored as p.returnOffice, written only by POST /api/patients/:id/return-office. */
+var RETURN_OFFICE = [
+  { k: "rep", title: "Reports", items: [["submitted", "Ensure the procedure report and the procedure summary were submitted"]] },
+  { k: "sim", title: "Simulator", items: [
+    ["connectors", "Take the connectors and syringes out of the anatomical models and move them to their proper location"],
+    ["noimplant", "Verify that no training implant remained inside the models"],
+    ["dss", "Move the training DSs to their proper location"],
+    ["angles", "Delete the angles marked on the RA chamber"],
+    ["dry", "Ensure the simulator is dry"],
+    ["consumables", "Add consumables to the simulator"],
+    ["tags", "Return the radiation tags to their place"],
+    ["engineering", "Inform the engineering team about every malfunction or problem that needs fixing in the simulator set (detail it in the comment)", true]] },
+  { k: "model", title: "Anatomical model", items: [["handover", "Return the pliable / anatomical model to the clinical team"]] },
+  { k: "impl", title: "Training implants", items: [
+    ["airdry", "Put the training implants in the open air until they are dry"],
+    ["inspect", "Inspect the training implants and, if they are OK, move them to their place in the warehouse"]] },
+  { k: "used", title: "Used clinical equipment", items: [
+    ["clean", "Clean the used DS and all clinical and peripheral equipment according to QAD-050 (until cleaning: in the returned products holding area, marked with a biohazard label); notify production when the cleaning is completed"],
+    ["unused", "Inspect all unused clinical devices (implants, DS, Gore) according to QAD-052, notify production, and move them to their location in the warehouse"]] },
+  { k: "close", title: "Paperwork and travel", items: [
+    ["images", "Verify that all required images were uploaded"],
+    ["shipform", "Hand the internal shipment form (or send a copy) to production, QA and the clinical engineer"],
+    ["suitcases", "Remove all tags from the suitcases and return them to their location in the warehouse"]] }
+];
+function returnOfficeOf(p){
+  var r = (p && p.returnOffice) || {};
+  return { marks: r.marks || {}, remindAt: r.remindAt || null, history: r.history || [], reminders: r.reminders || [] };
+}
+function returnOfficeItem(key){
+  var parts = String(key || "").split(".");
+  for(var g = 0; g < RETURN_OFFICE.length; g++) if(RETURN_OFFICE[g].k === parts[0])
+    for(var i = 0; i < RETURN_OFFICE[g].items.length; i++) if(RETURN_OFFICE[g].items[i][0] === parts[1]) return RETURN_OFFICE[g].items[i];
+  return null;
+}
+function returnOfficeProgress(p){
+  var r = returnOfficeOf(p), done = 0, total = 0, open = [];
+  for(var g = 0; g < RETURN_OFFICE.length; g++) for(var i = 0; i < RETURN_OFFICE[g].items.length; i++){
+    total++;
+    var m = r.marks[RETURN_OFFICE[g].k + "." + RETURN_OFFICE[g].items[i][0]];
+    if(m && (m.state === "done" || m.state === "na")) done++; else open.push(RETURN_OFFICE[g].items[i][1]);
+  }
+  return { done: done, total: total, open: open, complete: total > 0 && done === total };
+}
+function applyReturnOfficeAction(p, action, actor, at, today){
+  var r = JSON.parse(JSON.stringify(returnOfficeOf(p)));
+  var a = action || {};
+  function err(code, message){ return { error: { code: code, message: message } }; }
+  function hist(o){ o.by = actor.email; o.byName = actor.name || actor.email; o.at = at; r.history.push(o); }
+  if(a.type === "MARK"){
+    var it = returnOfficeItem(a.key);
+    if(!it) return err("BAD_ITEM", "That is not an item on the return-to-office list.");
+    if(["done", "na", ""].indexOf(a.state) < 0) return err("BAD_ITEM", "Done or Not relevant.");
+    var note = String(a.note || "").trim().slice(0, 500);
+    if(a.state) r.marks[a.key] = { state: a.state, note: note, by: actor.email, byName: actor.name || actor.email, at: at };
+    else delete r.marks[a.key];
+    hist({ type: a.state ? (a.state === "done" ? "DONE" : "NOT_RELEVANT") : "CLEARED", key: a.key, label: it[1], note: note });
+  }else if(a.type === "REMIND_LATER"){
+    var d = String(a.date || "");
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return err("BAD_DATE", "Choose the date to be reminded on.");
+    if(today && d <= today) return err("BAD_DATE", "Choose a date after today.");
+    r.remindAt = { date: d, by: actor.email, byName: actor.name || actor.email, at: at };
+    hist({ type: "REMIND_LATER", label: "Remind me on " + d });
+  }else if(a.type === "CLEAR_REMIND"){
+    r.remindAt = null;
+    hist({ type: "CLEAR_REMIND" });
+  }else{
+    return err("BAD_ACTION", "That is not something the return-to-office list can do.");
+  }
+  return { returnOffice: r };
+}
+/* Is a reminder due today? 1 day after the procedure, then every 2 days; a remind-later date
+   holds them until that day (which then reminds). Days are YYYY-MM-DD strings. */
+function addDays(day, n){
+  var d = new Date(day + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+function returnOfficeReminderDue(procDay, today, lastSentDay, remindAtDay){
+  if(!procDay || !today) return false;
+  if(today < addDays(procDay, 1)) return false;
+  if(remindAtDay && today < remindAtDay) return false;
+  if(!lastSentDay) return true;
+  if(remindAtDay && lastSentDay < remindAtDay) return true;
+  return today >= addDays(lastSentDay, 2);
+}
+
 var api = {
+  TRAVEL_SECTIONS: TRAVEL_SECTIONS, TRAVEL_PLANS: TRAVEL_PLANS, TRAVEL_FOLDER: TRAVEL_FOLDER,
+  TRAVEL_EQUIPMENT: TRAVEL_EQUIPMENT, TRAVEL_SIM: TRAVEL_SIM, TRAVEL_SIM_MODES: TRAVEL_SIM_MODES,
+  travelPrepOf: travelPrepOf, travelProgress: travelProgress, applyTravelAction: applyTravelAction,
+  RETURN_OFFICE: RETURN_OFFICE, returnOfficeOf: returnOfficeOf, returnOfficeProgress: returnOfficeProgress,
+  applyReturnOfficeAction: applyReturnOfficeAction, returnOfficeReminderDue: returnOfficeReminderDue, addDays: addDays,
   ANAT_STAGES: ANAT_STAGES,
   ANAT_MANDATORY: ANAT_MANDATORY,
   SCREENING_STEPS: SCREENING_STEPS,
@@ -14611,7 +15022,7 @@ var SECTIONS = [
       type: "yn", specify: "Yes", specifyLabel: "by whom, what" }
   ]},
   { n: "5", title: "Action items", items: [
-    { k: "actionItems", n: "5", q: "Action items:", type: "yn", specify: "Yes" }
+    { k: "actionItems", n: "5", q: "Action items:", type: "yn", specify: "Yes", tasks: true }
   ]},
   { n: "6", title: "Comments", items: [
     { k: "comments", n: "6", q: "Comments:", type: "text", optional: true }
@@ -14628,7 +15039,7 @@ function str(v){ return v == null ? "" : String(v).trim(); }
 
 /* What must still be answered before the summary can be closed - by number, so the screen
    can say "3.6, 3.9" rather than a list of internal keys. */
-function missing(answers){
+function missing(answers, tasks){
   var a = answers || {}, out = [];
   allItems().forEach(function(it){
     if(it.optional) return;
@@ -14640,6 +15051,15 @@ function missing(answers){
     if(!v){ out.push(it.n); return; }
     if(it.type === "choice" && it.options.indexOf(v) < 0){ out.push(it.n); return; }
     if(it.type === "yn" && YN.indexOf(v) < 0){ out.push(it.n); return; }
+    if(it.tasks){
+      /* Action items are TASKS since 1 Dec 2026: "Yes" needs at least one (or the free text an
+         older summary already holds); "No" with tasks open contradicts itself. */
+      /* A task opened after closing is not part of the closed answers (the owner: it goes at once). */
+      var nt = (tasks || []).filter(function(t){ return !(t && t.afterClose); }).length;
+      if(v === "Yes" && !nt && !str(a[specifyKey(it)])) out.push(it.n + " (open at least one task)");
+      if(v === "No" && nt) out.push(it.n + " (answered No, but tasks are open)");
+      return;
+    }
     if(it.specify && v === it.specify && !str(a[specifyKey(it)])) out.push(it.n + " (" + (it.specifyLabel || "specify") + ")");
   });
   var sim = str(a.simTraining);
@@ -14647,6 +15067,38 @@ function missing(answers){
   if((a.trainedTeam || []).indexOf("Other") >= 0 && !str(a.trainedOther)) out.push("1.2 (other)");
   return out;
 }
+
+/* TASKS FROM THE SUMMARY (1 Dec 2026, the owner). Each action item is a task classified to a
+   department; at Close and file it goes to OPS, where the department's manager gives it an
+   owner, a priority and a due date. A task opened after closing goes at once. The summary
+   writer chooses only the department - never the owner (the owner). `k` is what OPS receives; OPS
+   maps it to its own department name in a setting (PivotalApi:TaskDepartments), so a
+   department renamed in OPS needs no change here. */
+var TASK_DEPTS = [
+  { k: "OPS_ENG",  label: "OPS-ENG" },
+  { k: "CLINICAL", label: "CLINICAL" },
+  { k: "RND",      label: "R&D" }
+];
+var TASK_MAX = 30;
+var TASK_STATES = { DRAFT: "DRAFT", PENDING: "PENDING", SENT: "SENT", REFUSED: "REFUSED" };
+function deptLabel(k){
+  for(var i = 0; i < TASK_DEPTS.length; i++) if(TASK_DEPTS[i].k === k) return TASK_DEPTS[i].label;
+  return "";
+}
+function cleanTask(t){
+  t = t || {};
+  return { title: str(t.title).replace(/[\r\n]+/g, " ").slice(0, 200), detail: str(t.detail).slice(0, 4000),
+           dept: deptLabel(str(t.dept)) ? str(t.dept) : "" };
+}
+function taskProblem(t){
+  var c = cleanTask(t);
+  if(c.title.length < 3) return "Give the task a title (at least 3 characters).";
+  if(!c.dept) return "Choose the department: " + TASK_DEPTS.map(function(d){ return d.label; }).join(" / ") + ".";
+  return "";
+}
+function taskState(t){ return (t && t.ops && t.ops.state) || TASK_STATES.DRAFT; }
+/* Changed or removed only before OPS has it; after that the department owns it. */
+function taskEditable(t){ var s = taskState(t); return s === TASK_STATES.DRAFT || s === TASK_STATES.REFUSED; }
 
 /* Only the keys the form knows, cleaned. Anything else a browser sends is dropped. */
 function sanitize(answers){
@@ -14778,7 +15230,9 @@ var api = { DOC: DOC, DUE_HOURS: DUE_HOURS, REMIND_AFTER_HOURS: REMIND_AFTER_HOU
             sanitize: sanitize, prefill: prefill, header: header, procedureEnd: procedureEnd,
             dueFrom: dueFrom, state: state,
             ONLINE_ONLY_FROM: ONLINE_ONLY_FROM, procDateOf: procDateOf, uploadAllowed: uploadAllowed,
-            REPORT_DUE_DAYS: REPORT_DUE_DAYS, reportGapDate: reportGapDate, openGap: openGap };
+            REPORT_DUE_DAYS: REPORT_DUE_DAYS, reportGapDate: reportGapDate, openGap: openGap,
+            TASK_DEPTS: TASK_DEPTS, TASK_MAX: TASK_MAX, TASK_STATES: TASK_STATES, deptLabel: deptLabel,
+            cleanTask: cleanTask, taskProblem: taskProblem, taskState: taskState, taskEditable: taskEditable };
 if(typeof module !== "undefined" && module.exports) module.exports = api;
 if(typeof window !== "undefined") window.ProcSummaryForm = api;
 })();
@@ -14932,6 +15386,31 @@ function normTags(tags, names){
    { error }. `actor` = { email, name, roles }; `at` = ISO time stamped by the caller;
    `ctx` = { siteCpmEmail, newId }. The chat passed in is copied, never changed.
    `notify` = the addresses to tell (a tag, a bump) - the caller decides how. */
+var FILES_MAX = 6;
+/* Only the record of an uploaded image, never its bytes: {id, filename, folder, name, bytes,
+   w, h}. Anything else is dropped; the folder is checked again by the server's file route. */
+function cleanFiles(list){
+  if(!Array.isArray(list)) return [];
+  var out = [];
+  for(var i = 0; i < list.length && out.length < FILES_MAX; i++){
+    var f = list[i] || {};
+    var id = String(f.id || ""), filename = String(f.filename || ""), folder = String(f.folder || "");
+    if(!/^[A-Za-z0-9_-]{3,40}$/.test(id) || !/^[^\\/]{1,160}\.(jpe?g|png|webp)$/i.test(filename) || !folder || folder.indexOf("..") >= 0) continue;
+    out.push({ id: id, filename: filename, folder: folder.slice(0, 400), kind: "image",
+      name: String(f.name || filename).slice(0, 120), bytes: Number(f.bytes) || 0,
+      w: Number(f.w) || 0, h: Number(f.h) || 0 });
+  }
+  return out;
+}
+/* Every image anywhere in the chat, for the file route and the folder viewer. */
+function chatFiles(chat){
+  var out = [];
+  ((chat && chat.items) || []).forEach(function(it){
+    (it.files || []).forEach(function(f){ out.push(f); });
+    (it.replies || []).forEach(function(r){ (r.files || []).forEach(function(f){ out.push(f); }); });
+  });
+  return out;
+}
 function apply(chatIn, action, actor, at, ctx){
   ctx = ctx || {};
   var chat = JSON.parse(JSON.stringify(chatIn || { items: [] }));
@@ -14961,15 +15440,20 @@ function apply(chatIn, action, actor, at, ctx){
     return added;
   }
 
+  /* IMAGES (26 Nov 2026, the owner): a message or a reply may carry images. They are uploaded to
+     the subject's folder first (chat/), masked for identifiers like every other photo, and only
+     their record rides here; the server's file route reads them back from inside that folder. */
+  var files = cleanFiles(a.files);
   if(a.type === "POST"){
     var kind = a.kind === "QUESTION" ? "QUESTION" : a.kind === "COMMENT" ? "COMMENT" : "";
     if(!kind) return err("NO_KIND", "Choose a question or a comment.");
-    var text = textOf();
+    var text = textOf() || (files.length ? (files.length === 1 ? "Image" : files.length + " images") : null);
     if(!text) return err("NO_TEXT", "Write something first.");
     if(chat.items.length >= ITEMS_MAX) return err("TOO_MANY", "This subject's chat is full.");
     var it = { id: newId(), kind: kind, text: text, by: sig.by, byName: sig.byName, at: sig.at,
       tags: [], tagNames: {}, critical: !!a.critical, solved: false,
       replies: [], events: [], reminders: [], edits: [] };
+    if(files.length) it.files = files;
     var added = addTags(it, a.tags);
     if(it.critical) event(it, "CRITICAL_ON");
     chat.items.push(it);
@@ -14981,9 +15465,10 @@ function apply(chatIn, action, actor, at, ctx){
   if(!item) return err("NOT_FOUND", "That item is no longer in the chat.");
 
   if(a.type === "REPLY"){
-    var rt = textOf();
+    var rt = textOf() || (files.length ? (files.length === 1 ? "Image" : files.length + " images") : null);
     if(!rt) return err("NO_TEXT", "Write the reply first.");
     var r = { id: newId(), text: rt, by: sig.by, byName: sig.byName, at: sig.at, edits: [] };
+    if(files.length) r.files = files;
     item.replies = (item.replies || []).concat([r]);
     var addedR = addTags(item, a.tags);
     if(addedR.length) event(item, "TAGGED", addedR.map(function(e){ return item.tagNames[e] || e; }).join(", "));
@@ -15088,7 +15573,8 @@ function short(t){ t = String(t || "").replace(/\s+/g, " "); return t.length > 8
 var api = {
   KINDS: KINDS, TEXT_MAX: TEXT_MAX, EVENT_WORDS: EVENT_WORDS,
   chatOf: chatOf, legacyItems: legacyItems, openItems: openItems, sorted: sorted, isOpen: isOpen,
-  ownersOf: ownersOf, mayDecide: mayDecide, dueReminders: dueReminders, apply: apply, auditLine: auditLine
+  ownersOf: ownersOf, mayDecide: mayDecide, dueReminders: dueReminders, apply: apply, auditLine: auditLine,
+  cleanFiles: cleanFiles, chatFiles: chatFiles, FILES_MAX: FILES_MAX
 };
 if(typeof module !== "undefined" && module.exports) module.exports = api;
 if(typeof window !== "undefined") window.SubjectChat = api;
@@ -16246,7 +16732,7 @@ function qaTodoCount(){
   /* Units back from rework wait for QA too (4 Oct 2026) - but not for the admin who brought
      them back, who cannot sign them. */
   const rw = can("releaseRework")
-    ? reworkReleases().filter(r => r.status === "AWAITING_QA" && String(r.requestedBy || "").toLowerCase() !== me).length : 0;
+    ? reworkReleases().filter(r => r.status === "AWAITING_QA" && (testMode() || String(r.requestedBy || "").toLowerCase() !== me)).length : 0;
   /* Labels that disagreed with the record (5 Oct 2026) wait for QA or an App Admin. */
   const lbl = can("approveLabelChange") ? labelChanges().filter(r => r.status === "AWAITING").length : 0;
   /* v3.0.0: override requests waiting for this person's yes. */
@@ -16310,6 +16796,11 @@ const PATIENT_SERVER_OWNED = ["_itemId", "_etag", "fileLocked", "submitted",
                               /* the subject chat and the print gate (16 Nov 2026): written
                                  only by POST /api/patients/:id/chat and /print-gate */
                               "chat", "printGate",
+                              /* travel preparation (26 Nov 2026): written only by
+                                 POST /api/patients/:id/travel-prep */
+                              "travelPrep",
+                              /* return to office (29 Nov 2026): its own route and sweep */
+                              "returnOffice",
                               /* the subject code (v3.19.0): a study subject is numbered by
                                  the server (caseService.settleSubjectCode). It is typed only
                                  in the registration window, saved by its button, so nothing
@@ -21745,11 +22236,15 @@ const NAV = [
      answers "where is everybody", the question every clinical screen starts from. */
   { k:"overview", ic:"chart",   label:"Subjects in Screening",   roles:["ADMIN","CPM","EMPLOYEE","QA","MANAGER"] },
   { k:"patients", ic:"personAdd", label:"Subject Registration", roles:["ADMIN","CPM"] },
-  { k:"screening",ic:"funnel",  label:"Screening & Evaluation",  roles:["ADMIN","CPM","EMPLOYEE","QA","MANAGER"] },
-  { k:"clinical", ic:"case",    label:"Procedure Report",   roles:["ADMIN","CPM","EMPLOYEE","QA","MANAGER"] },
+  /* wsHide (26 Nov 2026): with the subject page on, these three are its tabs, not menu items. */
+  { k:"screening",ic:"funnel",  label:"Screening & Evaluation",  roles:["ADMIN","CPM","EMPLOYEE","QA","MANAGER"], wsHide:true },
+  { k:"clinical", ic:"case",    label:"Procedure Report",   roles:["ADMIN","CPM","EMPLOYEE","QA","MANAGER"], wsHide:true },
+  /* Travel preparation: a tab of the subject page only, never a menu item. */
+  { k:"travel",   ic:"case",    label:"Travel preparation", roles:["ADMIN","CPM","EMPLOYEE","QA","MANAGER"], wsOnly:true, navHidden:true },
+  { k:"office",   ic:"case",    label:"Return to office",   roles:["ADMIN","CPM","EMPLOYEE","QA","MANAGER"], wsOnly:true, navHidden:true },
   /* The summary each submitted report opens (CLD-U-104, 20 Oct 2026). Same roles as the
      report; the badge counts the open ones given to YOU. */
-  { k:"procsummary", ic:"case", label:"Procedure Summary", roles:["ADMIN","CPM","EMPLOYEE","QA","MANAGER"], sumBadge:true },
+  { k:"procsummary", ic:"case", label:"Procedure Summary", roles:["ADMIN","CPM","EMPLOYEE","QA","MANAGER"], sumBadge:true, wsHide:true },
   /* The three screens that report on the study rather than move it forward. Grouped
      together on the owner's instruction, 17 Aug 2026: they were sitting among the workflow
      screens, which made the menu read as though they were steps in it. */
@@ -21800,6 +22295,8 @@ const NAV = [
   { k:"alerts",   ic:"alert",   label:"Alerts",             roles:["ADMIN","CPM","EMPLOYEE","WH_ADMIN","QA","MANAGER"], badge:true },
   { k:"audit",    ic:"history", label:"Audit Trail",   roles:["ADMIN","CPM","EMPLOYEE","WH_ADMIN","QA","MANAGER"] },
   { k:"backup",   ic:"cloud",   label:"Sync Status",      roles:["ADMIN","CPM","EMPLOYEE","WH_ADMIN","QA","MANAGER"] },
+  /* The staging test environment only: every mail the app would have sent (26 Nov 2026). */
+  { k:"testmails", ic:"history", label:"Sent mails (test)", roles:["ADMIN","CPM","EMPLOYEE","QA","MANAGER"], testOnly:true },
   { grp:"Setup" },
   /* CPM since 11 Sep 2026, and the screen behind this entry is NOT the same screen for
      both of them: its tab strip is built from ADM_TABS, filtered by capability, so a CPM
@@ -21827,6 +22324,8 @@ const EXTERNAL_ROLES = ["WH_ADMIN"];
    and the ROUTES they may call (EXTERNAL_ALLOWED in server.js), both enforced server-side. */
 function navAllowed(item){
   if(!item || !item.k) return false;
+  if(item.wsOnly && !wsOn()) return false;
+  if(item.testOnly && !testMode()) return false;
   return myRoles().some(r => item.roles.includes(r));
 }
 
@@ -21838,7 +22337,9 @@ function enterApp(){
   if(!allowed.some(i => i.k === S.view)) S.view = allowed[0] ? allowed[0].k : "today";
   closeSideMenu();
   applySidePin();
+  document.body.classList.toggle("ws-mode", wsOn());
   renderNav();
+  testModeStart();          // the staging ribbon and the mail preview (TEST_MODE only)
   enterAppRest();
 }
 /* The strip above every screen. Its own function since 21 Oct 2026, so a save refused
@@ -21906,9 +22407,11 @@ function renderNav(){
      and nobody but an App Admin has Setup, so the headings are emitted only once
      something below them survives the role filter. */
   let html = "", pending = null;
+  wsPaintSearch();
   for(const i of NAV){
     if(i.grp){ pending = i.grp; continue; }
     if(!navAllowed(i)) continue;
+    if(i.navHidden || (i.wsHide && wsOn())) continue;
     if(pending){ html += '<div class="nav-lbl">' + esc(pending) + '</div>'; pending = null; }
     const on = S.view === i.k;
     const count = i.qaBadge ? qaTodoCount() : i.sumBadge ? mySummaries().length
@@ -22000,6 +22503,9 @@ function navSame(a, b){
    entry is the screen as it was and not as it is about to be. */
 function go(view, ctx){
   flushAllSaves();                  // leaving a screen saves what it holds - see flushAllSaves
+  /* With the subject page on (29 Nov 2026), Subject Registration IS the registration window -
+     the subjects themselves are listed on Subjects in Screening. Menu, Home card, any link. */
+  if(view === "patients" && S.me && wsOn()){ closeSideMenu(); return patientForm(null); }
   const from = navSnap();
   if(ctx){
     if("PID" in ctx) PID = ctx.PID;
@@ -22008,6 +22514,7 @@ function go(view, ctx){
     if("scr" in ctx && SCR) SCR.patientId = ctx.scr;
   }
   S.view = view;
+  if(!WS_TAB_KEYS.includes(view)) WS.active = false;
   if(S.me && !navSame(from, navSnap())){
     NAV_BACK.push(from);
     if(NAV_BACK.length > NAV_BACK_MAX) NAV_BACK.shift();
@@ -22125,10 +22632,24 @@ function render(){
   const changedView = LAST_VIEW !== S.view;
   const keepY = changedView ? 0 : window.scrollY;
 
-  $("#view-title").textContent = typeof v.title === "function" ? v.title() : v.title;
-  $("#view-sub").textContent   = typeof v.sub   === "function" ? v.sub()   : (v.sub || "");
-  $("#view").innerHTML = v.body();
-  if(v.wire) v.wire();
+  /* THE SUBJECT PAGE (26 Nov 2026): a tab screen with a subject chosen is drawn inside the
+     subject's frame - header, progress, tabs. See wsFrameId. */
+  const wsId = wsFrameId();
+  const wsP = wsId ? patient(wsId) : null;
+  if(wsP && S.view === "procsummary" && summaryOf(wsP)) PSUM.id = wsP.id;
+  $("#view-title").textContent = wsP ? "Subject " + wsP.patientCode : (typeof v.title === "function" ? v.title() : v.title);
+  $("#view-sub").textContent   = wsP ? locName(wsP.siteId) + " · " + (WS_TABS.find(t => t.k === S.view) || {}).label
+                                     : (typeof v.sub === "function" ? v.sub() : (v.sub || ""));
+  $("#view").classList.toggle("ws-framed", !!wsP);
+  $("#view").innerHTML = wsP
+    ? wsHeader(wsP) + '<div class="ws-body">' +
+        (S.view === "procsummary" && !summaryOf(wsP) ? wsSummaryEmpty(wsP) : v.body()) + '</div>'
+    : v.body();
+  if(wsP){
+    wsWire();
+    const st = $("#ws-sum-start"); if(st) st.onclick = () => chooseSummaryWay(wsP.id);
+  }
+  if(v.wire && !(wsP && S.view === "procsummary" && !summaryOf(wsP))) v.wire();
   wireScanFields();
 
   /* A view that needs a collection of its own fetches it ONCE, here, and re-renders
@@ -23300,7 +23821,10 @@ function homeNavCards(){
   /* Show only the modules this user may actually open. Previously the inaccessible
      ones were rendered greyed-out ("No access"); the clearer behaviour is to omit
      them entirely, so each person sees a home screen of only what they can reach. */
-  return '<div class="nav-cards">' + HOME_MODULES.filter(m => canAccessView(m.key)).map(m =>
+  /* With the subject page on (26 Nov 2026) the screening and report screens are its tabs,
+     reached through a subject - not cards of their own, just as they left the menu. */
+  return '<div class="nav-cards">' + HOME_MODULES.filter(m => canAccessView(m.key) &&
+      !(wsOn() && (NAV.find(n => n.k === m.key) || {}).wsHide)).map(m =>
     '<button class="nav-card" data-nav="' + m.key + '">' +
       '<span class="nav-card-ic">' + icon(m.ic) + '</span>' +
       '<span class="nav-card-t">' + esc(m.title) + '</span>' +
@@ -23375,7 +23899,9 @@ function patientRowCells(p, opts){
   /* The protocol rides in the code cell rather than taking a column of its own: adding a
      column here means editing two identical header rows (Home and the Register) that this
      one function feeds, and the pill is silent for the default anyway. */
-  return '<td><b>' + esc(p.patientCode) + '</b>' + protocolPill(p) + '</td><td>' + esc(locName(p.siteId)) + siteInfoBtn(p.siteId) + '</td>' +
+  return '<td><b>' + esc(p.patientCode) + '</b>' + protocolPill(p) + '</td>' +
+    (opts && opts.progress ? '<td>' + wsProgressCell(p) + '</td>' : '') +
+    '<td>' + esc(locName(p.siteId)) + siteInfoBtn(p.siteId) + '</td>' +
     '<td>' + esc(fmtDate(p.procedureDate)) + '</td><td>' + implant + '</td>' +
     '<td>' + ds + '</td><td>' + allocationCell(p) + '</td><td>' + procCountdown(p) + '</td>' +
     '<td>' + pill(PT_STATUS, displayStatus(p)) + '</td>' +
@@ -23474,6 +24000,7 @@ document.addEventListener("click", e => {
 }, true);
 
 function patientStatusWidget(){
+  if(wsOn()) return wsStatusWidget();          // the subject page's table (29 Nov 2026)
   const sites = visiblePatientSites();
   const physicians = [...new Set(homePatients().map(patPhysician).filter(Boolean))].sort();
   const f = HOME.pf;
@@ -23528,10 +24055,10 @@ function patientStatusWidget(){
   const shown = HOME.pStatus ? list.filter(p => statusOf(p) === HOME.pStatus) : list;
   const table = shown.length
     ? '<div class="tbl-wrap" style="margin-top:11px"><table><thead><tr>' +
-      '<th>Code</th><th>Site</th><th>Procedure date</th><th>Unica</th><th>DS</th><th>Allocated</th>' +
+      '<th>Code</th>' + (wsOn() ? '<th>Progress</th>' : '') + '<th>Site</th><th>Procedure date</th><th>Unica</th><th>DS</th><th>Allocated</th>' +
       '<th>Time to/from procedure</th><th>Status</th><th>With</th><th>Files</th><th>Procedure report</th></tr></thead><tbody>' +
       shown.slice().sort(byProgressDesc)
-        .map(p => '<tr class="row-click" data-patient="' + p.id + '">' + patientRowCells(p, { edit:true }) + '</tr>').join("") +
+        .map(p => '<tr class="row-click" data-patient="' + p.id + '">' + patientRowCells(p, { edit:true, progress:wsOn() }) + '</tr>').join("") +
       '</tbody></table></div>'
     : '<div class="hint" style="margin-top:11px">No subjects match the current filters.</div>';
 
@@ -23563,6 +24090,11 @@ function patientLandsOnReport(p){
 function openPatientFromList(id, stage){
   const p = patient(id);
   if(!p) return;
+  /* The subject page (26 Nov 2026): a row opens the subject, where the work is now. */
+  if(wsOn()){
+    if(stage){ if(typeof SCR !== "undefined") SCR.open = stage; return wsOpen(id, "screening"); }
+    return wsOpenAtNow(id);
+  }
   if(typeof SCR !== "undefined" && stage) SCR.open = stage;
   const wantReport = !stage && patientLandsOnReport(p);
   /* Falls back the way it always did: somebody who cannot reach a screen is not sent to it. */
@@ -23575,6 +24107,7 @@ function openPatientFromList(id, stage){
    it share this rather than each remembering to. */
 function wirePatientStatusWidget(){
   wireReportEyes();      // Home and Patient Overview draw the same table
+  if(wsOn()) wireWsStatusWidget();
   $$("[data-patient]").forEach(r => r.onclick = () => openPatientFromList(r.dataset.patient, ""));
   /* Patient-status chips: toggle the drill-down list for a status. */
   $$("[data-pstatus]").forEach(b => b.onclick = () => {
@@ -24796,10 +25329,13 @@ const APPROVAL_KINDS = {
 };
 function approvals(){ return (S.db && Array.isArray(S.db.approvals)) ? S.db.approvals : []; }
 function myEmailLc(){ return String((S.me && S.me.email) || "").trim().toLowerCase(); }
+/* The staging test environment (TEST_MODE on the server): every role, own requests may be
+   decided, no mail leaves - each one is shown instead. Never true in production. */
+function testMode(){ return !!(S.backend && S.cfg && S.cfg.testMode); }
 function mayDecideApproval(r){
   const k = APPROVAL_KINDS[r && r.kind];
   return !!(k && !isExternalUser() && myRoles().some(x => k.approvers.includes(x)) &&
-            String(r.requestedBy || "").toLowerCase() !== myEmailLc());
+            (testMode() || String(r.requestedBy || "").toLowerCase() !== myEmailLc()));
 }
 /* The request still open for this unit or patient: PENDING (waiting) or APPROVED (granted,
    not yet spent). One per subject, the same rule the server keeps. */
@@ -26960,7 +27496,7 @@ VIEWS.screening = {
   body(){
     /* Treated patients are out: there is nothing left to evaluate, and stages 1-10 are
        finished by definition. They are on the Follow up screen. */
-    const list = activePatients().filter(p => !isPostProcedure(p) &&
+    const list = activePatients().filter(p => (!isPostProcedure(p) || (wsOn() && WS.active && p.id === SCR.patientId)) &&
       inPatientScope(p.siteId));
     if(!list.length) return '<div class="empty">No subjects yet. A CPM or App Admin can add one in the Subject Registration.</div>';
     if(!SCR.patientId || !list.some(p => p.id === SCR.patientId)) SCR.patientId = list[0].id;
@@ -26977,8 +27513,10 @@ VIEWS.screening = {
       SCR.open = next ? next.k : "";
     }
 
-    let h = '<div class="card"><div class="card-bd"><div class="grid g3">' +
-      '<div class="field"><label for="scr-pt">Subject</label><select id="scr-pt">' +
+    /* The subject page (29 Nov 2026): Initial Subject Data first, with its Edit beside it. */
+    const wsFirst = wsOn() && WS.active;
+    let h = (wsFirst ? initialDataCard(p, true) : '') + '<div class="card"><div class="card-bd"><div class="grid g3">' +
+      '<div class="field scr-pt-field"><label for="scr-pt">Subject</label><select id="scr-pt">' +
         list.map(x => '<option value="' + x.id + '"' + (x.id === SCR.patientId ? " selected" : "") + '>' +
           esc(x.patientCode) + ' · ' + esc(locName(x.siteId)) + '</option>').join("") +
       '</select></div>' +
@@ -27079,6 +27617,7 @@ VIEWS.screening = {
     h += initialDataCard(p) + screeningQuestionsCard(p);
 
     const ctReady = p.screening.ct.done;
+    if(wsFirst) h += wsScreenRail(p);
 
     /* ---- Anatomical evaluation ---- */
     h += '<div class="card"><div class="card-hd"><h2>Anatomical Evaluation</h2>' +
@@ -29008,6 +29547,7 @@ function anatStageHtml(p, s, ctReady){
             names.concat(v && !names.includes(v) ? [v] : []).map(n => '<option' + (n === v ? " selected" : "") + '>' + esc(n) + '</option>').join("") +
             '</select></div>';
         }).join("") + '</div>' +
+        (wsOn() ? officePicker(p, s, a, dis) : '') +
         f("schedNotes","Notes","textarea") +
         (a.completionDate && !ordered
           ? '<div class="warn">A procedure date is recorded but <b>no products have been ordered</b>. ' +
@@ -30089,7 +30629,7 @@ VIEWS.clinical = {
     const atSite = SITEID ? activePatients().filter(x => x.siteId === SITEID) : [];
     if(PID && !atSite.some(x => x.id === PID)) PID = null;
 
-    let h = '<div class="card"><div class="card-hd"><h2>Who are you working on?</h2>' +
+    let h = '<div class="card" id="cf-who"><div class="card-hd"><h2>Who are you working on?</h2>' +
       (SITEID ? '<button class="btn btn-sm" data-siteinfo="' + esc(SITEID) + '" title="Everything on record for this site">' +
                 SITE_INFO_ICON + ' Site details</button>' : '') +
       (PID ? '<button class="btn btn-sm" id="pt-change">Change subject</button>' : '') +
@@ -30209,6 +30749,8 @@ VIEWS.clinical = {
           '<span class="rail-t"><b>' + esc(s.label) + '</b>' +
           '<small>' + esc(stDone[i] ? "complete" : s.hint) + '</small></span>' +
         '</button>').join("") + '</div>';
+    /* What kind of information each part holds (26 Nov 2026, subject page only). */
+    h += wsSecChips();
 
     /* THE SAVE STATE, and it is sticky on purpose. The form is one long scrolling page
        used during a live procedure; a marker at the top is a marker nobody is looking at.
@@ -30230,11 +30772,11 @@ VIEWS.clinical = {
         esc(cfViewStripText()) + '</span></div>';
     }
 
-    h += '<div id="cform">';
+    h += '<div id="cform" data-cat="' + (wsOn() ? RSEC_FILTER : "all") + '">';
 
     /* ---- Stage 1 ---- */
     h += '<div class="card stage" id="stage-0"><div class="card-hd"><h2><span class="stage-n">1</span>' +
-      'Procedure info</h2><span class="saved" id="sv1"></span></div><div class="card-bd">' +
+      'Procedure info</h2><span class="saved" id="sv1"></span></div><div class="card-bd">' + wsSec("clin") +
       '<div class="grid g2">' +
         tf(p,"procDate","Date of procedure","date",{req:true,
           hint:"Filled in from the scheduled date. Change it here if the procedure " +
@@ -30249,6 +30791,7 @@ VIEWS.clinical = {
       '<div class="grid g4">' +
         TEAM_LISTS.map(t => teamField(p, t.field, t.label, t.k)).join("") +
       '</div>' +
+      wsSecEnd() + wsSec("prod") +
       '<h3 style="margin:14px 0 7px">Assigned sizing (read-only)</h3>' +
       '<div class="grid g2">' +
         '<div class="field"><label for="ro-unica">Unica size</label>' +
@@ -30284,13 +30827,16 @@ VIEWS.clinical = {
           'matching stock at this site. A Manager, WH Admin or App Admin must allocate units from ' +
           'the logistics request; a Clinical PM or App Admin can still record an override at the ' +
           'procedure.</div>';
-      }).join("") +
+      }).join("") + wsSecEnd() +
     '</div></div>';
 
     /* ---- Stage 2 ---- */
     const tr = c.training || [];
     h += '<div class="card stage" id="stage-1"><div class="card-hd"><h2><span class="stage-n">2</span>' +
-      'Pre-procedure checklists</h2><span class="saved" id="sv2"></span></div><div class="card-bd">' +
+      'Pre-procedure checklists</h2><span class="saved" id="sv2"></span></div><div class="card-bd">' + wsSec("clin") +
+      /* First in Pre-procedure (29 Nov 2026, the owner; optional - nothing waits on them). */
+      (wsOn() ? '<h3 style="margin:0 0 7px">Before you start <span class="hint" style="font-weight:400">— optional</span></h3>' +
+        PRE_CHECKS.map((t, i) => cbox(p, "preChecks", t, i)).join("") : '') +
       '<div class="grid g3">' + tf(p,"physician1","Physician 1","text") +
         tf(p,"physician2","Physician 2","text") + tf(p,"echoOperator","Echo operator","text") + '</div>' +
       (cf(p).physFromSite
@@ -30308,17 +30854,18 @@ VIEWS.clinical = {
          here, the whole thread in "Open full chat". */
       '<h3 style="margin:14px 0 7px">Open clinical questions</h3>' +
       chatPanelHtml(p, "open") +
+      wsSecEnd() + wsSec("prod") +
       '<h3 style="margin:14px 0 7px">Device verification</h3>' +
       '<div class="note" style="margin-bottom:8px">Scan each unit at the table and ' +
         'verify it on its own. Every unit must be complete before the report can be submitted.</div>' +
-      deviceCheckBlock(p) +
+      deviceCheckBlock(p) + wsSecEnd() +
     '</div></div>';
 
     /* ---- Stage 3 ---- */
     const dep = minsBetween(c.deployStart, c.deployEnd);
     const sts = minsBetween(c.dsIn, c.dsOut);
     h += '<div class="card stage" id="stage-2"><div class="card-hd"><h2><span class="stage-n">3</span>' +
-      'Real-time clinical event logger</h2><span class="saved" id="sv3"></span></div><div class="card-bd">' +
+      'Real-time clinical event logger</h2><span class="saved" id="sv3"></span></div><div class="card-bd">' + wsSec("doc") +
       /* This stage used to ask for the procedure date a THIRD time, in a field called
          "captured once" that was never validated and never read back. The date lives
          in stage 1; here it is shown, not re-asked. */
@@ -30378,7 +30925,7 @@ VIEWS.clinical = {
          same key, as "Additional echo findings" - older reports keep what they wrote. Its
          photos (key echoParams) are the POST photos. */
       echoBlock(p, "Post") +
-      tf(p,"echoParams","Additional echo findings","textarea") +
+      tf(p,"echoParams","Additional echo findings","textarea") + wsSecEnd() +
     '</div></div>';
 
     /* ---- Stage 4 ---- */
@@ -30386,7 +30933,7 @@ VIEWS.clinical = {
     const branch = c.notExpectedBranch || "";
     const failReq = asExp === "NO" && branch === "ALTERNATIVE";
     h += '<div class="card stage" id="stage-3"><div class="card-hd"><h2><span class="stage-n">4</span>' +
-      'Post-procedure verification &amp; submission</h2><span class="saved" id="sv4"></span></div><div class="card-bd">' +
+      'Post-procedure verification &amp; submission</h2><span class="saved" id="sv4"></span></div><div class="card-bd">' + wsSec("prod") +
       '<div class="field"><label class="req" for="cf-asExpected">Were the devices used as expected?</label>' +
         '<select id="cf-asExpected" data-cf="asExpected"' + ro(p) + '>' +
         '<option value=""' + (asExp === "" ? " selected" : "") + '>— choose —</option>' +
@@ -30443,16 +30990,18 @@ VIEWS.clinical = {
         : (!asExp ? '<div class="hint" style="margin-bottom:10px">If a device failed or another one was used ' +
             'instead, answer <b>No → Alternative devices used</b>: the failure log opens there.</div>' : '')) +
       /* Two optional ticks (v3.19.0, the owner) - nothing waits on them. */
+      wsSecEnd() + wsSec("close") +
       '<h3 style="margin:14px 0 7px">At the end of the procedure <span class="hint" style="font-weight:400">— optional</span></h3>' +
       PD.POST_CHECKS.map((t, i) => cbox(p, "postChecks", t, i)).join("") +
       tf(p,"postNotes","Post-procedure notes","textarea") +
       /* Last thing in the last stage, and deliberately AFTER the failure fields: the
          failed unit is one of the answers, so the list cannot be settled before them. */
+      wsSecEnd() + wsSec("prod") +
       usedProductsBlock(p) +
       /* Directly under the products used (25 Nov 2026, the owner): what was not used is the
          rest of the same answer, and the list follows the ticks above. */
-      unusedBlock(p) +
-    '</div><div class="card-ft">' +
+      unusedBlock(p) + wsSecEnd() +
+    '</div><div class="card-ft">' + wsSec("close") +
       /* Export is available whatever the file's state — including after the final lock,
          which is exactly when a shareable PDF of the whole procedure is wanted. */
       '<div class="row" style="margin-bottom:10px">' +
@@ -30499,7 +31048,7 @@ VIEWS.clinical = {
            close". The submit is the end; after it only editSubmittedReport (App Admin,
            Manager) reopens it, with a reason. A report locked before this stays locked. */
       '</div>' +
-      '<div id="pt-submit-note">' + submitNoteHtml(p) + '</div>') +
+      '<div id="pt-submit-note">' + submitNoteHtml(p) + '</div>') + wsSecEnd() +
     '</div></div></div>';
     return h;
   },
@@ -37328,6 +37877,7 @@ function batchUnitRows(b, editable){
    is the authority - this only keeps the screen from offering a button that would be
    refused, so nobody presses it and wonders what they did wrong. */
 function iProducedBatch(b){
+  if(testMode()) return false;                 // staging: one tester signs both
   const producer = String(((b || {}).production || {}).by || "").trim().toLowerCase();
   const me = String((S.me && S.me.email) || "").trim().toLowerCase();
   return !!(producer && me && producer === me);
@@ -37533,7 +38083,7 @@ function reworkQaSection(){
   };
   const group = g => {
     const f = g.rows[0];
-    const mine = g.rows.some(r => String(r.requestedBy || "").toLowerCase() === me);
+    const mine = !testMode() && g.rows.some(r => String(r.requestedBy || "").toLowerCase() === me);
     return '<div class="card" style="margin:10px 0 0"><div class="card-hd"><h2>' +
         (g.rows.length === 1 ? "1 unit" : g.rows.length + " units") + ' into ' + esc(locName(f.hqId)) + '</h2>' +
         '<span class="hint">Brought back by ' + esc(f.requestedByName || f.requestedBy) + ' · ' + esc(fmtTs(f.requestedAt)) + '</span></div>' +
@@ -37619,7 +38169,7 @@ function confirmReworkRelease(key){
       }
       /* Standalone: mirror deviceService.approveReworkReturn. */
       const me = String((S.me && S.me.email) || "").toLowerCase();
-      if(g.rows.some(r => String(r.requestedBy || "").toLowerCase() === me)) throw new Error("You brought it back, so you cannot also release it.");
+      if(!testMode() && g.rows.some(r => String(r.requestedBy || "").toLowerCase() === me)) throw new Error("You brought it back, so you cannot also release it.");
       for(const r of g.rows){
         const u = S.db.devices.find(x => x.id === r.deviceId);
         if(!u || u.status !== "REWORK") throw new Error(r.sn + ": that unit is not in rework any more.");
@@ -37680,7 +38230,7 @@ function askReworkSendBack(key){
         await refreshReworkReleases(out.releases || out.release);
       }else{
         const me = String((S.me && S.me.email) || "").toLowerCase();
-        if(g.rows.some(r => String(r.requestedBy || "").toLowerCase() === me)) throw new Error("You brought it back, so you cannot also send it back.");
+        if(!testMode() && g.rows.some(r => String(r.requestedBy || "").toLowerCase() === me)) throw new Error("You brought it back, so you cannot also send it back.");
         const qa = { by:(S.me && S.me.email) || "", byName:(S.me && S.me.name) || "", at:nowISO(), decision:"SENT_BACK", note:reason };
         for(const r of g.rows){
           r.status = "SENT_BACK"; r.qa = qa;
@@ -38221,7 +38771,7 @@ const SF_KIND = {
    p.procSummary is SERVER-OWNED (PATIENT_SERVER_OWNED): it is written only through its own
    routes, and a whole-subject save never carries it back. */
 const PSF = window.ProcSummaryForm;
-let PSUM = { id:"", draft:null, dirty:false, timer:null, saving:false, editing:false, filter:"open" };
+let PSUM = { id:"", draft:null, dirty:false, timer:null, saving:false, editing:false, filter:"open", taskStatus:null };
 
 function myEmail(){ return String((S.me && S.me.email) || "").toLowerCase(); }
 function summaryOf(p){ return (p && p.procSummary) || null; }
@@ -38576,7 +39126,7 @@ function psText(key, value, dis, rows, placeholder){
   return '<textarea rows="' + (rows || 2) + '" data-ps="' + key + '" data-pstext="1"' + (dis ? " disabled" : "") +
     (placeholder ? ' placeholder="' + esc(placeholder) + '"' : '') + '>' + esc(value || "") + '</textarea>';
 }
-function psQuestion(it, a, dis){
+function psQuestion(it, a, dis, p){
   let h = '<div class="field ps-q" style="margin:10px 0"><label' + (it.optional ? '' : ' class="req"') + '>' +
     esc(it.n + ". " + it.q) + '</label>';
   if(it.type === "yn")     h += psChoice(it.k, PSF.YN, a[it.k], dis);
@@ -38586,6 +39136,15 @@ function psQuestion(it, a, dis){
     if((a[it.k] || []).includes("Other")) h += psText(it.otherKey, a[it.otherKey], dis, 1, "Other — who");
   }
   if(it.type === "text") h += psText(it.k, a[it.k], dis, it.n === "6" ? 5 : 3);
+  /* 5. Action items are tasks (1 Dec 2026): the list and "Open a task" instead of free text.
+     An older summary's free text still shows, read as it was written. */
+  if(it.tasks && p){
+    const legacy = String(a[PSF.specifyKey(it)] || "").trim();
+    if(legacy) h += '<div style="margin-top:6px">' + psText(PSF.specifyKey(it), legacy, dis, 3, "Action items written before tasks existed") + '</div>';
+    /* A closed summary always offers it: a task found later goes to OPS at once. */
+    if(a[it.k] === "Yes" || summaryTasks(p).length || summaryOf(p).status === "CLOSED") h += summaryTasksHtml(p);
+    return h + '</div>';
+  }
   if(it.specify && (a[it.k] === it.specify || String(a[PSF.specifyKey(it)] || "").trim())){
     const lbl = it.specifyLabel === "results" ? "Results" : it.specifyLabel ? it.specifyLabel : "If “" + it.specify + "”, specify";
     h += '<div style="margin-top:6px">' + psText(PSF.specifyKey(it), a[PSF.specifyKey(it)], dis,
@@ -38593,13 +39152,156 @@ function psQuestion(it, a, dis){
   }
   return h + '</div>';
 }
+/* TASKS FROM THE SUMMARY (1 Dec 2026, the owner). Section 5 "Action items" opens tasks, each
+   classified OPS-ENG / CLINICAL / R&D. At Close and file they go to OPS, where the
+   department's manager gives each an owner, a priority and a due date; one opened after
+   closing goes at once. The server owns `procSummary.tasks` (route
+   /proc-summary/tasks); standalone keeps them locally and never sends (no OPS). Once in OPS a
+   task is read-only here and its owner/priority/due are read live from OPS. */
+function summaryTasks(p){ const s = summaryOf(p); return (s && Array.isArray(s.tasks)) ? s.tasks : []; }
+function mayOpenSummaryTask(){ return !isExternalUser(); }
+function summaryTaskStatusText(p, t){
+  const st = PSF.taskState(t);
+  if(st === "DRAFT") return '<span class="pill p-grey">Draft</span> <span class="hint">goes to OPS when the summary is closed</span>';
+  if(st === "PENDING") return '<span class="pill p-orange">Waiting to be sent to OPS</span>' +
+    (S.backend ? '' : ' <span class="hint">the demo has no OPS link</span>');
+  if(st === "REFUSED") return '<span class="pill p-red">Refused by OPS</span> <span class="hint">' + esc((t.ops && t.ops.error) || "") +
+    ' — change it to send again</span>';
+  const live = PSUM.taskStatus && PSUM.taskStatus.for === p.id ? PSUM.taskStatus.byKey[t.id] : null;
+  if(!live) return '<span class="pill p-green">In OPS</span>' +
+    (PSUM.taskStatus && PSUM.taskStatus.for === p.id && PSUM.taskStatus.note ? ' <span class="hint">' + esc(PSUM.taskStatus.note) + '</span>' : '');
+  if(live.done) return '<span class="pill p-green">Done in OPS</span>' + (live.ownerName ? ' <span class="hint">' + esc(live.ownerName) + '</span>' : '');
+  if(!live.ownerName) return '<span class="pill p-green">In OPS</span> <span class="hint">waiting for the ' +
+    esc(live.department || PSF.deptLabel(t.dept)) + ' manager to give it an owner</span>';
+  return '<span class="pill p-green">' + esc(live.status || "In OPS") + '</span> <span class="hint">' + esc(live.ownerName) +
+    (live.priority != null ? ' · priority ' + esc(String(live.priority)) : '') +
+    (live.dueDate ? ' · due ' + esc(fmtDate(live.dueDate)) : ' · no due date yet') + '</span>';
+}
+function summaryTasksHtml(p){
+  const list = summaryTasks(p);
+  const canAdd = mayOpenSummaryTask() && list.length < PSF.TASK_MAX;
+  return '<div class="ps-tasks" style="margin-top:8px">' +
+    (list.length
+      ? '<div class="tbl-wrap"><table><thead><tr><th>Task</th><th>Department</th><th>Opened by</th><th>Status</th><th></th></tr></thead><tbody>' +
+        list.map(t => '<tr><td><b>' + esc(t.title) + '</b>' + (t.detail ? '<div class="hint" style="white-space:pre-wrap">' + esc(t.detail) + '</div>' : '') +
+            (t.afterClose ? '<div class="hint">Opened after the summary was closed</div>' : '') + '</td>' +
+          '<td>' + esc(PSF.deptLabel(t.dept)) + '</td>' +
+          '<td>' + esc(t.byName || t.by || "") + '<div class="hint">' + esc(fmtTs(t.at)) + '</div></td>' +
+          '<td>' + summaryTaskStatusText(p, t) + '</td>' +
+          '<td>' + (PSF.taskEditable(t) && mayOpenSummaryTask()
+            ? '<div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn btn-sm" data-pst-edit="' + esc(t.id) + '">Edit</button>' +
+              '<button class="btn btn-sm" data-pst-del="' + esc(t.id) + '">Remove</button></div>' : '') + '</td></tr>').join("") +
+        '</tbody></table></div>'
+      : '<div class="hint">No task opened yet. Each action item is a task for one department; its manager in OPS gives it an owner, a priority and a due date.</div>') +
+    (canAdd ? '<div class="row" style="margin-top:8px"><button class="btn btn-sm btn-primary" data-pst-add="1">+ Open a task</button></div>' : '') +
+    whyBox("pst-why") + '</div>';
+}
+function summaryTasksSentText(p){
+  const list = summaryTasks(p);
+  const sent = list.filter(t => PSF.taskState(t) === "SENT").length;
+  const waiting = list.filter(t => PSF.taskState(t) === "PENDING").length;
+  const refused = list.filter(t => PSF.taskState(t) === "REFUSED").length;
+  if(!list.length) return "";
+  return (sent ? " " + sent + " task" + (sent === 1 ? "" : "s") + " sent to OPS." : "") +
+    (waiting ? " " + waiting + " task" + (waiting === 1 ? "" : "s") + " waiting to be sent to OPS (tried again every few minutes)." : "") +
+    (refused ? " " + refused + " refused by OPS — see the summary." : "");
+}
+/* Owner, priority and due date are OPS's; read once each time the summary is drawn fresh. */
+async function loadSummaryTaskStatus(p){
+  if(!S.backend || !summaryTasks(p).some(t => PSF.taskState(t) === "SENT")) return;
+  if(PSUM.taskStatus && PSUM.taskStatus.for === p.id) return;
+  PSUM.taskStatus = { for:p.id, byKey:{}, note:"reading OPS…" };
+  try{
+    const r = await api("GET", "/api/patients/" + encodeURIComponent(p.id) + "/proc-summary/tasks/status");
+    (r.tasks || []).forEach(x => { PSUM.taskStatus.byKey[x.key] = x; });
+    PSUM.taskStatus.note = r.off ? "the OPS link is off here" : r.error ? "OPS did not answer" : "";
+  }catch(e){ PSUM.taskStatus.note = "OPS did not answer"; }
+  if(S.view === "procsummary" && PSUM.id === p.id) renderKeepingPlace();
+}
+function wireSummaryTasks(p){
+  $$("[data-pst-add]").forEach(b => b.onclick = () => openSummaryTaskDialog(p, null));
+  $$("[data-pst-edit]").forEach(b => b.onclick = () => openSummaryTaskDialog(p, summaryTasks(p).find(t => t.id === b.dataset.pstEdit)));
+  $$("[data-pst-del]").forEach(b => b.onclick = () => removeSummaryTask(p, summaryTasks(p).find(t => t.id === b.dataset.pstDel)));
+  loadSummaryTaskStatus(p);
+}
+function openSummaryTaskDialog(p, t){
+  const s = summaryOf(p); if(!s) return;
+  const closed = s.status === "CLOSED";
+  modal(t ? "Change the task" : "Open a task — " + p.patientCode,
+    '<div class="field"><label class="req" for="pst-title">Task</label>' +
+      '<input id="pst-title" maxlength="200" value="' + esc((t && t.title) || "") + '" placeholder="What has to be done"></div>' +
+    '<div class="field"><label class="req" for="pst-dept">Department</label><select id="pst-dept">' +
+      '<option value="">— choose —</option>' +
+      PSF.TASK_DEPTS.map(d => '<option value="' + esc(d.k) + '"' + (t && t.dept === d.k ? ' selected' : '') + '>' + esc(d.label) + '</option>').join("") +
+      '</select></div>' +
+    '<div class="field"><label for="pst-detail">Details</label>' +
+      '<textarea id="pst-detail" rows="5" maxlength="4000">' + esc((t && t.detail) || "") + '</textarea></div>' +
+    '<p class="hint">The department’s manager in OPS gives it an owner, a priority and a due date. ' +
+      (closed ? 'The summary is closed, so this task goes to OPS as soon as you save it. '
+              : 'It goes to OPS when the summary is closed; until then it can be changed or removed. ') +
+      'The subject code and site are added for you — write nothing that identifies the subject.</p>',
+    '<div class="row"><button class="btn btn-primary" id="pst-save">' + (t ? "Save" : closed ? "Open and send to OPS" : "Open the task") + '</button>' +
+      '<button class="btn" data-close="1">Cancel</button></div>' + whyBox("pst-dlg-why"));
+  $("#pst-save").onclick = async () => {
+    const body = { title:$("#pst-title").value, dept:$("#pst-dept").value, detail:$("#pst-detail").value };
+    const problem = PSF.taskProblem(body);
+    if(problem) return showWhy("pst-dlg-why", problem);
+    const btn = $("#pst-save"); btn.disabled = true;
+    try{
+      await summaryTaskWrite(p, t ? "edit" : "add", Object.assign({ id:t && t.id }, body));
+      closeModal(); toast(closed ? "Task saved." + summaryTasksSentText(p) : "Task saved.", "good");
+      renderKeepingPlace();
+    }catch(e){ btn.disabled = false; showWhy("pst-dlg-why", e.message || "Could not save the task."); }
+  };
+}
+function removeSummaryTask(p, t){
+  if(!t) return;
+  modal("Remove the task", '<p>Remove <b>' + esc(t.title) + '</b> (' + esc(PSF.deptLabel(t.dept)) + ')? It has not gone to OPS yet.</p>',
+    '<div class="row"><button class="btn btn-primary" id="pst-del-go">Remove</button><button class="btn" data-close="1">Back</button></div>' +
+    whyBox("pst-del-why"));
+  $("#pst-del-go").onclick = async () => {
+    try{ await summaryTaskWrite(p, "remove", { id:t.id }); closeModal(); toast("Task removed.", "good"); renderKeepingPlace(); }
+    catch(e){ showWhy("pst-del-why", e.message || "Could not remove the task."); }
+  };
+}
+/* One writer for both modes. "Yes" in 5. is set in the draft too, so the autosave that may
+   follow never writes back a "No" beside a task. */
+async function summaryTaskWrite(p, op, body){
+  const s = summaryOf(p);
+  if(op !== "remove" && s.status === "OPEN"){
+    const a = PSUM.draft || (PSUM.draft = JSON.parse(JSON.stringify(s.answers || {})));
+    if(a.actionItems !== "Yes"){ a.actionItems = "Yes"; PSUM.dirty = true; await saveSummaryDraft(p); }
+  }
+  if(!S.backend){
+    s.tasks = Array.isArray(s.tasks) ? s.tasks : [];
+    const now = nowISO(), closed = s.status === "CLOSED", c = PSF.cleanTask(body);
+    if(op === "add"){
+      if(s.tasks.length >= PSF.TASK_MAX) throw new Error("At most " + PSF.TASK_MAX + " tasks on one summary.");
+      s.tasks.push(Object.assign({ id:"pst-" + Math.random().toString(16).slice(2, 14) }, c,
+        { by:myEmail(), byName:S.me.name, at:now, afterClose:closed || undefined,
+          ops: closed ? { state:"PENDING", queuedAt:now } : { state:"DRAFT" } }));
+    }else{
+      const t = s.tasks.find(x => x.id === body.id);
+      if(!t || !PSF.taskEditable(t)) throw new Error("This task can no longer be changed.");
+      if(op === "edit"){ Object.assign(t, c, { editedBy:myEmail(), editedAt:now }); t.ops = closed ? { state:"PENDING", queuedAt:now } : { state:"DRAFT" }; }
+      else s.tasks = s.tasks.filter(x => x !== t);
+    }
+    logAction("Procedure summary task " + (op === "add" ? "opened" : op === "edit" ? "changed" : "removed") + " for " + p.patientCode,
+      { locationId:p.siteId, comments:"[" + PSF.deptLabel(c.dept) + "] " + c.title });
+    commit(); return;
+  }
+  const r = await api("POST", "/api/patients/" + encodeURIComponent(p.id) + "/proc-summary/tasks", Object.assign({ op }, body));
+  if(r && r.patient) mergePatient(r.patient);
+  PSUM.taskStatus = null;
+}
+
 function summaryFormHtml(p){
   const s = summaryOf(p);
   const a = PSUM.draft || s.answers || {};
   const closed = s.status === "CLOSED";
   const dis = !mayWorkSummary(p) || (closed && !PSUM.editing) || cfLockedSummary(p);
   const h = PSF.header(p, locName(p.siteId));
-  const gaps = PSF.missing(a);
+  const gaps = PSF.missing(a, summaryTasks(p));
   const head = '<div class="tbl-wrap"><table><thead><tr><th>Patient ID</th><th>Site</th><th>Procedure date</th>' +
     '<th>Implant size</th><th>Filled by</th></tr></thead><tbody><tr>' +
     '<td><b>' + esc(h.patientId) + '</b></td><td>' + esc(h.site) + '</td><td>' + esc(fmtDate(h.procedureDate)) + '</td>' +
@@ -38632,11 +39334,13 @@ function summaryFormHtml(p){
   /* Closed by a file: the file IS the summary, and there is no form to show or change. */
   if(s.closedVia === "UPLOAD"){
     return head + status + summaryFilesHtml(p) +
+      '<div class="card" style="margin-top:12px"><div class="card-hd"><h2>Tasks from this procedure</h2></div><div class="card-bd">' +
+      summaryTasksHtml(p) + '</div></div>' +
       '<div class="row" style="margin-top:14px"><button class="btn" id="ps-back">Back to the list</button></div>';
   }
   const body = PSF.SECTIONS.map(sec =>
     '<div class="card" style="margin-top:12px"><div class="card-hd"><h2>' + esc(sec.n + ". " + sec.title) + '</h2></div>' +
-    '<div class="card-bd">' + sec.items.map(it => psQuestion(it, a, dis)).join("") + '</div></div>').join("");
+    '<div class="card-bd">' + sec.items.map(it => psQuestion(it, a, dis, p)).join("") + '</div></div>').join("");
   const btns = '<div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap">' +
     '<button class="btn" id="ps-back">Back to the list</button>' +
     (S.backend ? '<button class="btn" id="ps-pdf">Open PDF</button>' : '') +
@@ -38735,6 +39439,7 @@ VIEWS.procsummary = {
     };
     $$("[data-ps]").forEach(el => el.addEventListener(el.dataset.pstext ? "input" : "change", () => onSummaryEdit(p, el)));
     const close = $("#ps-close"); if(close) close.onclick = () => closeSummary(p);
+    wireSummaryTasks(p);
     const edit = $("#ps-edit"); if(edit) edit.onclick = () => { PSUM.editing = true; PSUM.draft = JSON.parse(JSON.stringify(summaryOf(p).answers || {})); render(); };
     const cancel = $("#ps-cancel-edit"); if(cancel) cancel.onclick = () => { PSUM.editing = false; PSUM.draft = null; render(); };
     const saveClosed = $("#ps-save-closed"); if(saveClosed) saveClosed.onclick = () => saveClosedSummary(p);
@@ -38794,7 +39499,7 @@ function chooseSummaryWay(id){
 }
 
 function openSummary(id){
-  PSUM.id = id; PSUM.draft = null; PSUM.dirty = false; PSUM.editing = false;
+  PSUM.id = id; PSUM.draft = null; PSUM.dirty = false; PSUM.editing = false; PSUM.taskStatus = null;
   const p = patient(id);
   if(p && summaryOf(p)) PSUM.draft = JSON.parse(JSON.stringify(summaryOf(p).answers || {}));
   go("procsummary");
@@ -38821,7 +39526,7 @@ function onSummaryEdit(p, el){
   const chip = el.closest && el.closest(".check");
   if(chip && el.type === "checkbox") chip.classList.toggle("on", el.checked);
   /* Said again as it changes - typing an answer does not redraw the form. */
-  const gapsEl = $("#ps-gaps"); if(gapsEl) gapsEl.innerHTML = summaryGapsText(PSF.missing(a));
+  const gapsEl = $("#ps-gaps"); if(gapsEl) gapsEl.innerHTML = summaryGapsText(PSF.missing(a, summaryTasks(p)));
   if(s.status === "OPEN"){
     PSUM.dirty = true;
     clearTimeout(PSUM.timer);
@@ -38970,12 +39675,16 @@ function uploadSummaryFile(id){
 async function closeSummary(p){
   const s = summaryOf(p);
   const a = PSUM.draft || s.answers || {};
-  const gaps = PSF.missing(a);
+  const gaps = PSF.missing(a, summaryTasks(p));
   if(gaps.length) return showWhy("ps-why", "Still to answer before closing: " + gaps.join(", ") + ".");
+  const drafts = summaryTasks(p).filter(t => PSF.taskState(t) === "DRAFT");
   modal("Close the procedure summary",
     '<p>You are closing the procedure summary for <b>' + esc(p.patientCode) + '</b>. You are recorded as ' +
     '<b>Filled by</b>, and the PDF is filed in the subject’s folder and in Procedure_Summary.</p>' +
-    '<p>After this only an App Admin or a Manager can change it, with a reason.</p>',
+    '<p>After this only an App Admin or a Manager can change it, with a reason.</p>' +
+    (drafts.length ? '<p><b>' + drafts.length + (drafts.length === 1 ? ' task goes' : ' tasks go') + ' to OPS now</b>, each to its ' +
+      'department’s manager, who gives it an owner, a priority and a due date: ' +
+      drafts.map(t => esc(t.title) + ' (' + esc(PSF.deptLabel(t.dept)) + ')').join(', ') + '.</p>' : ''),
     '<div class="row"><button class="btn btn-primary" id="ps-go">Close and file</button>' +
     '<button class="btn" data-close="1">Back</button></div>');
   $("#ps-go").onclick = async () => {
@@ -38984,6 +39693,7 @@ async function closeSummary(p){
     if(!S.backend){
       Object.assign(s, { answers:PSF.sanitize(a), status:"CLOSED", closedAt:nowISO(), closedBy:myEmail(),
         filledBy:S.me.name, updatedAt:nowISO() });
+      summaryTasks(p).forEach(t => { if(PSF.taskState(t) === "DRAFT") t.ops = { state:"PENDING", queuedAt:nowISO() }; });
       logAction("Procedure summary closed for " + p.patientCode, { locationId:p.siteId, stateChanges:"Procedure summary CLOSED" });
       commit(); closeModal(); PSUM.draft = null; PSUM.dirty = false; toast("Closed.", "good"); renderNav(); render(); return;
     }
@@ -38992,7 +39702,8 @@ async function closeSummary(p){
       if(r && r.patient) mergePatient(r.patient);
       closeModal(); PSUM.draft = null; PSUM.dirty = false;
       const ok = r.filed && r.filed.patient && r.filed.central;
-      toast(ok ? "Closed and filed." : "Closed, but NOT filed: " + ((r.filed && r.filed.errors) || []).join("; ") +
+      PSUM.taskStatus = null;
+      toast(ok ? "Closed and filed." + summaryTasksSentText(p) : "Closed, but NOT filed: " + ((r.filed && r.filed.errors) || []).join("; ") +
         ". Use File again.", ok ? "good" : "bad");
       renderNav(); render();
     }catch(e){ btn.disabled = false; closeModal(); showWhy("ps-why", e.message || "Could not close it."); }
@@ -39000,7 +39711,7 @@ async function closeSummary(p){
 }
 async function saveClosedSummary(p){
   const a = PSUM.draft || {};
-  const gaps = PSF.missing(a);
+  const gaps = PSF.missing(a, summaryTasks(p));
   if(gaps.length) return showWhy("ps-why", "A closed summary must stay complete: " + gaps.join(", ") + ".");
   modal("Change a closed summary",
     '<div class="field"><label class="req" for="ps-reason">Why is it being changed?</label>' +
@@ -40366,7 +41077,7 @@ function chatItemHtml(p, it, mode){
       (it.solved ? '<span class="pill p-green">Solved</span>' : '<span class="pill p-orange">Open</span>') +
       (it.bumpedAt && !it.solved ? '<span class="pill p-grey">Bumped ' + esc(fmtTs(it.bumpedAt)) + '</span>' : '') +
     '</div>' + chatSig(it) + '</div>' +
-    '<div class="chat-text">' + esc(it.text) + '</div>' +
+    '<div class="chat-text">' + esc(it.text) + '</div>' + subjectThumbs(p, it.files) +
     (it.editedAt ? '<div class="hint">edited ' + esc(fmtTs(it.editedAt)) + '</div>' : '') +
     '<div class="hint">' + (it.tags && it.tags.length
         ? 'Tagged: ' + it.tags.map(e => esc((it.tagNames || {})[e] || chatName(e))).join(", ")
@@ -40383,7 +41094,7 @@ function chatItemHtml(p, it, mode){
       (ef ? '<textarea data-chatf="text" rows="2">' + esc(r.text) + '</textarea>' +
             '<div class="row" style="margin-top:4px"><button class="btn btn-sm btn-primary" data-chat="edit" data-item="' + esc(it.id) + '" data-reply="' + esc(r.id) + '">Save</button>' +
             '<button class="btn btn-sm" data-chat="cancel" data-item="' + esc(it.id) + '">Cancel</button></div>'
-          : '<div class="chat-text">' + esc(r.text) + '</div>' +
+          : '<div class="chat-text">' + esc(r.text) + '</div>' + subjectThumbs(p, r.files) +
             (r.editedAt ? '<div class="hint">edited ' + esc(fmtTs(r.editedAt)) + '</div>' : '') +
             (may && String(r.by).toLowerCase() === me ? '<button class="btn btn-sm btn-link" data-chat="form" data-form="edit:' + esc(r.id) + '" data-item="' + esc(it.id) + '">Edit</button>' : '')) +
     '</div>';
@@ -40403,8 +41114,9 @@ function chatItemHtml(p, it, mode){
   if(!may) return h + '</div>';
   if(form === "reply"){
     h += '<div class="chat-form"><textarea data-chatf="text" rows="2" placeholder="Your reply"></textarea>' +
-      chatTagPicker("reply-" + it.id, it.tags) +
+      chatTagPicker("reply-" + it.id, it.tags) + subjectThumbs(p, CHAT_PENDING["reply:" + it.id], 'data-chatunpend="reply:' + esc(it.id) + '" data-n') +
       '<div class="row"><button class="btn btn-sm btn-primary" data-chat="reply" data-item="' + esc(it.id) + '">Send reply</button>' +
+      '<button class="btn btn-sm" data-chat="img" data-for="reply:' + esc(it.id) + '" data-item="' + esc(it.id) + '">' + icon("camera") + ' Add images</button>' +
       '<button class="btn btn-sm" data-chat="cancel" data-item="' + esc(it.id) + '">Cancel</button></div></div>';
   }else if(form === "tag"){
     h += '<div class="chat-form">' + chatTagPicker("tag-" + it.id, it.tags).replace("<details ", "<details open ") +
@@ -40454,8 +41166,9 @@ function chatPanelInner(p, mode){
         '<option value="QUESTION">Question</option><option value="COMMENT">Comment</option></select>' +
         '<label class="check" style="margin:0"><input type="checkbox" data-chatf="critical"><span>Critical</span></label></div>' +
       '<textarea data-chatf="text" rows="2" placeholder="Ask a question or add a comment about this subject"></textarea>' +
-      chatTagPicker("new") +
+      chatTagPicker("new") + subjectThumbs(p, CHAT_PENDING["new:" + p.id], 'data-chatunpend="new:' + esc(p.id) + '" data-n') +
       '<div class="row"><button class="btn btn-sm btn-primary" data-chat="post">Post</button>' +
+      '<button class="btn btn-sm" data-chat="img" data-for="new:' + esc(p.id) + '">' + icon("camera") + ' Add images</button>' +
         '<span class="hint">Signed with your name and the time. Open items are tasks for the people tagged ' +
         '(the site’s CPM when nobody is) until solved.</span></div></div>';
   }else if(p.fileLocked){
@@ -40513,10 +41226,30 @@ document.addEventListener("click", async e => {
   if(act === "full") return openChatDialog(p);
   if(act === "solved"){ CHATUI.showSolved = !CHATUI.showSolved; return chatRepaint(p.id); }
   if(act === "form"){ CHATUI.open = { [itemId]: t.dataset.form }; return chatRepaint(p.id); }
-  if(act === "cancel"){ delete CHATUI.open[itemId]; return chatRepaint(p.id); }
+  if(act === "cancel"){ delete CHATUI.open[itemId]; delete CHAT_PENDING["reply:" + itemId]; return chatRepaint(p.id); }
+  /* Images for the message being written: uploaded now (masked first), sent with it. What is
+     typed stays in the box - the composer is repainted only around it. */
+  if(act === "img"){
+    const key = t.dataset.for;
+    const typed = val("text");
+    t.disabled = true;
+    const got = await uploadSubjectImages(p, "chat", "Subject chat");
+    t.disabled = false;
+    if(got.length){
+      CHAT_PENDING[key] = (CHAT_PENDING[key] || []).concat(got).slice(0, SC.FILES_MAX || 6);
+      chatRepaint(p.id);
+      const again = $('.chat-panel[data-chatp="' + p.id + '"] ' + (key.startsWith("new:") ? ".chat-new" : '[data-chat="reply"][data-item="' + itemId + '"]'));
+      const box2 = again && (again.closest(".chat-form") || again);
+      const ta = box2 && $('[data-chatf="text"]', box2);
+      if(ta && typed) ta.value = typed;
+    }
+    return;
+  }
   let action = null;
-  if(act === "post") action = { type:"POST", kind:val("kind"), text:val("text"), critical:!!val("critical"), tags:chatTagsFrom(box, "new") };
-  else if(act === "reply") action = { type:"REPLY", itemId, text:val("text"), tags:chatTagsFrom(box, "reply-" + itemId) };
+  if(act === "post") action = { type:"POST", kind:val("kind"), text:val("text"), critical:!!val("critical"), tags:chatTagsFrom(box, "new"),
+                                files: CHAT_PENDING["new:" + p.id] || [] };
+  else if(act === "reply") action = { type:"REPLY", itemId, text:val("text"), tags:chatTagsFrom(box, "reply-" + itemId),
+                                      files: CHAT_PENDING["reply:" + itemId] || [] };
   else if(act === "tag") action = { type:"TAG", itemId, tags:chatTagsFrom(box, "tag-" + itemId) };
   else if(act === "crit") action = { type:"CRITICAL", itemId, on: t.dataset.on === "1" };
   else if(act === "solve") action = { type:"SOLVE", itemId };
@@ -40526,13 +41259,15 @@ document.addEventListener("click", async e => {
   else if(act === "remind") action = { type:"REMIND", itemId, forEmail:val("for"), date:val("date"), text:val("text") };
   else if(act === "remdone") action = { type:"REMIND_DONE", itemId, reminderId:t.dataset.rem };
   if(!action) return;
-  if(action.type === "POST" && !String(action.text).trim()) return toast("Write the question or comment first.", "bad");
-  if(action.type === "REPLY" && !String(action.text).trim()) return toast("Write the reply first.", "bad");
+  if(action.type === "POST" && !String(action.text).trim() && !action.files.length) return toast("Write the question or comment first.", "bad");
+  if(action.type === "REPLY" && !String(action.text).trim() && !action.files.length) return toast("Write the reply first.", "bad");
   if(action.type === "TAG" && !action.tags.length) return toast("Choose somebody to tag.", "bad");
   if(action.type === "REMIND" && (!action.forEmail || !action.date)) return toast("Choose who the reminder is for and the date.", "bad");
   t.disabled = true;
   try{
     await chatAct(p, action);
+    if(action.type === "POST") delete CHAT_PENDING["new:" + p.id];
+    if(action.type === "REPLY") delete CHAT_PENDING["reply:" + itemId];
     delete CHATUI.open[itemId];
     chatRepaint(p.id);
     renderNav();
@@ -40569,6 +41304,119 @@ function openSubjectChat(p){
   SCR.patientId = p.id;
   go("screening");
   setTimeout(() => openChatDialog(p), 0);
+}
+
+/* ---- IMAGES IN THE CHAT AND IN INITIAL SUBJECT DATA (26 Nov 2026, the owner) ----------------
+   Every image goes through the same identifier mask and review as any other photo of a
+   subject (redactImage + reviewRedaction), is uploaded to the subject's folder FIRST
+   (chat/ or initial_data/), and only then recorded - never a record of a file SharePoint
+   did not receive. Read back through GET /api/patients/:id/files/:fileId. */
+/* The review is a dialog of its own; one already open (the chat, the subject window) is set
+   aside with everything typed in it and put back afterwards, rather than closed. */
+async function withStashedModal(fn){
+  const root = $("#modal-root");
+  const kept = Array.from(root.childNodes);
+  if(!kept.length) return fn();
+  const st = { cleanup: MODAL_CLEANUP, dirty: MODAL_DIRTY, ret: MODAL_RETURN };
+  MODAL_CLEANUP = null;
+  kept.forEach(n => root.removeChild(n));
+  try{ return await fn(); }
+  finally{
+    if(root.childNodes.length){ MODAL_CLEANUP = null; root.innerHTML = ""; }
+    kept.forEach(n => root.appendChild(n));
+    MODAL_CLEANUP = st.cleanup; MODAL_DIRTY = st.dirty; MODAL_RETURN = st.ret;
+  }
+}
+function pickImageFiles(){
+  return new Promise(resolve => {
+    const inp = document.createElement("input");
+    inp.type = "file"; inp.accept = "image/*"; inp.multiple = true; inp.style.display = "none";
+    document.body.appendChild(inp);
+    inp.onchange = () => { const f = Array.from(inp.files || []); inp.remove(); resolve(f); };
+    /* No change event when the picker is cancelled in some browsers; nothing waits on it. */
+    inp.click();
+  });
+}
+/* Returns the records of the images that landed: {id, filename, folder, name, bytes, w, h}. */
+async function uploadSubjectImages(p, sub, label, max){
+  const files = (await pickImageFiles()).filter(f => /^image\//.test(f.type || "image/")).slice(0, max || 6);
+  const out = [];
+  for(const file of files){
+    try{
+      const auto = await redactImage(file);
+      const rv = await withStashedModal(() => reviewRedaction(auto, label));
+      if(!rv){ toast("Image discarded. Nothing was uploaded.", "warn"); continue; }
+      const bytes = Math.round(rv.base64.length * 0.75);
+      if(bytes > 4 * 1024 * 1024){ toast(file.name + " is still too large after processing.", "bad"); continue; }
+      const id = uid("si");
+      const filename = (p.patientCode || "subject") + "_" + sub + "_" + new Date().toISOString().replace(/[:.]/g, "-") + "_" + id.slice(-4) + ".jpg";
+      const folder = patientFolder(p) + "/" + sub;
+      if(S.backend){
+        toast("Uploading " + file.name + "…");
+        await api("POST", "/api/output/upload", { path:folder, filename, content:rv.base64,
+          contentType:"image/jpeg", contentEncoding:"base64" });
+      }
+      ANAT_THUMBS.set(id, rv.dataUrl);
+      out.push({ id, filename, folder, name:String(file.name || filename).slice(0, 120), bytes, w:rv.width, h:rv.height });
+      logAction("Image filed for " + label + " (" + p.patientCode + ")", { locationId:p.siteId,
+        stateChanges:"auto-mask + " + rv.manualMasks + " manual box(es), EXIF stripped",
+        comments:"Filed as " + folder + "/" + filename + " by " + S.me.name });
+    }catch(e){
+      toast("Not filed — " + (e.message || "the upload failed") + ". Nothing was recorded for this image.", "bad");
+    }
+  }
+  return out;
+}
+/* The copy masked in this browser when there is one (an image waiting to be sent is not on
+   the record yet, so the server would not serve it); otherwise the server's. */
+function subjectImgSrc(p, f){
+  const local = ANAT_THUMBS.get(f.id);
+  if(local) return local;
+  return S.backend ? "/api/patients/" + encodeURIComponent(p.id) + "/files/" + encodeURIComponent(f.id) : "";
+}
+function subjectThumbs(p, files, removeAttr){
+  if(!files || !files.length) return "";
+  return '<div class="subj-thumbs">' + files.map((f, i) => {
+    const src = subjectImgSrc(p, f);
+    return '<span class="subj-thumb">' + (src
+      ? '<a href="' + esc(src) + '" target="_blank" rel="noopener" title="' + esc(f.name || f.filename) + '"><img src="' + esc(src) + '" alt="' + esc(f.name || "image") + '" loading="lazy"></a>'
+      : '<span class="hint">' + esc(f.name || f.filename) + '</span>') +
+      (removeAttr ? '<button type="button" class="subj-thumb-x" ' + removeAttr + '="' + i + '" title="Remove before sending" aria-label="Remove">×</button>' : '') +
+    '</span>';
+  }).join("") + '</div>';
+}
+/* Images waiting to go with a message or reply: { "new:<pid>" | "reply:<itemId>": [records] }.
+   Already uploaded; only the message is not sent yet. */
+const CHAT_PENDING = {};
+document.addEventListener("click", e => {
+  const x = e.target && e.target.closest && e.target.closest("[data-chatunpend]");
+  if(!x) return;
+  e.preventDefault();
+  const key = x.dataset.chatunpend, list = CHAT_PENDING[key] || [];
+  list.splice(Number(x.dataset.n) || 0, 1);
+  if(!list.length) delete CHAT_PENDING[key];
+  const panel = x.closest(".chat-panel");
+  if(panel) chatRepaint(panel.dataset.chatp);
+});
+/* Initial Subject Data images (26 Nov 2026, the owner): on the subject window once the subject
+   exists (its folder is made at creation), and shown under the text on Screening. */
+function initialImagesBlock(p){
+  const files = Array.isArray(p.initialFiles) ? p.initialFiles : [];
+  return '<div id="p-init-imgs">' + subjectThumbs(p, files) +
+    '<button type="button" class="btn btn-sm" id="p-init-add">' + icon("camera") + ' Add images to Initial Subject Data</button>' +
+    '<span class="hint" style="margin-left:6px">Masked for identifiers before upload; saved in the subject’s folder.</span></div>';
+}
+async function addInitialImages(p){
+  const got = await uploadSubjectImages(p, "initial_data", "Initial Subject Data");
+  if(!got.length) return;
+  const stored = patient(p.id) || p;
+  stored.initialFiles = (Array.isArray(stored.initialFiles) ? stored.initialFiles : []).concat(got);
+  if(stored !== p) p.initialFiles = stored.initialFiles;
+  commit();
+  schedulePatientSave(stored);
+  const el = $("#p-init-imgs");
+  if(el){ el.outerHTML = initialImagesBlock(stored); const b = $("#p-init-add"); if(b) b.onclick = () => addInitialImages(stored); }
+  toast(got.length + " image(s) added to Initial Subject Data.", "good");
 }
 
 /* Working copies, so Cancel really cancels rather than half-applying. */
@@ -40610,12 +41458,18 @@ function pfCodePreview(p, siteId, proto, typed){
    for the whole thread, solved items included, where everything is done. */
 /* INITIAL SUBJECT DATA on the Screening screen (18 Nov 2026): it was only inside the Edit
    window, so a subject looked as though it had none. Read here; changed in the Edit window. */
-function initialDataCard(p){
+function initialDataCard(p, withEdit){
   const t = String(p.initialData || "").trim();
-  if(!t) return "";
+  const imgs = Array.isArray(p.initialFiles) ? p.initialFiles : [];
+  if(!t && !imgs.length && !withEdit) return "";
+  /* On the subject page it is drawn first, with its Edit (withEdit) - not a second time here. */
+  if(!withEdit && wsOn() && WS.active) return "";
   return '<div class="card"><div class="card-hd"><h2>Initial Subject Data</h2>' +
-    '<span class="hint">' + t.length + ' characters · to change it, open the subject with Edit</span></div><div class="card-bd">' +
-    '<div style="white-space:pre-wrap;max-height:340px;overflow:auto">' + esc(t) + '</div></div></div>';
+    '<span class="hint">' + t.length + ' characters' + (imgs.length ? ' · ' + imgs.length + ' image(s)' : '') +
+    (withEdit ? '' : ' · to change it, open the subject with Edit') + '</span>' +
+    (withEdit && can("managePatients") ? '<button class="btn btn-sm" data-initedit="' + esc(p.id) + '" style="margin-left:auto">' + icon("pencil") + ' Edit</button>' : '') +
+    '</div><div class="card-bd">' + (!t && !imgs.length ? '<div class="hint">Nothing recorded yet.</div>' : '') +
+    '<div style="white-space:pre-wrap;max-height:340px;overflow:auto">' + esc(t) + '</div>' + subjectThumbs(p, imgs) + '</div></div>';
 }
 function screeningQuestionsCard(p){
   const open = chatOpenItems(p);
@@ -40696,7 +41550,7 @@ function patientFormRender(p, isNew, justCreated){
   }else modal("Edit " + p.patientCode,
     (justCreated ? '<div class="okbox" style="margin-bottom:10px"><b>Subject ' + esc(p.patientCode) +
       ' created.</b> Ask questions or add comments below — the chat is open.</div>' : '') +
-    '<div class="grid g3">' + siteField + protoField + codeField + '</div>' + initField +
+    '<div class="grid g3">' + siteField + protoField + codeField + '</div>' + initField + initialImagesBlock(p) +
     '<div class="grid g2">' +
     '<div class="field"><label for="p-date">Procedure date</label>' +
       /* Read-only since 2 Oct 2026: a procedure date is set by ordering its products, at
@@ -40796,6 +41650,8 @@ function patientFormRender(p, isNew, justCreated){
     if(pr){ const prev = pr.onchange; pr.onchange = e => { if(prev) prev(e); paintCode(); }; }
     paintProtocol();
     paintCode();
+    const iadd = $("#p-init-add");
+    if(iadd) iadd.onclick = () => addInitialImages(p);
     const ini = $("#p-init"), inN = $("#p-init-n");
     if(ini && inN) ini.oninput = () => { inN.textContent = ini.value.length + " / " + INITIAL_DATA_MAX + " characters" +
       (ini.value.length >= INITIAL_DATA_MAX ? " — the limit; anything longer is not kept" : ""); };
@@ -42151,6 +43007,847 @@ async function removeLoc(l){
   logAction("Removed location " + l.name, { highPriority:true });
   commit(); render();
 }
+
+/* =============================================================================
+   THE SUBJECT PAGE (26 Nov 2026, the owner) - SUBJECT_WORKSPACE on the server, staging first.
+
+   Instead of choosing the subject again on every screen, a subject is found once - the
+   search at the top of the menu, or a row of Subjects in Screening - and opens as ONE page:
+   the subject's progress across four phases at the top, and four tabs below it -
+   1. Screening & approval (the ten stages and the product order), 2. Travel preparation
+   (new: before the team leaves for the procedure), 3. Procedure report, 4. Procedure summary.
+   The three menu items Screening & Evaluation, Procedure Report and Procedure Summary leave
+   the menu; their screens are the tabs.
+
+   The tabs ARE the existing screens (VIEWS.screening / clinical / procsummary), drawn inside
+   the frame with the subject already chosen. Nothing about how they save, claim the report
+   or check permissions changes - the frame only chooses the subject and draws the header.
+   Off unless the server says subjectWorkspace, so production is unchanged until released.
+   ============================================================================= */
+const WS_FORCE = /[?&]ws=1\b/.test(location.search);          // standalone testing only
+function wsOn(){ return S.backend ? !!(S.cfg && S.cfg.subjectWorkspace) : WS_FORCE; }
+const WS = { id:"", active:false, recent:[], q:"", hl:0 };
+const WS_TABS = [
+  { k:"screening",   label:"Screening & approval", short:"Screening" },
+  { k:"travel",      label:"Travel preparation",   short:"Travel" },
+  { k:"clinical",    label:"Procedure report",     short:"Report" },
+  { k:"procsummary", label:"Procedure summary",    short:"Summary" },
+  { k:"office",      label:"Return to office",     short:"Office" }
+];
+const WS_TAB_KEYS = WS_TABS.map(t => t.k);
+ICON.search = "M8.5 14.5a6 6 0 100-12 6 6 0 000 12zM13 13l4.5 4.5";
+ICON.mail = "M3 5h14v10H3zM3 5l7 6 7-6";
+ICON.plane = "M2.5 11l15-6-4 12-3.5-4.5L2.5 11zM10 12.5V16l2-2";
+
+function wsRecentKey(){ return "pivotal.ws.recent." + ((S.me && S.me.email) || ""); }
+function wsLoadRecent(){
+  try{ WS.recent = JSON.parse(localStorage.getItem(wsRecentKey()) || "[]").filter(id => patient(id)).slice(0, 5); }
+  catch(e){ WS.recent = []; }
+}
+function wsRemember(id){
+  WS.recent = [id].concat(WS.recent.filter(x => x !== id)).slice(0, 5);
+  try{ localStorage.setItem(wsRecentKey(), JSON.stringify(WS.recent)); }catch(e){}
+}
+function wsSearchable(){
+  return (S.db.patients || []).filter(p => p && p.patientCode && inPatientScope(p.siteId));
+}
+
+/* ---- the four phases -------------------------------------------------------------------
+   state: done | active | todo | stop | na. done/total drive the bar; sub is the words. */
+function wsPhases(p){
+  const control = isControl(p);
+  const stopped = !!((p.cancelled && p.cancelled.is) || SM.isOnHold(p));
+  const post = isPostProcedure(p) || p.submitted || p.fileLocked;
+  const booked = procedureBooked(p);
+  const settled = ANAT_STAGES.filter(st => stageComplete(p, st)).length;
+  const screenDone = settled >= ANAT_STAGES.length || booked || post;
+  const screen = { k:"screening", label:"Screening & approval", done:settled, total:ANAT_STAGES.length,
+    state: stopped && !post ? "stop" : screenDone ? "done" : "active",
+    sub: stopped && !post ? (SM.isOnHold(p) ? "On hold" : "Stopped")
+       : screenDone && settled < ANAT_STAGES.length ? "Done · procedure booked"
+       : settled + " / " + ANAT_STAGES.length + " stages" };
+  const tp = AnatStages.travelProgress(p);
+  const travel = control ? { k:"travel", label:"Travel preparation", done:0, total:0, state:"na", sub:"Control arm" }
+    : { k:"travel", label:"Travel preparation", done:tp.done, total:tp.total,
+        state: tp.ready ? "done" : (post ? "na" : booked ? "active" : "todo"),
+        sub: tp.ready ? "Ready to travel" : post ? "Not recorded" : booked ? tp.done + " / " + tp.total + " ready" : "After scheduling" };
+  const sd = (booked || post) ? stageDone(p) : [false, false, false, false];
+  const rDone = sd.filter(Boolean).length;
+  const report = control ? { k:"clinical", label:"Procedure report", done:0, total:0, state:"na", sub:"Control arm" }
+    : { k:"clinical", label:"Procedure report", done: p.submitted || p.fileLocked ? 4 : rDone, total:4,
+        state: p.submitted || p.fileLocked ? "done" : (booked && (tp.ready || rDone)) ? "active" : "todo",
+        sub: p.fileLocked ? "Locked" : p.submitted ? "Submitted" : booked ? rDone + " / 4 parts" : "On the procedure day" };
+  const s = summaryOf(p);
+  const summary = control ? { k:"procsummary", label:"Procedure summary", done:0, total:0, state:"na", sub:"Control arm" }
+    : { k:"procsummary", label:"Procedure summary", done: s && s.status === "CLOSED" ? 1 : 0, total:1,
+        state: !s ? (post ? "active" : "todo") : s.status === "CLOSED" ? "done" : "active",
+        sub: !s ? (post ? "Not started" : "After the report") : s.status === "CLOSED" ? "Closed"
+             : "Open" + (s.dueAt ? " · due " + fmtDate(String(s.dueAt).slice(0, 10)) : "") };
+  /* Return to office (29 Nov 2026): after the procedure, back at the office. */
+  const rp = AnatStages.returnOfficeProgress(p);
+  const office = control ? { k:"office", label:"Return to office", done:0, total:0, state:"na", sub:"Control arm" }
+    : { k:"office", label:"Return to office", done:rp.done, total:rp.total,
+        state: rp.complete ? "done" : post ? "active" : "todo",
+        sub: rp.complete ? "Done" : post ? rp.done + " / " + rp.total + " answered" : "After the procedure" };
+  return [screen, travel, report, summary, office];
+}
+function wsPct(ph){
+  if(ph.state === "done") return 100;
+  if(!ph.total) return 0;
+  return Math.round(100 * ph.done / ph.total);
+}
+/* Where a subject opens: where the work is now. */
+function wsDefaultTab(p){
+  const ph = wsPhases(p);
+  const firstOpen = ph.find(x => x.state === "active" || x.state === "stop");
+  if(firstOpen) return firstOpen.k;
+  const lastDone = ph.slice().reverse().find(x => x.state === "done");
+  return lastDone ? lastDone.k : "screening";
+}
+
+/* The bar on Subjects in Screening: four segments, the ten stages in the tooltip. */
+function wsProgressCell(p){
+  const ph = wsPhases(p);
+  const stageLines = ANAT_STAGES.map(st => {
+    const a = (p.anat || {})[st.k] || {};
+    const mark = stageComplete(p, st) ? (a.status === "Not required" ? "—" : "✓") :
+                 anatUnlocked(p, st.k) ? "●" : "○";
+    return mark + " " + st.n + ". " + st.label + (a.status && !stageComplete(p, st) ? " (" + a.status + ")" : "");
+  });
+  const tip = ph.map(x => x.label + ": " + x.sub).join("\n") + "\n\nScreening stages:\n" + stageLines.join("\n");
+  return '<div class="ws-mini" title="' + esc(tip) + '">' + ph.map(x =>
+    '<span class="ws-mini-seg s-' + x.state + '"><i style="width:' + wsPct(x) + '%"></i></span>').join("") +
+    '</div><div class="hint ws-mini-t">' + esc((ph.find(x => x.state === "active" || x.state === "stop") || ph[3]).label) + '</div>';
+}
+
+/* ---- the frame ------------------------------------------------------------------------ */
+function wsFrameId(){
+  if(!wsOn() || !WS_TAB_KEYS.includes(S.view)) return "";
+  let id = "";
+  if(S.view === "screening") id = SCR.patientId;
+  else if(S.view === "clinical") id = PID;
+  else if(S.view === "procsummary") id = PSUM.id || (WS.active ? WS.id : "");
+  else if(S.view === "travel" || S.view === "office") id = WS.id;
+  const p = id && patient(id);
+  if(!p) return "";
+  WS.id = id; WS.active = true;
+  return id;
+}
+function wsOpen(id, tab){
+  const p = patient(id);
+  if(!p) return;
+  tab = tab || wsDefaultTab(p);
+  wsRemember(id);
+  WS.id = id; WS.active = true;
+  if(tab === "clinical"){
+    const prev = PID;
+    go("clinical", { SITEID:p.siteId, PID:id });
+    if(prev && prev !== id) unclaimCaseFile(prev);
+    if(!(CF_HOLD && CF_HOLD.id === id)) claimCaseFile(id);
+    return;
+  }
+  if(PID && PID !== id){ const prev = PID; PID = null; unclaimCaseFile(prev); }
+  if(tab === "procsummary"){ PSUM.id = summaryOf(p) ? id : ""; PSUM.draft = null; PSUM.editing = false; return go("procsummary"); }
+  if(tab === "screening") return go("screening", { scr:id });
+  go(tab);
+}
+function wsHeader(p){
+  const ph = wsPhases(p);
+  const flags = [];
+  if(SM.isOnHold(p)) flags.push('<span class="pill p-orange">On hold</span>');
+  if(p.cancelled && p.cancelled.is) flags.push('<span class="pill p-red">' + esc(SM.isCancelKind(p) ? "Cancelled" : "Disqualified") + '</span>');
+  return '<div class="ws-head">' +
+    '<div class="ws-top"><button class="btn btn-sm" id="ws-back">' + icon("chart") + ' Subjects in Screening</button>' +
+      '<div class="ws-id"><b>' + esc(p.patientCode) + '</b>' + protocolPill(p) +
+        ' <span class="hint">' + esc(locName(p.siteId)) + '</span> ' + pill(PT_STATUS, displayStatus(p)) + flags.join(" ") +
+        (p.procedureDate ? ' <span class="hint">· procedure ' + esc(fmtDate(p.procedureDate)) + ' (' + procCountdown(p) + ')</span>' : '') +
+      '</div></div>' +
+    '<div class="ws-prog" role="list" aria-label="Progress of ' + esc(p.patientCode) + '">' + ph.map((x, i) =>
+      '<button class="ws-ph s-' + x.state + (S.view === x.k ? ' on' : '') + '" data-wstab="' + x.k + '" role="listitem">' +
+        '<span class="ws-ph-n">' + (x.state === "done" ? "✓" : (i + 1)) + '</span>' +
+        '<span class="ws-ph-t"><b>' + esc(x.label) + '</b>' +
+          wsPhaseDetail(p, x).filter(Boolean).map((t, j) => '<small' + (j ? ' class="ws-ph-2"' : '') + '>' + esc(t) + '</small>').join("") +
+          '<span class="ws-ph-bar"><i style="width:' + wsPct(x) + '%"></i></span></span>' +
+      '</button>').join("") + '</div>' +
+  '</div>';
+}
+function wsMeasure(){
+  const pr = $(".ws-prog"), v = $("#view");
+  if(pr && v) v.style.setProperty("--wsh", pr.offsetHeight + "px");
+}
+window.addEventListener("resize", () => { if($(".ws-prog")) wsMeasure(); });
+function wsWire(){
+  wsMeasure();
+  const b = $("#ws-back"); if(b) b.onclick = () => { WS.active = false; go("overview"); };
+  $$("[data-wstab]").forEach(x => x.onclick = () => wsOpen(WS.id, x.dataset.wstab));
+}
+/* The summary tab before there is a summary. */
+function wsSummaryEmpty(p){
+  const can = summaryUploadable(p);
+  return '<div class="card"><div class="card-bd"><div class="empty"><b>No procedure summary yet</b>' +
+    (can ? 'This subject was implanted and has no summary.' : 'The summary opens for the team when the procedure report is submitted.') +
+    '</div>' + (can && typeof chooseSummaryWay === "function"
+      ? '<div class="row" style="justify-content:center"><button class="btn btn-primary" id="ws-sum-start">Add procedure summary</button></div>' : '') +
+    '</div></div>';
+}
+
+/* ---- WHERE EACH PHASE GOT TO (29 Nov 2026, the owner: "not only 1 of X - up to which stage") ---- */
+/* The furthest screening stage reached and not finished (the owner: the furthest, not the first). */
+function wsScreenNow(p){
+  const open = ANAT_STAGES.filter(st => anatUnlocked(p, st.k) && !stageComplete(p, st));
+  return open.length ? open[open.length - 1] : null;
+}
+/* The report part to work on: the first unfinished one after the last finished one. */
+function wsReportNow(p){
+  const sd = stageDone(p);
+  const last = sd.lastIndexOf(true);
+  let i = sd.indexOf(false, last + 1);
+  if(i < 0) i = sd.indexOf(false);
+  return i < 0 ? null : { i, label: STAGES[i].label };
+}
+/* Two lines of words per phase: what it is at now, and how far. */
+function wsPhaseDetail(p, ph){
+  if(ph.k === "screening"){
+    if(ph.state === "stop") return [ph.sub, ph.done + " of 10 done"];
+    if(ph.state === "done") return ["Complete", ph.done < 10 ? "procedure booked" : "10 of 10 done"];
+    const now = wsScreenNow(p);
+    return [now ? "Now: " + now.n + ". " + now.label : "Waiting", ph.done + " of 10 done"];
+  }
+  if(ph.k === "travel"){
+    if(ph.state === "na") return [ph.sub, ""];
+    if(ph.state === "done") return ["Ready to travel", ph.total + " of " + ph.total + " ready"];
+    if(ph.state === "todo") return ["After scheduling", ""];
+    const miss = AnatStages.travelProgress(p).missing;
+    return [miss.length ? "Next: " + miss[0] : "Everything ticked — mark ready", ph.done + " of " + ph.total + " ready"];
+  }
+  if(ph.k === "clinical"){
+    if(ph.state === "na") return [ph.sub, ""];
+    if(ph.state === "done") return [ph.sub, "4 of 4 parts"];
+    if(ph.state === "todo") return ["On the procedure day", ""];
+    const now = wsReportNow(p);
+    return [now ? "Now: " + now.label : "Ready to submit", ph.done + " of 4 parts"];
+  }
+  if(ph.k === "office"){
+    if(ph.state === "na") return [ph.sub, ""];
+    if(ph.state === "done") return ["Done", ph.total + " of " + ph.total + " answered"];
+    if(ph.state === "todo") return ["After the procedure", ""];
+    const who = String(((p.anat || {}).scheduling || {}).team_office || "");
+    return [who ? "Responsible: " + who : "Nobody responsible yet", ph.done + " of " + ph.total + " answered"];
+  }
+  const s = summaryOf(p);
+  if(ph.state === "na") return [ph.sub, ""];
+  if(!s) return [ph.state === "active" ? "Not started" : "After the report", ""];
+  if(s.status === "CLOSED") return ["Closed", s.closedAt ? fmtDate(String(s.closedAt).slice(0, 10)) : ""];
+  return ["Open", s.dueAt ? "due " + fmtDate(String(s.dueAt).slice(0, 10)) : ""];
+}
+/* Where the subject is now, in one line - the Overview's "Now" column. */
+function wsNowText(p){
+  const ph = wsPhases(p);
+  const cur = ph.slice().reverse().find(x => x.state === "active" || x.state === "stop");
+  if(!cur) return ph[3].state === "done" ? "Follow up" : "—";
+  /* The phase is already on the bars; this says where in it. */
+  const d = wsPhaseDetail(p, cur);
+  return d[0] ? d[0].replace(/^Now: /, "") : cur.label;
+}
+/* Open = the furthest phase in progress, and inside it the furthest stage not finished. */
+function wsOpenAtNow(id){
+  const p = patient(id);
+  if(!p) return;
+  const ph = wsPhases(p);
+  const cur = ph.slice().reverse().find(x => x.state === "active" || x.state === "stop");
+  const tab = cur ? cur.k : wsDefaultTab(p);
+  const sNow = tab === "screening" ? wsScreenNow(p) : null;
+  if(sNow) SCR.open = sNow.k;
+  wsOpen(id, tab);
+  if(sNow) setTimeout(() => { const el = $('[data-acc="' + sNow.k + '"]'); if(el) el.scrollIntoView({ block:"start" }); }, 250);
+  if(tab === "clinical"){
+    const now = wsReportNow(p);
+    if(now) setTimeout(() => { const el = $("#stage-" + now.i); if(el) el.scrollIntoView({ block:"start" }); }, 250);
+  }
+}
+
+/* ---- SUBJECTS IN SCREENING, the mockup's table (29 Nov 2026, the owner) ----
+   Every filter of the old Subject Registration screen lives here now, with the Register
+   button on top (red) and Open / Edit / Delete on each row. Newest registered first, always. */
+const WSO = { phase:"" };
+function wsRegKey(p){ return SM.registrationDate(p, S.db.logs || []) || ""; }
+function wsCurPhase(p){
+  const cur = wsPhases(p).slice().reverse().find(x => x.state === "active" || x.state === "stop");
+  return cur ? cur.k : (isPostProcedure(p) ? "done" : "screening");
+}
+function wsStatusWidget(){
+  const f = HOME.pf;
+  const sites = visiblePatientSites();
+  const base = activePatients().filter(p => inPatientScope(p.siteId) && (f.show && f.show.treated ? true : !isPostProcedure(p)));
+  const physicians = [...new Set(base.map(patPhysician).filter(Boolean))].sort();
+  const shownStop = p => { const k = stopClass(p); return !k || !!(f.show || {})[k]; };
+  const list = base.filter(p => {
+    if(!shownStop(p)) return false;
+    if(f.site && p.siteId !== f.site) return false;
+    if(f.phys && patPhysician(p) !== f.phys) return false;
+    if(f.size && patImplant(p) !== f.size) return false;
+    if(f.screen && screenLevel(p) !== f.screen) return false;
+    if(f.proc === "Scheduled" && !procedureBooked(p)) return false;
+    if(f.from && (!p.procedureDate || String(p.procedureDate).slice(0,10) < f.from)) return false;
+    if(f.to && (!p.procedureDate || String(p.procedureDate).slice(0,10) > f.to)) return false;
+    return true;
+  });
+  const chipsDef = [["", "All subjects"], ["screening", "In screening"], ["travel", "Travel preparation"],
+                    ["clinical", "Procedure report"], ["procsummary", "Summary open"], ["office", "Return to office"]];
+  const count = k => k ? list.filter(p => wsCurPhase(p) === k).length : list.length;
+  const chips = '<div class="wso-chips">' + chipsDef.map(([k, l]) =>
+    '<button class="wso-chip' + (WSO.phase === k ? ' on' : '') + '" data-wsophase="' + k + '"><b>' + count(k) + '</b><span>' + esc(l) + '</span></button>').join("") + '</div>';
+  const filters = '<details class="wso-filters"' + (f.site || f.phys || f.size || f.screen || f.proc || f.from || f.to ? ' open' : '') + '><summary>Filters</summary>' +
+    '<div class="filters">' +
+    selField("pf-site","Site", f.site, locationOptions(sites, f.site, { head:"All sites" })) +
+    selField("pf-phys","Physician", f.phys, [["","All"]].concat(physicians.map(x => [x, x]))) +
+    selField("pf-size","Implant size", f.size, [["","All"]].concat(UNICA_SIZES.map(x => [x, "Unica " + x]))) +
+    selField("pf-screen","Screening", f.screen, ["","Not started","In progress","Complete"]) +
+    selField("pf-proc","Procedure", f.proc, ["","Scheduled"]) +
+    dateField("pf-from","From", f.from) + dateField("pf-to","To", f.to) + '</div></details>' +
+    '<div class="row" style="gap:14px;margin:2px 0 6px;flex-wrap:wrap"><span class="hint">Show also:</span>' +
+      [["treated","Treated"],["hold","On hold"],["cancel","Cancelled"],["disq","Disqualified"]].map(([k, l]) => {
+        const n = activePatients().filter(p => inPatientScope(p.siteId) && (k === "treated" ? isPostProcedure(p) : stopClass(p) === k)).length;
+        return '<label class="check' + ((f.show || {})[k] ? " on" : "") + '" style="margin:0">' +
+          '<input type="checkbox" data-pfshow="' + k + '"' + ((f.show || {})[k] ? " checked" : "") + '>' +
+          '<span>' + l + ' <span class="hint">(' + n + ')</span></span></label>';
+      }).join("") + '</div>';
+  const shown = (WSO.phase ? list.filter(p => wsCurPhase(p) === WSO.phase) : list).slice().sort((a, b) => {
+    const ra = wsRegKey(a), rb = wsRegKey(b);
+    if(ra !== rb) return ra < rb ? 1 : -1;            // newest registered first; unknown dates last
+    return byProgressDesc(a, b);
+  });
+  const mayEdit = can("managePatients"), mayDel = can("deletePatients");
+  const bars = p => {
+    const ph = wsPhases(p);
+    return '<div class="wso-prog">' + ph.map(x => {
+      const d = x.state === "done" ? "✓ " + ({ screening:"Screening", travel:"Travel prep", clinical:"Report", procsummary:"Summary", office:"Office" }[x.k])
+              : (x.state === "active" || x.state === "stop") && x.total ? x.done + "/" + x.total
+              : x.state === "active" ? "open" : "—";
+      return '<div class="wso-seg s-' + x.state + '"><span class="wso-bar"><i style="width:' + wsPct(x) + '%"></i></span>' +
+        '<small>' + esc(d) + '</small></div>';
+    }).join("") + '</div>';
+  };
+  const cpmName = p => { const e = taskCpm(p.siteId); return e ? (assigneeLabel(e) || e) : ""; };
+  const table = shown.length
+    ? '<div class="tbl-wrap" style="margin-top:8px"><table class="wso-table"><thead><tr>' +
+        '<th>Subject</th><th>Site</th><th class="wso-prog-h">Progress<div class="wso-prog-l"><span>Screening</span><span>Travel prep</span><span>Report</span><span>Summary</span><span>Office</span></div></th>' +
+        '<th>Now</th><th>Assigned to</th><th>Procedure</th><th></th></tr></thead><tbody>' +
+      shown.map(p => '<tr class="row-click" data-patient="' + p.id + '">' +
+        '<td><b>' + esc(p.patientCode) + '</b><div>' + protocolPill(p) + '</div>' +
+          (stopClass(p) ? '<div>' + pill(PT_STATUS, displayStatus(p)) + '</div>' : '') + '</td>' +
+        '<td>' + esc(locName(p.siteId)) + siteInfoBtn(p.siteId) + (cpmName(p) ? '<div class="hint">CPM ' + esc(cpmName(p)) + '</div>' : '') + '</td>' +
+        '<td>' + bars(p) + '</td>' +
+        '<td class="wso-now">' + esc(wsNowText(p)) + '</td>' +
+        '<td>' + stuckWithCell(p) + '</td>' +
+        '<td>' + (p.procedureDate ? esc(fmtDate(p.procedureDate)) + '<div>' + procCountdown(p) + '</div>' : '<span class="hint">—</span>') + '</td>' +
+        '<td><div class="row" style="gap:4px;flex-wrap:nowrap">' +
+          '<button class="btn btn-sm" data-wsopen-now="' + p.id + '">Open</button>' +
+          (mayDel ? '<button class="btn btn-sm btn-danger" data-wsdel="' + p.id + '">Delete</button>' : '') +
+        '</div></td></tr>').join("") + '</tbody></table></div>'
+    : '<div class="hint" style="margin-top:11px">No subjects match the current filters.</div>';
+  return '<div class="card"><div class="card-hd"><h2>Subjects</h2>' +
+      '<span class="hint">' + shown.length + ' subject(s) · newest registered first</span>' +
+      (mayEdit ? '<button class="btn btn-reg" id="ws-reg">+ Register a subject</button>' : '') +
+    '</div><div class="card-bd">' + chips + filters + table + '</div></div>';
+}
+function wireWsStatusWidget(){
+  $$("[data-wsophase]").forEach(b => b.onclick = () => { WSO.phase = b.dataset.wsophase; renderKeepingPlace(); });
+  const reg = $("#ws-reg"); if(reg) reg.onclick = () => patientForm(null);
+  const stop = e => e.stopPropagation();
+  $$("[data-wsopen-now]").forEach(b => b.onclick = e => { stop(e); wsOpenAtNow(b.dataset.wsopenNow); });
+  $$("[data-wsedit]").forEach(b => b.onclick = e => { stop(e); patientForm(patient(b.dataset.wsedit)); });
+  $$("[data-wsdel]").forEach(b => b.onclick = e => { stop(e); askDeleteSubject(patient(b.dataset.wsdel)); });
+}
+/* The Delete of the old Subject Registration screen, unchanged - one copy, two callers. */
+function askDeleteSubject(p){
+  if(!p) return;
+  modal("Delete subject", '<p>Delete <b>' + esc(p.patientCode) + '</b> and its procedure report? ' +
+    'This cannot be undone.</p>',
+    '<div class="row"><button class="btn" data-close="1">Cancel</button>' +
+    '<button class="btn btn-danger" id="d-go">Delete</button></div>');
+  $("#d-go").onclick = async () => {
+    if(S.backend){
+      const btn = $("#d-go"); btn.disabled = true;
+      try{ await deletePatientRemote(p.id); }
+      catch(e){ btn.disabled = false; return toast(e.message || "Could not delete on the server.", "bad"); }
+    }
+    S.db.patients = S.db.patients.filter(x => x.id !== p.id);
+    logAction("Deleted subject " + p.patientCode, { locationId:p.siteId, highPriority:true });
+    commit(); closeModal(); render();
+  };
+}
+
+/* ---- THE SCREENING RAIL (29 Nov 2026, the owner: like the procedure report's; green when done) ---- */
+function wsScreenRail(p){
+  return '<div class="rail scr-rail" role="navigation" aria-label="Screening stages">' + ANAT_STAGES.map(st => {
+    const done = stageComplete(p, st), open = anatUnlocked(p, st.k);
+    const a = (p.anat || {})[st.k] || {};
+    return '<button class="rail-i' + (done ? " done" : "") + (SCR.open === st.k ? " on" : "") + (!open && !done ? " locked" : "") +
+      '" data-scrrail="' + st.k + '" title="' + esc(st.n + ". " + st.label) + '">' +
+      '<span class="rail-n">' + (done ? "&#10003;" : st.n) + '</span>' +
+      '<span class="rail-t"><b>' + esc(st.label) + '</b><small>' + esc(done ? (a.status === "Not required" ? "not required" : "complete")
+        : !open ? "locked" : (a.status || "not started").toLowerCase()) + '</small></span></button>';
+  }).join("") + '</div>';
+}
+document.addEventListener("click", e => {
+  const b = e.target && e.target.closest && e.target.closest("[data-scrrail]");
+  if(!b) return;
+  const p = patient(SCR.patientId);
+  if(!p) return;
+  const k = b.dataset.scrrail;
+  if(!anatUnlocked(p, k) && !stageComplete(p, ANAT_STAGES.find(s => s.k === k))) return toast("That stage is locked until the stages before it are finished.", "warn");
+  SCR.open = k;
+  renderKeepingPlace();
+  setTimeout(() => { const el = $('[data-acc="' + k + '"]'); if(el) el.scrollIntoView({ block:"start" }); }, 50);
+});
+document.addEventListener("click", e => {
+  const b = e.target && e.target.closest && e.target.closest("[data-initedit]");
+  if(!b) return;
+  const p = patient(b.dataset.initedit);
+  if(p) patientForm(p);
+});
+
+/* ---- PRE-PROCEDURE, the two first checks (29 Nov 2026, the owner; optional) ---- */
+const PRE_CHECKS = ["Review and check the devices.", "Review and check that hospital equipment is available."];
+
+/* ---- STAGE 9: who comes from and returns to the office (29 Nov 2026, the owner) ----
+   One of the team chosen above. They are responsible for Return to office and get its reminders. */
+function officePicker(p, s, a, dis){
+  const names = [...new Set(TEAM_LISTS.map(t => String(a["team_" + t.field] || "").trim()).filter(Boolean))];
+  const v = String(a.team_office || "");
+  return '<div class="field" style="max-width:420px"><label for="an-' + s.k + '-team_office">Comes from and returns to the office</label>' +
+    '<select id="an-' + s.k + '-team_office" data-anat="' + s.k + '|team_office"' + dis + '>' +
+    '<option value="">' + (names.length ? "— choose one of the team —" : "— choose the team first —") + '</option>' +
+    names.concat(v && !names.includes(v) ? [v] : []).map(n => '<option' + (n === v ? " selected" : "") + '>' + esc(n) + '</option>').join("") +
+    '</select><div class="hint">Responsible for Return to office after the procedure, and gets its reminders.</div></div>';
+}
+
+/* ---- report sections (inside the existing four stages) -------------------------------- */
+const RSEC = { clin:"Clinical information", prod:"Product checks", doc:"Procedure documentation", close:"Closing the report" };
+let RSEC_FILTER = "all";
+function wsSec(k){ return wsOn() ? '<div class="rsec k-' + k + '" data-rsec="' + k + '"><div class="rsec-hd"><i></i>' + esc(RSEC[k]) + '</div>' : ""; }
+function wsSecEnd(){ return wsOn() ? '</div>' : ""; }
+function wsSecChips(){
+  if(!wsOn()) return "";
+  return '<div class="rsec-chips"><span class="hint">Show</span>' + ["all", "clin", "prod", "doc", "close"].map(k =>
+    '<button type="button" class="rsec-chip k-' + k + (RSEC_FILTER === k ? ' on' : '') + '" data-rsecf="' + k + '">' +
+      (k === "all" ? "Everything" : '<i></i>' + esc(RSEC[k])) + '</button>').join("") + '</div>';
+}
+document.addEventListener("click", e => {
+  const c = e.target && e.target.closest && e.target.closest("[data-rsecf]");
+  if(!c) return;
+  RSEC_FILTER = c.dataset.rsecf;
+  const f = $("#cform"); if(f) f.dataset.cat = RSEC_FILTER;
+  $$("[data-rsecf]").forEach(x => x.classList.toggle("on", x.dataset.rsecf === RSEC_FILTER));
+});
+
+/* ---- the subject search in the menu --------------------------------------------------- */
+function wsPaintSearch(){
+  let wrap = $("#ws-search");
+  if(!wsOn() || !S.me || isExternalUser()){ if(wrap) wrap.remove(); return; }
+  if(!wrap){
+    wrap = document.createElement("div");
+    wrap.id = "ws-search";
+    wrap.innerHTML = '<div class="ws-s-box">' + icon("search") +
+      '<input id="ws-q" type="search" placeholder="Find a subject" autocomplete="off" aria-label="Find a subject by code or site">' +
+      '<kbd>/</kbd></div><div id="ws-dd" role="listbox" hidden></div><div id="ws-recent"></div>';
+    const nav = $("#nav"); nav.parentNode.insertBefore(wrap, nav);
+    const q = $("#ws-q");
+    q.oninput = () => { WS.q = q.value; WS.hl = 0; wsPaintDropdown(); };
+    q.onfocus = () => { WS.q = q.value; wsPaintDropdown(); };
+    q.onblur = () => setTimeout(() => { const dd = $("#ws-dd"); if(dd) dd.hidden = true; }, 180);
+    q.onkeydown = e => {
+      const hits = wsHits();
+      if(e.key === "ArrowDown"){ e.preventDefault(); WS.hl = Math.min(hits.length - 1, WS.hl + 1); wsPaintDropdown(); }
+      else if(e.key === "ArrowUp"){ e.preventDefault(); WS.hl = Math.max(0, WS.hl - 1); wsPaintDropdown(); }
+      else if(e.key === "Enter"){ e.preventDefault(); const h = hits[WS.hl]; if(h){ q.value = ""; WS.q = ""; q.blur(); wsOpen(h.id); } }
+      else if(e.key === "Escape"){ q.value = ""; WS.q = ""; q.blur(); }
+    };
+  }
+  wsLoadRecent();
+  const rec = $("#ws-recent");
+  if(rec) rec.innerHTML = WS.recent.length ? '<div class="nav-lbl">Recent subjects</div>' + WS.recent.map(id => {
+      const p = patient(id);
+      return '<button class="nav-i ws-rec' + (WS.active && WS.id === id && WS_TAB_KEYS.includes(S.view) ? ' on' : '') + '" data-wsopen="' + esc(id) + '">' +
+        '<span class="n">' + icon("people") + '</span><span>' + esc(p.patientCode) + '</span></button>';
+    }).join("") : "";
+}
+function wsHits(){
+  const q = String(WS.q || "").trim().toLowerCase();
+  const all = wsSearchable();
+  if(!q) return all.filter(p => WS.recent.includes(p.id)).concat(all.filter(p => !WS.recent.includes(p.id))).slice(0, 8);
+  return all.filter(p => String(p.patientCode).toLowerCase().includes(q) || String(locName(p.siteId)).toLowerCase().includes(q))
+    .sort((a, b) => (String(a.patientCode).toLowerCase().startsWith(q) ? 0 : 1) - (String(b.patientCode).toLowerCase().startsWith(q) ? 0 : 1))
+    .slice(0, 12);
+}
+function wsPaintDropdown(){
+  const dd = $("#ws-dd"); if(!dd) return;
+  const hits = wsHits();
+  dd.hidden = false;
+  dd.innerHTML = hits.length ? hits.map((p, i) => {
+    const ph = wsPhases(p).find(x => x.state === "active" || x.state === "stop");
+    return '<button class="ws-dd-i' + (i === WS.hl ? ' hl' : '') + '" data-wsopen="' + esc(p.id) + '" role="option">' +
+      '<b>' + esc(p.patientCode) + '</b> <span class="hint">' + esc(locName(p.siteId)) + '</span>' +
+      '<small>' + esc(ph ? ph.label + " · " + ph.sub : PT_STATUS[displayStatus(p)] ? PT_STATUS[displayStatus(p)].label : "") + '</small></button>';
+  }).join("") : '<div class="hint" style="padding:8px">No subject matches.</div>';
+}
+document.addEventListener("mousedown", e => {
+  const b = e.target && e.target.closest && e.target.closest("[data-wsopen]");
+  if(!b) return;
+  e.preventDefault();
+  const q = $("#ws-q"); if(q){ q.value = ""; WS.q = ""; q.blur(); }
+  wsOpen(b.dataset.wsopen);
+});
+document.addEventListener("keydown", e => {
+  if(e.key !== "/" || !wsOn() || !S.me) return;
+  const t = e.target;
+  if(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+  const q = $("#ws-q"); if(!q) return;
+  e.preventDefault(); q.focus();
+});
+
+/* ---- tab 2: travel preparation -------------------------------------------------------- */
+VIEWS.travel = {
+  title:"Travel preparation",
+  sub:"Before the team leaves for the procedure.",
+  body(){
+    const p = WS.id && patient(WS.id);
+    if(!p) return '<div class="empty">Choose a subject first — the search at the top of the menu.</div>';
+    const A = AnatStages;
+    const t = A.travelPrepOf(p);
+    const pr = A.travelProgress(p);
+    const may = !isExternalUser() && !p.fileLocked;
+    const locked = !!t.ready || !may;
+    const dis = locked ? " disabled" : "";
+    const sig = x => x && x.byName ? '<span class="hint tp-sig">' + esc(x.byName) + ' · ' + esc(fmtTs(x.at)) + '</span>' : '';
+    const gaps = travelUnitGapsLocal(p);
+    let h = '';
+    if(!procedureBooked(p) && !isPostProcedure(p)){
+      h += '<div class="info">The procedure is not scheduled yet. The list can be started now; it matters once a date is set (stage 9).</div>';
+    }
+    /* ---- where it stands ---- */
+    h += '<div class="card"><div class="card-hd"><h2>' + (pr.ready ? 'Ready to travel' : 'Getting ready to travel') + '</h2>' +
+      '<span class="hint">' + pr.done + ' / ' + pr.total + ' done' + (p.procedureDate ? ' · procedure ' + esc(fmtDate(p.procedureDate)) + ' at ' + esc(locName(p.siteId)) : '') + '</span></div>' +
+      '<div class="card-bd">' +
+      (t.ready
+        ? '<div class="okbox"><b>Marked ready to travel</b> by ' + esc(t.ready.byName) + ', ' + esc(fmtTs(t.ready.at)) + '.' +
+          (may ? ' <button class="btn btn-sm" id="tp-unready">Take it back</button>' : '') + '</div>'
+        : pr.missing.length
+          ? '<div class="note"><b>Still open (' + pr.missing.length + '):</b> ' + esc(pr.missing.slice(0, 4).join(" · ")) +
+              (pr.missing.length > 4 ? ' <span class="hint">and ' + (pr.missing.length - 4) + ' more</span>' : '') + '</div>'
+          : '<div class="okbox">Everything is answered.</div>') +
+      (gaps.length ? '<div class="warn"><b>Units are not all at the site.</b> This does not stop Ready to travel; ' +
+          'Managers and WH Admins are told 3 days before the procedure and when Ready is marked. ' + esc(gaps.join(" · ")) + '</div>' : '') +
+      (!t.ready && may ? '<div class="row"><button class="btn btn-primary" id="tp-ready"' + (pr.missing.length ? ' disabled' : '') +
+          '>' + icon("plane") + ' Mark ready to travel</button><span class="hint">Signed with your name and the time.</span></div>' : '') +
+      '</div></div>';
+    const checkRow = (prefix, it) => {
+      const key = prefix + "." + it[0], tk = t.ticks[key], done = !!(tk && tk.done), na = !!(tk && tk.na);
+      return '<div class="tp-row' + (done ? ' on' : '') + (na ? ' na' : '') + '">' +
+        '<label class="check tp-item' + (done ? ' on' : '') + '"><input type="checkbox" data-tptick="' + key + '"' +
+          (done ? ' checked' : '') + dis + '><span>' + esc(it[1]) + '</span></label>' +
+        (it[2] ? '<span class="tp-qty">× ' + esc(it[2]) + '</span>' : '<span class="tp-qty"></span>') +
+        (it[3] ? '<button class="btn btn-sm' + (na ? ' btn-primary' : '') + '" data-tpna="' + key + '"' + dis + '>' + (na ? 'Not needed ✓' : 'Not needed') + '</button>' : '') +
+        (tk ? sig(tk) : '') + '</div>';
+    };
+    /* ---- 1. clinical folder ---- */
+    h += '<div class="card tp-sec"><div class="card-hd"><h2><span class="stage-n">1</span>Clinical folder is ready</h2>' +
+      '<span class="hint">' + A.TRAVEL_FOLDER.filter(it => (t.ticks["folder." + it[0]] || {}).done).length + ' / ' + A.TRAVEL_FOLDER.length + '</span></div><div class="card-bd">' +
+      A.TRAVEL_FOLDER.map(it => checkRow("folder", it)).join("") + '</div></div>';
+    /* ---- 2. simulator ---- */
+    const simWith = t.sim && t.sim.value === "with";
+    h += '<div class="card tp-sec"><div class="card-hd"><h2><span class="stage-n">2</span>Simulator</h2>' +
+      (t.sim ? sig(t.sim) : '') + '</div><div class="card-bd"><div class="row tp-plan">' +
+      Object.keys(A.TRAVEL_SIM_MODES).map(k => '<label class="check' + (t.sim && t.sim.value === k ? ' on' : '') + '" style="margin:0">' +
+        '<input type="radio" name="tp-sim" data-tpsim="' + k + '"' + (t.sim && t.sim.value === k ? ' checked' : '') + dis + '>' +
+        '<span>' + esc(A.TRAVEL_SIM_MODES[k]) + '</span></label>').join("") + '</div>';
+    if(simWith){
+      const all = [].concat(...A.TRAVEL_SIM.map(g => g.items));
+      const nV = all.filter(i => (t.simMarks[i[0]] || {}).mark === "V").length, nX = all.filter(i => (t.simMarks[i[0]] || {}).mark === "X").length;
+      h += '<div class="hint" style="margin:8px 0">DGD-088 Rev 18 — Simulator Training Equipment. Mark each item V (here) or X (missing). ' +
+        'Recorded only; nothing waits on it. <b>' + nV + ' V · ' + nX + ' X · ' + (all.length - nV - nX) + ' not marked</b></div>' +
+        A.TRAVEL_SIM.map(g => '<div class="tp-simg"><h3>' + esc(g.title) + '</h3>' +
+          g.items.map(it => {
+            const m = (t.simMarks[it[0]] || {}).mark || "";
+            return '<div class="tp-row tp-sim' + (m === "V" ? ' on' : m === "X" ? ' bad' : '') + '"><span class="tp-simt">' + esc(it[1]) + '</span>' +
+              '<span class="tp-qty">' + (it[2] ? '× ' + esc(it[2]) : '') + '</span>' +
+              '<span class="tp-vx"><button class="btn btn-sm' + (m === "V" ? ' tp-v' : '') + '" data-tpmark="' + it[0] + '|V"' + dis + '>V</button>' +
+              '<button class="btn btn-sm' + (m === "X" ? ' tp-x' : '') + '" data-tpmark="' + it[0] + '|X"' + dis + '>X</button></span>' +
+              /* Marked X: room for a comment, never required (29 Nov 2026, the owner). */
+              (m === "X" ? '<input type="text" class="tp-xnote" data-tpnote="' + it[0] + '" maxlength="300" placeholder="Comment (optional) — what is missing, what was done" value="' +
+                esc((t.simMarks[it[0]] || {}).note || "") + '"' + dis + '>' : '') + '</div>';
+          }).join("") + (g.note ? '<div class="hint">' + esc(g.note) + '</div>' : '') + '</div>').join("");
+    }
+    h += '</div></div>';
+    /* ---- 3. equipment ---- */
+    const noModel = String((((p.anat || {}).model3d) || {}).modelNeed || "") === "NOT_NEEDED";
+    h += '<div class="card tp-sec"><div class="card-hd"><h2><span class="stage-n">3</span>Equipment check</h2></div><div class="card-bd">' +
+      A.TRAVEL_EQUIPMENT.map(it => checkRow("equipment", it)).join("") +
+      (noModel ? '<div class="hint">The feasibility decision says no physical model is needed — mark the model Not needed.</div>' : '') +
+      '</div></div>';
+    /* ---- 4. devices, automatic, last ---- */
+    h += '<div class="card tp-sec"><div class="card-hd"><h2><span class="stage-n">4</span>Devices at the site — and after the procedure</h2>' +
+      '<span class="hint">From the reservations, nothing to tick</span></div><div class="card-bd">' +
+      travelUnitsTable(p) +
+      '<h3 style="margin:12px 0 6px">After the procedure, the units not used will…</h3><div class="row tp-plan">' +
+        Object.keys(A.TRAVEL_PLANS).map(k => '<label class="check' + (t.plan && t.plan.value === k ? ' on' : '') + '" style="margin:0">' +
+          '<input type="radio" name="tp-plan" data-tpplan="' + k + '"' + (t.plan && t.plan.value === k ? ' checked' : '') + dis + '>' +
+          '<span>' + esc(A.TRAVEL_PLANS[k]) + '</span></label>').join("") + '</div>' +
+        ((t.plan && t.plan.value === "other") || TRAVEL_UI.other
+          ? '<div class="row" style="margin-top:6px"><input type="text" id="tp-other" maxlength="300" style="flex:1" placeholder="What happens to the unused units" value="' +
+              esc((t.plan && t.plan.text) || "") + '"' + dis + '><button class="btn btn-sm" id="tp-other-save"' + dis + '>Save</button></div>' : '') +
+        (t.plan ? '<div>' + sig(t.plan) + '</div>' : '') +
+        '<div class="hint">The procedure report asks again at the end, under Products used — this is the plan the team leaves with.</div>' +
+      (t.unitAlerts.length ? '<div class="hint" style="margin-top:8px">Told about missing units: ' +
+        t.unitAlerts.map(a => (a.kind === "DAY3" ? "3 days before" : "at Ready") + ', ' + esc(fmtTs(a.at))).join(" · ") + '</div>' : '') +
+      '</div></div>';
+    if(t.history.length){
+      h += '<details class="card tp-hist"><summary class="card-hd"><h2>History (' + t.history.length + ')</h2></summary><div class="card-bd">' +
+        t.history.slice().reverse().map(x => '<div class="hint">' + esc(fmtTs(x.at)) + ' · ' + esc(x.byName) + ' — ' +
+          esc({ TICK:"ticked", UNTICK:"unticked", NOT_NEEDED:"not needed", SIM_MODE:"", SIM_MARK:"", PLAN:"plan", READY:"marked ready to travel", UNREADY:"took back Ready" }[x.type] || x.type) +
+          (x.label ? ' ' + esc(x.label) : '') + (x.reason ? ' (' + esc(x.reason) + ')' : '') + '</div>').join("") + '</div></details>';
+    }
+    return h;
+  },
+  wire(){
+    const p = WS.id && patient(WS.id);
+    if(!p) return;
+    $$("[data-tptick]").forEach(c => c.onchange = () => travelAct(p, { type:"TICK", key:c.dataset.tptick, done:c.checked }, c));
+    $$("[data-tpna]").forEach(b => b.onclick = () => {
+      const cur = (AnatStages.travelPrepOf(p).ticks[b.dataset.tpna] || {}).na;
+      travelAct(p, cur ? { type:"TICK", key:b.dataset.tpna, done:false } : { type:"TICK", key:b.dataset.tpna, na:true }, b);
+    });
+    $$("[data-tpsim]").forEach(r => r.onchange = () => travelAct(p, { type:"SIM_MODE", value:r.dataset.tpsim }, r));
+    $$("[data-tpmark]").forEach(b => b.onclick = () => {
+      const [key, mark] = b.dataset.tpmark.split("|");
+      const cur = (AnatStages.travelPrepOf(p).simMarks[key] || {}).mark;
+      travelAct(p, { type:"SIM_MARK", key, mark: cur === mark ? "" : mark }, b);
+    });
+    $$("[data-tpnote]").forEach(i => i.onchange = () => {
+      const cur = (AnatStages.travelPrepOf(p).simMarks[i.dataset.tpnote] || {}).note || "";
+      if(i.value.trim() !== cur) travelAct(p, { type:"SIM_NOTE", key:i.dataset.tpnote, note:i.value }, i);
+    });
+    $$("[data-tpplan]").forEach(r => r.onchange = () => {
+      if(r.dataset.tpplan === "other"){ TRAVEL_UI.other = true; return renderKeepingPlace(); }
+      TRAVEL_UI.other = false;
+      travelAct(p, { type:"PLAN", value:r.dataset.tpplan }, r);
+    });
+    const os = $("#tp-other-save"); if(os) os.onclick = () => travelAct(p, { type:"PLAN", value:"other", text:($("#tp-other") || {}).value || "" }, os);
+    const rd = $("#tp-ready"); if(rd) rd.onclick = () => travelAct(p, { type:"READY" }, rd);
+    const ur = $("#tp-unready"); if(ur) ur.onclick = () => {
+      const why = prompt("Why is Ready to travel taken back?");
+      if(why === null) return;
+      travelAct(p, { type:"UNREADY", reason:why }, ur);
+    };
+  }
+};
+const TRAVEL_UI = { other:false };
+/* The reserved units, read from the devices: which arrived, which to use, which are spares. */
+function travelUnitsTable(p){
+  const rows = [["UNICA", "Unica", p.unicaSize], ["DS", "Delivery System", p.dsSize]].map(([type, label, size]) => {
+    const r = procUnitsFor(p, type, size);
+    if(!r.reserved) return '<div class="warn"><b>' + esc(label) + '</b> — nothing is reserved for this subject yet.</div>';
+    return r.units.map((d, i) => {
+      const here = d.status === "IN_SITE" && d.locationId === p.siteId;
+      const st = here ? '<span class="pill p-green">At the site ✓</span>'
+        : d.status === "ON_WAY" ? '<span class="pill p-orange">On the way</span>'
+        : d.status === "DELIVERED" ? '<span class="pill p-orange">Delivered, not checked in</span>'
+        : '<span class="pill p-red">At ' + esc(locName(d.locationId) || d.status) + '</span>';
+      return '<tr><td>' + esc(label) + ' ' + esc(d.size || size || "") + '</td><td class="mono">' + esc(d.sn || "—") + '</td>' +
+        '<td>' + (i === 0 ? '<b>Use this one</b>' : 'Spare') + '</td><td>' + st + '</td>' +
+        '<td>expires ' + esc(String(d.expiration || "").slice(0, 10)) + '</td></tr>';
+    }).join("");
+  });
+  const table = rows.filter(r => r.startsWith("<tr")).join("");
+  return (table ? '<div class="tbl-wrap"><table><thead><tr><th>Product</th><th>Serial</th><th>Role</th><th>Where</th><th>Expiry</th></tr></thead><tbody>' +
+    table + '</tbody></table></div>' : '') + rows.filter(r => !r.startsWith("<tr")).join("");
+}
+function travelUnitGapsLocal(p){
+  const gaps = [];
+  for(const [type, label] of [["UNICA", "Unica"], ["DS", "Delivery System"]]){
+    const mine = S.db.devices.filter(d => d.allocatedTo === p.id && d.productType === type && !["USED","REJECTED","OBSOLETE"].includes(d.status));
+    if(!mine.length) gaps.push(label + ": nothing reserved");
+    mine.filter(d => !(d.status === "IN_SITE" && d.locationId === p.siteId)).forEach(d => gaps.push((d.sn || d.id) + " not at the site"));
+  }
+  return gaps;
+}
+
+/* ---- tab 5: RETURN TO OFFICE (29 Nov 2026, the owner) ---------------------------------------- */
+VIEWS.office = {
+  title:"Return to office",
+  sub:"After the procedure, back at the office.",
+  body(){
+    const p = WS.id && patient(WS.id);
+    if(!p) return '<div class="empty">Choose a subject first — the search at the top of the menu.</div>';
+    const A = AnatStages;
+    const r = A.returnOfficeOf(p);
+    const pr = A.returnOfficeProgress(p);
+    const may = !isExternalUser();
+    const dis = may ? "" : " disabled";
+    const owner = String(((p.anat || {}).scheduling || {}).team_office || "");
+    const day = String(p.procedureDate || "").slice(0, 10);
+    let h = '<div class="card"><div class="card-hd"><h2>' + (pr.complete ? 'Done' : pr.done + ' of ' + pr.total + ' answered') + '</h2>' +
+      '<span class="hint">' + (day ? 'Procedure ' + esc(fmtDate(day)) : 'No procedure date yet') + '</span></div><div class="card-bd">' +
+      (owner ? '<div><b>Responsible:</b> ' + esc(owner) + ' <span class="hint">— came from and returns to the office (stage 9). ' +
+          'Reminded 1 day after the procedure, then every 2 days, until every item is answered.</span></div>'
+        : '<div class="warn">Nobody is marked as coming from and returning to the office. Choose them in stage 9 (Randomization &amp; Scheduling), with the team — they get the reminders.</div>') +
+      (r.remindAt ? '<div class="note" style="margin-top:8px">Reminders postponed to <b>' + esc(fmtDate(r.remindAt.date)) + '</b> by ' + esc(r.remindAt.byName) +
+          (may ? ' <button class="btn btn-sm" id="ro-clear">Remind as usual</button>' : '') + '</div>' : '') +
+      (may && !pr.complete ? '<div class="row" style="margin-top:8px"><span>Remind me later:</span><input type="date" id="ro-date" style="max-width:190px" min="' + esc(localDay()) + '">' +
+          '<button class="btn btn-sm" id="ro-later">Remind me on this date</button></div>' : '') +
+      (r.reminders.length ? '<div class="hint" style="margin-top:6px">Reminders sent: ' + r.reminders.map(x => esc(fmtDate(x.day))).join(", ") + '</div>' : '') +
+      '</div></div>';
+    A.RETURN_OFFICE.forEach((g, gi) => {
+      h += '<div class="card"><div class="card-hd"><h2><span class="stage-n">' + (gi + 1) + '</span>' + esc(g.title) + '</h2></div><div class="card-bd">' +
+        g.items.map(it => {
+          const key = g.k + "." + it[0], m = r.marks[key] || {};
+          return '<div class="tp-row ro-row' + (m.state === "done" ? ' on' : m.state === "na" ? ' na' : '') + '">' +
+            '<span class="tp-simt">' + esc(it[1]) + '</span>' +
+            '<span class="tp-vx"><button class="btn btn-sm' + (m.state === "done" ? ' tp-v' : '') + '" data-ro="' + key + '|done"' + dis + '>Done</button>' +
+            '<button class="btn btn-sm' + (m.state === "na" ? ' tp-na' : '') + '" data-ro="' + key + '|na"' + dis + '>Not relevant</button></span>' +
+            (it[2] ? '<input type="text" class="ro-note" data-ronote="' + key + '" maxlength="500" placeholder="Comment" value="' + esc(m.note || "") + '"' + dis + '>' : '') +
+            (m.byName ? '<span class="hint tp-sig">' + esc(m.byName) + ' · ' + esc(fmtTs(m.at)) + (m.note && !it[2] ? ' — ' + esc(m.note) : '') + '</span>' : '') +
+          '</div>';
+        }).join("") + '</div></div>';
+    });
+    return h;
+  },
+  wire(){
+    const p = WS.id && patient(WS.id);
+    if(!p) return;
+    $$("[data-ro]").forEach(b => b.onclick = () => {
+      const [key, state] = b.dataset.ro.split("|");
+      const cur = (AnatStages.returnOfficeOf(p).marks[key] || {}).state;
+      const noteEl = $('[data-ronote="' + key + '"]');
+      officeAct(p, { type:"MARK", key, state: cur === state ? "" : state, note: noteEl ? noteEl.value : "" }, b);
+    });
+    const lt = $("#ro-later"); if(lt) lt.onclick = () => officeAct(p, { type:"REMIND_LATER", date:($("#ro-date") || {}).value || "" }, lt);
+    const cl = $("#ro-clear"); if(cl) cl.onclick = () => officeAct(p, { type:"CLEAR_REMIND" }, cl);
+  }
+};
+async function officeAct(p, action, el){
+  if(el) el.disabled = true;
+  try{
+    if(S.backend){
+      const out = await api("POST", "/api/patients/" + encodeURIComponent(p.id) + "/return-office", action);
+      if(out.patient) mergePatient(out.patient);
+    }else{
+      const res = AnatStages.applyReturnOfficeAction(p, action, { email:myEmailLc(), name:S.me.name }, nowISO(), localDay());
+      if(res.error) throw new Error(res.error.message);
+      p.returnOffice = res.returnOffice;
+    }
+    commit();
+  }catch(e){ toast(e.message || "That did not go through.", "bad"); }
+  renderKeepingPlace();
+}
+
+let TRAVEL_LAST_GAPS = [];
+async function travelAct(p, action, el){
+  if(el) el.disabled = true;
+  try{
+    if(S.backend){
+      const out = await api("POST", "/api/patients/" + encodeURIComponent(p.id) + "/travel-prep", action);
+      if(out.patient) mergePatient(out.patient);
+      TRAVEL_LAST_GAPS = Array.isArray(out.unitGaps) ? out.unitGaps : [];
+    }else{
+      const res = AnatStages.applyTravelAction(p, action, { email:myEmailLc(), name:S.me.name }, nowISO());
+      if(res.error) throw new Error(res.error.message);
+      p.travelPrep = res.travelPrep;
+      logAction("Travel preparation for " + p.patientCode + ": " + action.type.toLowerCase(), { locationId:p.siteId });
+    }
+    commit();
+    if(action.type === "READY") toast(p.patientCode + " is ready to travel." +
+      (TRAVEL_LAST_GAPS.length ? " Units are still missing - Managers and WH Admins were told." : ""), TRAVEL_LAST_GAPS.length ? "warn" : "good");
+  }catch(e){
+    toast(e.message || "That did not go through.", "bad");
+  }
+  renderKeepingPlace();
+}
+
+/* ---- TEST MODE: the mails that were not sent ------------------------------------------- */
+const TM = { last:0, started:false, seen:new Set(), pending:[], timer:null };
+function testModeStart(){
+  const tr = document.getElementById("test-ribbon");
+  if(tr && testMode()){
+    tr.hidden = false;
+    tr.innerHTML = 'סביבת בדיקות · STAGING<small>test data only · every user has every role · no email is sent — each one is shown to you instead</small>';
+  }
+  if(!testMode() || TM.started) return;
+  TM.started = true;
+  /* Mails before this page opened are on the Sent mails screen, not popped up now. */
+  api("GET", "/api/test/outbox?since=999999999").then(r => { TM.last = r.lastId || 0; }).catch(() => {})
+    .finally(() => { TM.timer = setInterval(testMailPoll, 4000); });
+}
+async function testMailPoll(){
+  if(!S.me || document.hidden) return;
+  let r;
+  try{ r = await api("GET", "/api/test/outbox?since=" + TM.last); }catch(e){ return; }
+  if(!r || !Array.isArray(r.mails) || !r.mails.length) return;
+  TM.last = Math.max(TM.last, r.lastId || 0, ...r.mails.map(m => m.id));
+  const mine = r.mails.filter(m => m.by === myEmailLc()).reverse();
+  if(mine.length){ TM.pending = TM.pending.concat(mine); testMailPanel(); }
+  if(S.view === "testmails") renderKeepingPlace();
+}
+function testMailPanel(){
+  let el = $("#tm-panel");
+  if(!TM.pending.length){ if(el) el.remove(); return; }
+  if(!el){ el = document.createElement("div"); el.id = "tm-panel"; el.setAttribute("role", "status"); document.body.appendChild(el); }
+  el.innerHTML = '<div class="tm-hd">' + icon("mail") + '<b>' + TM.pending.length + (TM.pending.length === 1 ? ' email was' : ' emails were') +
+      ' NOT sent</b><span>test environment</span><button class="tm-x" id="tm-close" aria-label="Close">×</button></div>' +
+    '<div class="tm-list">' + TM.pending.slice(-6).reverse().map(m =>
+      '<button class="tm-i" data-tmopen="' + m.id + '"><b>' + esc(m.subject || "(no subject)") + '</b>' +
+        '<small>To ' + esc(m.to.length ? m.to.join(", ") : "nobody") + (m.files ? ' · ' + m.files + ' file(s)' : '') + '</small></button>').join("") + '</div>' +
+    '<div class="tm-ft"><button class="btn btn-sm" id="tm-all">All sent mails</button></div>';
+  $("#tm-close").onclick = () => { TM.pending = []; testMailPanel(); };
+  $("#tm-all").onclick = () => { TM.pending = []; testMailPanel(); go("testmails"); };
+  $$("[data-tmopen]", el).forEach(b => b.onclick = () => testMailOpen(Number(b.dataset.tmopen)));
+}
+async function testMailOpen(id){
+  let m;
+  try{ m = await api("GET", "/api/test/outbox/" + id); }catch(e){ return toast(e.message || "That mail is no longer kept.", "bad"); }
+  TM.pending = TM.pending.filter(x => x.id !== id); testMailPanel();
+  let el = $("#tm-view");
+  if(!el){ el = document.createElement("div"); el.id = "tm-view"; document.body.appendChild(el); }
+  const files = m.attachments || [];
+  el.innerHTML = '<div class="tm-v-bg" data-tmclose="1"></div><div class="tm-v" role="dialog" aria-label="Email that was not sent">' +
+    '<div class="card-hd"><h2>' + icon("mail") + ' Not sent — this is what would have gone out</h2><button class="btn btn-sm" data-tmclose="1">Close</button></div>' +
+    '<div class="tm-meta"><div><b>Subject</b> ' + esc(m.subject) + '</div>' +
+      '<div><b>To</b> ' + esc(m.to.join(", ") || "nobody") + '</div>' +
+      '<div><b>When</b> ' + esc(fmtTs(m.at)) + ' · <b>caused by</b> ' + esc(m.byName || m.by) + '</div>' +
+      (files.length ? '<div><b>Files</b> ' + files.map(f => (f.kept
+          ? '<a href="/api/test/outbox/' + m.id + '/file/' + f.n + '?download=1">' + esc(f.name) + '</a>'
+          : esc(f.name) + ' <span class="hint">(no longer kept)</span>') + ' <span class="hint">' + Math.round(f.size / 1024) + ' KB' +
+          (f.contentId ? ', in the body' : '') + '</span>').join(" · ") + '</div>' : '') +
+    '</div>' +
+    '<iframe class="tm-body" sandbox="allow-same-origin" referrerpolicy="no-referrer" src="/api/test/outbox/' + m.id + '/body" title="The email body"></iframe></div>';
+  $$("[data-tmclose]", el).forEach(x => x.onclick = () => el.remove());
+}
+document.addEventListener("keydown", e => { if(e.key === "Escape"){ const v = $("#tm-view"); if(v){ v.remove(); e.stopPropagation(); } } }, true);
+const TMS = { mine:false };
+VIEWS.testmails = {
+  title:"Sent mails (test environment)",
+  sub:"Nothing here was sent. Every email the app would have sent is kept, with its recipients and files, until the server restarts.",
+  async load(){ try{ TMS.list = (await api("GET", "/api/test/outbox")).mails || []; }catch(e){ TMS.list = []; } },
+  fresh:true,
+  body(){
+    const all = TMS.list || [];
+    const list = TMS.mine ? all.filter(m => m.by === myEmailLc()) : all;
+    return '<div class="card"><div class="card-hd"><h2>' + list.length + ' email(s)</h2>' +
+      '<label class="check" style="margin:0"><input type="checkbox" id="tms-mine"' + (TMS.mine ? ' checked' : '') + '><span>Only the ones I caused</span></label>' +
+      '<button class="btn btn-sm" id="tms-refresh">Refresh</button></div><div class="card-bd">' +
+      (list.length ? '<div class="tbl-wrap"><table><thead><tr><th>When</th><th>Subject</th><th>To</th><th>Caused by</th><th>Files</th></tr></thead><tbody>' +
+        list.map(m => '<tr class="row-click" data-tmopen="' + m.id + '"><td>' + esc(fmtTs(m.at)) + '</td><td><b>' + esc(m.subject) + '</b></td>' +
+          '<td>' + esc(m.to.join(", ")) + '</td><td>' + esc(m.byName || m.by) + '</td><td>' + (m.files || "") + '</td></tr>').join("") +
+        '</tbody></table></div>' : '<div class="hint">No email yet. Do something that mails - complete a stage, ask for a hold - and it appears here.</div>') +
+      '</div></div>';
+  },
+  wire(){
+    const mi = $("#tms-mine"); if(mi) mi.onchange = () => { TMS.mine = mi.checked; render(); };
+    const rf = $("#tms-refresh"); if(rf) rf.onclick = async () => { await VIEWS.testmails.load(); render(); };
+    $$("[data-tmopen]").forEach(r => r.onclick = () => testMailOpen(Number(r.dataset.tmopen)));
+  }
+};
 
 /* Fill the shared angle picker once, rather than emitting ninety-one <option> tags
    into every angle field on every render. */
