@@ -19062,6 +19062,17 @@ document.addEventListener("keydown", e => {
    record ever reaches it. */
 const WHATS_NEW = {
   releases: [
+  { version: "3.23.0", date: "2 December 2026", groups: [
+    { h:"Action items from cases", items:[
+      "<b>QA and Manager Approvals</b> has a new section, <b>Action items from cases</b>: every task opened from a procedure summary, across all subjects, with its department, owner, priority, due date and status.",
+      "Choose what to show: by where a task stands (draft, waiting to be sent to OPS, refused, open in OPS, done, cancelled) and by department. Open ones are shown at first; your choice is kept in this browser."
+    ]},
+    { h:"Tasks that are in OPS", items:[
+      "What changes in OPS — the owner, priority, due date, status, or a renamed task — now shows in Pivotal within a few minutes, on the summary and in the new section.",
+      "An <b>App Admin</b> or a <b>Manager</b> can change a task that is already in OPS: title, details, department, owner, priority, due date and status, or cancel it. The change is made in OPS at once, under their name. If OPS does not answer, nothing is changed and the app says so.",
+      "In OPS, Tasks has a new <b>From Cases</b> tab beside People, listing every task that came from Pivotal."
+    ]}
+  ]},
   { version: "3.22.1", date: "2 December 2026", groups: [
     { h:"All subjects: the five phases as circles", items:[
       "On <b>Home</b> and <b>Subjects in Screening</b>, with <b>All subjects</b> chosen, the Progress column shows the five phases (Screening, Travel, Report, Summary, Office) as numbered circles, the same look as each phase’s steps: green done, red where the subject is now, orange waiting, and <b>STUCK</b> after 3 days without a move.",
