@@ -254,6 +254,10 @@ body.ws-mode .nav-card-d{font-size:11.5px;}
 .ws-ph-steps i:hover{outline:2px solid var(--muted); outline-offset:1px;}
 .wso-seg{cursor:pointer;}
 .wso-seg:hover .wso-bar{outline:2px solid var(--faint); outline-offset:1px;}
+.wsp-i{display:flex; flex-direction:column; align-items:center; gap:3px; flex:none; width:44px;}
+.wsp-i small{font-size:10px; color:var(--muted); white-space:nowrap;}
+.wsp-i .s-done + small{color:var(--ok-fg);} .wsp-i .cur + small{color:var(--brand-dk); font-weight:700;}
+.wsp .wss-link{margin:0 -8px; align-self:flex-start; margin-top:11px;}
 .wss-h{font-weight:500; text-transform:none; letter-spacing:0; color:var(--muted);}
 .wss{display:flex; align-items:center; min-width:330px;}
 .wss-dot{width:24px; height:24px; flex:none; border-radius:50%; border:2px solid var(--line-2); background:#fff; color:var(--faint);
@@ -43455,6 +43459,31 @@ function wsStepper(p, k){
     : '<span class="hint">' + esc((wsPhases(p).find(x => x.k === k) || {}).sub || "") + '</span>';
   return '<div class="wss">' + dots + '</div><div class="wss-now">' + line + ' <span class="hint">' + nDone + ' of ' + steps.length + ' done</span></div>';
 }
+/* All subjects (2 Dec 2026, the owner): the five phases as the same numbered circles, so Home and
+   Subjects in Screening read like a phase's own steps. Hover = where the phase is at; click = open
+   the subject at that phase's current step. */
+const WS_PH_SHORT = { screening:"Screening", travel:"Travel", clinical:"Report", procsummary:"Summary", office:"Office" };
+function wsPhaseStepper(p){
+  const ph = wsPhases(p), curK = wsCurPhase(p);
+  const curPh = ph.find(x => x.k === curK);
+  const curStep = curPh ? wsSteps(p, curK).find(s => s.cur) : null;
+  const stuck = curStep && curStep.stuck ? curStep.stuck : 0;
+  const dotState = x => x.state === "done" ? "done" : x.state === "na" ? "na" : x.state === "stop" ? "wait"
+    : x.state === "active" ? (x.k === curK && stuck ? "stuck" : "now") : "todo";
+  const dots = ph.map((x, i) => {
+    const st = dotState(x), cur = x.k === curK && (x.state === "active" || x.state === "stop");
+    return '<span class="wsp-i"><button type="button" class="wss-dot s-' + st + (cur ? ' cur' : '') + '" data-wsstep="' + esc(p.id + "|" + x.k + "|") + '"' +
+        wsPhaseTip(p, x) + ' aria-label="' + esc(x.label + ": " + x.sub) + '">' + (x.state === "done" ? "&#10003;" : (i + 1)) + '</button>' +
+        '<small>' + esc(WS_PH_SHORT[x.k] || x.label) + '</small></span>' +
+      (i < ph.length - 1 ? '<span class="wss-link' + (x.state === "done" || x.state === "na" ? ' done' : '') + '"></span>' : '');
+  }).join("");
+  const nDone = ph.filter(x => x.state === "done" || x.state === "na").length;
+  const line = curPh && (curPh.state === "active" || curPh.state === "stop")
+    ? (curPh.state === "stop" || (curStep && curStep.state === "wait") ? "Waiting: " : "Now: ") + '<b>' + esc(curPh.label) +
+      (curStep ? ' · ' + esc(wsStepTitle(curK, curStep)) : '') + '</b>' + (stuck ? ' <span class="wss-stuck">STUCK ' + stuck + 'd</span>' : '')
+    : '<span class="hint">' + (nDone === ph.length ? 'All phases done' : esc(curPh ? curPh.sub : '')) + '</span>';
+  return '<div class="wss wsp">' + dots + '</div><div class="wss-now">' + line + ' <span class="hint">' + nDone + ' of ' + ph.length + ' done</span></div>';
+}
 /* Where a phase is at, as one hover box. */
 function wsPhaseTip(p, ph){
   const cur = wsSteps(p, ph.k).find(s => s.cur);
@@ -43581,28 +43610,18 @@ function wsStatusWidget(){
     return byProgressDesc(a, b);
   });
   const mayEdit = can("managePatients"), mayDel = can("deletePatients");
-  const bars = p => {
-    const ph = wsPhases(p);
-    return '<div class="wso-prog">' + ph.map(x => {
-      const d = x.state === "done" ? "✓ " + ({ screening:"Screening", travel:"Travel prep", clinical:"Report", procsummary:"Summary", office:"Office" }[x.k])
-              : (x.state === "active" || x.state === "stop") && x.total ? x.done + "/" + x.total
-              : x.state === "active" ? "open" : "—";
-      return '<div class="wso-seg s-' + x.state + '" data-wsstep="' + esc(p.id + "|" + x.k + "|") + '"' + wsPhaseTip(p, x) + '><span class="wso-bar"><i style="width:' + wsPct(x) + '%"></i></span>' +
-        '<small>' + esc(d) + '</small></div>';
-    }).join("") + '</div>';
-  };
   const cpmName = p => { const e = taskCpm(p.siteId); return e ? (assigneeLabel(e) || e) : ""; };
   const table = shown.length
     ? '<div class="tbl-wrap" style="margin-top:8px"><table class="wso-table"><thead><tr>' +
         '<th>Subject</th><th>Site</th>' + (WSO.phase
           ? '<th class="wso-prog-h">Progress <span class="wss-h">— ' + esc((WS_TABS.find(x => x.k === WSO.phase) || {}).label || "") + ' steps</span></th>'
-          : '<th class="wso-prog-h">Progress<div class="wso-prog-l"><span>Screening</span><span>Travel prep</span><span>Report</span><span>Summary</span><span>Office</span></div></th>') +
+          : '<th class="wso-prog-h">Progress <span class="wss-h">— phases</span></th>') +
         '<th>Now</th><th>Assigned to</th><th>Procedure</th><th></th></tr></thead><tbody>' +
       shown.map(p => '<tr class="row-click" data-patient="' + p.id + '">' +
         '<td><b>' + esc(p.patientCode) + '</b><div>' + protocolPill(p) + '</div>' +
           (stopClass(p) ? '<div>' + pill(PT_STATUS, displayStatus(p)) + '</div>' : '') + '</td>' +
         '<td>' + esc(locName(p.siteId)) + siteInfoBtn(p.siteId) + (cpmName(p) ? '<div class="hint">CPM ' + esc(cpmName(p)) + '</div>' : '') + '</td>' +
-        '<td>' + (WSO.phase ? wsStepper(p, WSO.phase) : bars(p)) + '</td>' +
+        '<td>' + (WSO.phase ? wsStepper(p, WSO.phase) : wsPhaseStepper(p)) + '</td>' +
         '<td class="wso-now">' + esc(wsNowText(p)) + '</td>' +
         '<td>' + stuckWithCell(p) + '</td>' +
         '<td>' + (p.procedureDate ? esc(fmtDate(p.procedureDate)) + '<div>' + procCountdown(p) + '</div>' : '<span class="hint">—</span>') + '</td>' +
