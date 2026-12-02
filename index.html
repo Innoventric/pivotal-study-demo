@@ -244,6 +244,40 @@ body.ws-mode .nav-card-d{font-size:11.5px;}
 .ws-ph-bar i{display:block; height:100%; background:var(--brand-md);}
 .ws-ph.s-done .ws-ph-bar i{background:var(--ok-line);}
 .ws-ph.s-stop .ws-ph-bar i{background:var(--warn-line);}
+/* The steps inside a phase (2 Dec 2026): header bars, table circles, hover box. */
+.ws-ph-steps{display:flex; gap:3px; margin-top:6px;}
+.ws-ph-steps i{flex:1; height:6px; border-radius:3px; background:var(--line-2); cursor:pointer;}
+.ws-ph-steps i.s-done{background:var(--ok-line);}
+.ws-ph-steps i.s-now, .ws-ph-steps i.s-stuck{background:var(--brand-md);}
+.ws-ph-steps i.s-wait{background:var(--warn-line);}
+.ws-ph-steps i.s-na{background:repeating-linear-gradient(45deg,var(--line-2) 0 3px,#fff 3px 6px);}
+.ws-ph-steps i:hover{outline:2px solid var(--muted); outline-offset:1px;}
+.wso-seg{cursor:pointer;}
+.wso-seg:hover .wso-bar{outline:2px solid var(--faint); outline-offset:1px;}
+.wss-h{font-weight:500; text-transform:none; letter-spacing:0; color:var(--muted);}
+.wss{display:flex; align-items:center; min-width:330px;}
+.wss-dot{width:24px; height:24px; flex:none; border-radius:50%; border:2px solid var(--line-2); background:#fff; color:var(--faint);
+  font:700 11px/1 inherit; display:grid; place-items:center; padding:0; cursor:pointer;}
+.wss-dot:hover{transform:scale(1.15);}
+.wss-dot.s-done{background:var(--ok-line); border-color:var(--ok-line); color:#fff;}
+.wss-dot.s-now{background:#fff; border-color:var(--brand-md); color:var(--brand-dk);}
+.wss-dot.s-now.cur{background:var(--brand-md); color:#fff; box-shadow:0 0 0 3px var(--brand-wash);}
+.wss-dot.s-stuck{background:var(--brand-md); border-color:var(--brand-md); color:#fff; animation:wssPulse 1.6s infinite;}
+.wss-dot.s-wait{border-color:var(--warn-line); color:var(--warn-fg); background:var(--warn-bg);}
+.wss-dot.s-na{border-style:dashed; background:#f6f7f9;}
+@keyframes wssPulse{0%,100%{box-shadow:0 0 0 3px var(--bad-bg);} 50%{box-shadow:0 0 0 6px var(--brand-wash);}}
+.wss-link{flex:1; height:2px; min-width:4px; background:var(--line-2);}
+.wss-link.done{background:var(--ok-line);}
+.wss-now{font-size:12px; margin-top:5px;}
+.wss-now b{color:var(--brand-dk);}
+.wss-stuck{display:inline-block; background:var(--bad-bg); color:var(--bad-fg); border-radius:4px; padding:0 5px; font-size:10.5px; font-weight:700;}
+#ws-tip{position:fixed; z-index:9999; pointer-events:none; background:#1d2433; color:#fff; border-radius:8px; padding:8px 11px;
+  font-size:12px; max-width:300px; box-shadow:0 8px 24px rgba(0,0,0,.25); display:none;}
+#ws-tip.show{display:block;}
+#ws-tip .t{font-weight:700; margin-bottom:3px;}
+#ws-tip .r{display:flex; gap:8px; margin-top:2px;} #ws-tip .r span:first-child{color:#aab1bd; min-width:76px; flex:none;}
+.ws-flash{animation:wsFlash 1.6s ease-out;}
+@keyframes wsFlash{0%,40%{box-shadow:0 0 0 3px var(--brand-md);} 100%{box-shadow:0 0 0 0 transparent;}}
 .ws-framed .scr-pt-field, .ws-framed #cf-who, .ws-framed #ps-back{display:none !important;}
 .ws-mini{display:grid; grid-template-columns:repeat(4,1fr); gap:3px; width:120px;}
 .ws-mini-seg{height:7px; border-radius:3px; background:var(--line-2); overflow:hidden;}
@@ -18930,6 +18964,13 @@ document.addEventListener("keydown", e => {
    record ever reaches it. */
 const WHATS_NEW = {
   releases: [
+  { version: "3.22.0", date: "2 December 2026", groups: [
+    { h:"Subjects in Screening: the steps of each phase", items:[
+      "Choose a phase at the top (<b>In screening</b>, <b>Travel preparation</b>, <b>Procedure report</b>, <b>Summary open</b>, <b>Return to office</b>) and the Progress column shows that phase’s own steps as numbered circles: green done, red where the subject is now, orange waiting on another team, and <b>STUCK</b> after 3 days without a move.",
+      "Point at any step — in the table or on the subject page’s phases — to see its name, its status and who it is assigned to.",
+      "Click a step to open the subject right at that step."
+    ]}
+  ]},
   { version: "3.21.0", date: "1 December 2026", groups: [
     { h:"Procedure summary: action items are tasks", items:[
       "In section 5 <b>Action items</b>, <b>Open a task</b> for each action item and choose its department: <b>OPS-ENG</b>, <b>CLINICAL</b> or <b>R&amp;D</b>.",
@@ -29255,12 +29296,12 @@ function anatStageHtml(p, s, ctReady){
     '</div>';
 
   if(!open){
-    return '<div class="card stage is-locked">' + head +
+    return '<div class="card stage is-locked" id="scr-st-' + s.k + '">' + head +
       '<div class="card-bd"><div class="locked-ov">Locked until stage ' + s.n +
       ' can be started \u2014 finish the stage before it, or record an override.</div>' +
       (ctReady ? stageOverrideBlock(p, s) : '') + '</div></div>';
   }
-  if(!isOpen) return '<div class="card stage">' + head + '</div>';
+  if(!isOpen) return '<div class="card stage" id="scr-st-' + s.k + '">' + head + '</div>';
 
   const dis = can("editAnatomical") ? "" : " disabled";
   const dis0 = dis;
@@ -29652,7 +29693,7 @@ function anatStageHtml(p, s, ctReady){
   }
   inner += whyBox("stg-why-" + s.k);
 
-  return '<div class="card stage">' + head + '<div class="card-bd">' + inner + '</div>' +
+  return '<div class="card stage" id="scr-st-' + s.k + '">' + head + '<div class="card-bd">' + inner + '</div>' +
     stageActions(p, s, state) + '</div>';
 }
 
@@ -43196,7 +43237,8 @@ function wsHeader(p){
         '<span class="ws-ph-n">' + (x.state === "done" ? "✓" : (i + 1)) + '</span>' +
         '<span class="ws-ph-t"><b>' + esc(x.label) + '</b>' +
           wsPhaseDetail(p, x).filter(Boolean).map((t, j) => '<small' + (j ? ' class="ws-ph-2"' : '') + '>' + esc(t) + '</small>').join("") +
-          '<span class="ws-ph-bar"><i style="width:' + wsPct(x) + '%"></i></span></span>' +
+          '<span class="ws-ph-steps">' + wsSteps(p, x.k).map(s => '<i class="s-' + s.state + (s.cur ? " cur" : "") + '" data-wsstep="' + esc(p.id + "|" + x.k + "|" + s.key) + '"' +
+            wsTipAttrs(wsStepTitle(x.k, s), s.status, s.who, s.count) + '></i>').join("") + '</span></span>' +
       '</button>').join("") + '</div>' +
   '</div>';
 }
@@ -43295,6 +43337,198 @@ function wsOpenAtNow(id){
   }
 }
 
+/* ---- THE STEPS INSIDE EACH PHASE (2 Dec 2026, the owner; mockup docs/progress-stages-mockup.html) ----
+   A phase chip on Subjects shows that phase's own steps as numbered circles; hovering any step
+   (table or subject header) says its name, status and who it is assigned to; clicking a step opens
+   the subject at that step. Read only - every state comes from the same rules the tabs use.
+   state: done | na | now | stuck | wait | todo. cur = the step the phase is at. */
+function wsStuckDays(p){
+  const x = SM.stuckSubjects([p], localDay())[0];
+  return x ? x.daysStill : 0;
+}
+function wsSteps(p, k){
+  const ph = wsPhases(p).find(x => x.k === k);
+  if(!ph) return [];
+  const A = AnatStages;
+  const cpmWho = () => { const e = taskCpm(p.siteId); return e ? assigneeLabel(e) + " (site CPM)" : "No CPM for this site"; };
+  if(k === "screening"){
+    const now = wsScreenNow(p), held = ph.state === "stop", stuck = wsStuckDays(p);
+    const ctReady = !!(p.screening && p.screening.ct && p.screening.ct.done);
+    const out = ANAT_STAGES.map(st => {
+      const a = (p.anat || {})[st.k] || {};
+      const done = stageComplete(p, st), open = !done && anatUnlocked(p, st.k);
+      const nr = done && a.status === "Not required";
+      let state = done ? (nr ? "na" : "done") : open ? "now" : "todo";
+      let status = done ? (nr ? "Not required" : "Done") : open ? (a.status && a.status !== "Not started" ? a.status : "Open, not started") : "Locked until the stages before it are finished";
+      let who = done && a.assignedTo ? assigneeLabel(a.assignedTo) : "";
+      if(open){
+        if(A.waitsOnTeam(p, st)){ state = "wait"; status = "Waiting for 2.2 scoring"; who = "Digital model scoring team"; }
+        else who = a.assignedTo ? assigneeLabel(a.assignedTo) : cpmWho();
+        if(held){ state = "wait"; status = "On hold"; }
+        else if(now && now.k === st.k && state === "now" && stuck >= SM.STUCK_DAYS){ state = "stuck"; status += " · stuck " + stuck + " days"; }
+      }
+      return { key: st.k, num: st.n, label: st.label, state, status, who, cur: !!(now && now.k === st.k), stuck: state === "stuck" ? stuck : 0 };
+    });
+    if(!out.some(s => s.cur) && ph.state !== "done"){
+      /* Nothing open: the feasibility decision, or the screening material not in yet. */
+      const first = out.find(s => s.state === "todo");
+      if(first && A.printGatePending(p)){ Object.assign(first, { state:"wait", status:"Waiting for the clinical feasibility decision", who:"Clinic managers", cur:true }); }
+      else if(first && !ctReady && first === out[0]){ Object.assign(first, { state: held ? "wait" : "now", status: held ? "On hold" : "Waiting for the screening material", who: cpmWho(), cur:true }); }
+    }
+    return out;
+  }
+  const blank = ph.state === "na" ? "na" : "todo";
+  if(k === "travel"){
+    const t = A.travelPrepOf(p);
+    const cnt = (prefix, list) => list.filter(it => { const x = t.ticks[prefix + "." + it[0]]; return x && (x.done || x.na); }).length;
+    const planOk = !!(t.plan && A.TRAVEL_PLANS[t.plan.value] && (t.plan.value !== "other" || String(t.plan.text || "").trim()));
+    const secs = [
+      { key:"folder", label:"Clinical folder", d: cnt("folder", A.TRAVEL_FOLDER), n: A.TRAVEL_FOLDER.length },
+      { key:"sim", label:"Simulator", d: t.sim && A.TRAVEL_SIM_MODES[t.sim.value] ? 1 : 0, n: 1, word: t.sim ? A.TRAVEL_SIM_MODES[t.sim.value] : "" },
+      { key:"equipment", label:"Equipment check", d: cnt("equipment", A.TRAVEL_EQUIPMENT), n: A.TRAVEL_EQUIPMENT.length },
+      { key:"devices", label:"Devices and the plan for unused units", d: planOk ? 1 : 0, n: 1 }
+    ];
+    return wsSectionSteps(secs, ph, blank, "Any team member", ph.state === "na" ? ph.sub : ph.state === "todo" ? "After scheduling" : "");
+  }
+  if(k === "office"){
+    const r = A.returnOfficeOf(p);
+    const secs = A.RETURN_OFFICE.map(g => ({ key: g.k, label: g.title, n: g.items.length,
+      d: g.items.filter(it => { const m = r.marks[g.k + "." + it[0]]; return m && (m.state === "done" || m.state === "na"); }).length }));
+    const owner = String(((p.anat || {}).scheduling || {}).team_office || "");
+    return wsSectionSteps(secs, ph, blank, owner || "Nobody marked yet (stage 9)", ph.state === "na" ? ph.sub : ph.state === "todo" ? "After the procedure" : "");
+  }
+  if(k === "clinical"){
+    const sd = (ph.state === "active" || ph.state === "done") ? stageDone(p) : [false, false, false, false];
+    const now = ph.state === "active" ? wsReportNow(p) : null;
+    const holder = p.checkedOutBy ? assigneeLabel(p.checkedOutBy) + " (has it open)"
+      : (p.reportGap && p.reportGap.reportOwner) ? assigneeLabel(p.reportGap.reportOwner) : "Procedure team";
+    return STAGES.map((st, i) => {
+      const done = ph.state === "done" || sd[i];
+      const state = done ? "done" : now && now.i === i ? "now" : blank;
+      return { key: String(i), num: i + 1, label: st.label, state, cur: !!(now && now.i === i), who: state === "na" ? "" : holder,
+        status: done ? "Done" : state === "now" ? "In progress" : ph.state === "na" ? ph.sub : ph.state === "todo" ? "On the procedure day" : "Not started" };
+    });
+  }
+  /* procsummary */
+  const s = summaryOf(p);
+  const who = s && (s.assignees || []).length ? s.assignees.map(assigneeLabel).join(", ") : s ? "Nobody given it" : "";
+  const closed = !!(s && s.status === "CLOSED");
+  const due = s && s.dueAt ? " · due " + fmtDate(String(s.dueAt).slice(0, 10)) : "";
+  const st = (key, num, label, state, status, cur) => ({ key, num, label, state, status, cur: !!cur, who: state === "na" ? "" : who });
+  if(ph.state === "na") return [st("open", 1, "Opened", "na", ph.sub), st("fill", 2, "Filled in", "na", ph.sub), st("close", 3, "Closed and filed", "na", ph.sub)];
+  return [
+    s ? st("open", 1, "Opened", "done", "Done") : st("open", 1, "Opened", ph.state === "active" ? "now" : "todo", ph.state === "active" ? "Not started" : "After the report", ph.state === "active"),
+    st("fill", 2, "Filled in", closed ? "done" : s ? "now" : "todo", closed ? "Done" : s ? "Open" + due : "Not started", s && !closed),
+    st("close", 3, "Closed and filed", closed ? "done" : "todo", closed ? "Closed" + (s.closedAt ? " " + fmtDate(String(s.closedAt).slice(0, 10)) : "") : "Not yet")
+  ];
+}
+/* Travel and Return to office: sections of ticks. The first unfinished one is where it is at. */
+function wsSectionSteps(secs, ph, blank, who, idle){
+  const live = ph.state === "active" || ph.state === "stop";
+  const firstOpen = live ? secs.find(x => x.d < x.n) : null;
+  return secs.map((x, i) => {
+    const done = ph.state === "done" || x.d >= x.n;
+    const state = done ? "done" : !live ? blank : (x === firstOpen || x.d > 0) ? (ph.state === "stop" ? "wait" : "now") : "todo";
+    return { key: x.key, num: i + 1, label: x.label, state, cur: x === firstOpen, who: state === "na" ? "" : who,
+      count: x.n > 1 ? x.d + " / " + x.n : (x.word || ""),
+      status: done ? "Done" : idle || (ph.state === "stop" ? ph.sub : x.d ? "In progress" : "Not started") };
+  });
+}
+function wsTipAttrs(title, status, who, count){
+  return ' data-wstip-t="' + esc(title) + '" data-wstip-s="' + esc(status || "") + '" data-wstip-w="' + esc(who || "") + '"' +
+    (count ? ' data-wstip-c="' + esc(count) + '"' : '');
+}
+function wsStepTitle(k, s){ return (k === "screening" ? s.num + ". " : "") + s.label; }
+/* The numbered circles of one phase, for the Subjects table. */
+function wsStepper(p, k){
+  const steps = wsSteps(p, k);
+  const dots = steps.map((s, i) =>
+    '<button type="button" class="wss-dot s-' + s.state + (s.cur ? ' cur' : '') + '" data-wsstep="' + esc(p.id + "|" + k + "|" + s.key) + '"' +
+      wsTipAttrs(wsStepTitle(k, s), s.status, s.who, s.count) + ' aria-label="' + esc(wsStepTitle(k, s) + ": " + s.status) + '">' +
+      (s.state === "done" ? "&#10003;" : s.num) + '</button>' +
+    (i < steps.length - 1 ? '<span class="wss-link' + (s.state === "done" || s.state === "na" ? ' done' : '') + '"></span>' : '')).join("");
+  const cur = steps.find(s => s.cur);
+  const nDone = steps.filter(s => s.state === "done" || s.state === "na").length;
+  const line = cur
+    ? (cur.state === "wait" ? "Waiting: " : "Now: ") + '<b>' + esc(wsStepTitle(k, cur)) + '</b>' +
+      (cur.stuck ? ' <span class="wss-stuck">STUCK ' + cur.stuck + 'd</span>' : '')
+    : '<span class="hint">' + esc((wsPhases(p).find(x => x.k === k) || {}).sub || "") + '</span>';
+  return '<div class="wss">' + dots + '</div><div class="wss-now">' + line + ' <span class="hint">' + nDone + ' of ' + steps.length + ' done</span></div>';
+}
+/* Where a phase is at, as one hover box. */
+function wsPhaseTip(p, ph){
+  const cur = wsSteps(p, ph.k).find(s => s.cur);
+  const d = wsPhaseDetail(p, ph).filter(Boolean);
+  return wsTipAttrs(ph.label, cur ? wsStepTitle(ph.k, cur) + " · " + cur.status : d.join(" · "), cur ? cur.who : "", d.length > 1 ? d[1] : "");
+}
+/* Open the subject at one step: the tab, the stage card opened, scrolled to it. */
+function wsOpenStep(id, k, key){
+  const p = patient(id);
+  if(!p) return;
+  if(!key){ const cur = wsSteps(p, k).find(s => s.cur); key = cur ? cur.key : ""; }
+  hideWsTip();
+  if(k === "screening"){
+    const st = ANAT_STAGES.find(s => s.k === key);
+    const reach = st && (anatUnlocked(p, st.k) || stageComplete(p, st));
+    if(reach) SCR.open = st.k;
+    wsOpen(id, "screening");
+    if(st && !reach) toast("Stage " + st.n + " is locked until the stages before it are finished.", "warn");
+    if(st) wsScrollSoon("#scr-st-" + st.k);
+    return;
+  }
+  wsOpen(id, k);
+  if(k === "clinical" && key !== "") wsScrollSoon("#stage-" + key);
+  else if(k === "travel" && key) wsScrollSoon("#tp-sec-" + key);
+  else if(k === "office" && key) wsScrollSoon("#ro-sec-" + key);
+}
+function wsScrollSoon(sel){
+  setTimeout(() => {
+    const el = $(sel);
+    if(!el) return;
+    el.scrollIntoView({ block:"start" });
+    /* The phase header and the stage rail stay on top of the page; land below them. */
+    const cover = Math.max(0, ...$$(".ws-prog, .rail").map(x => {
+      const pos = getComputedStyle(x).position, r = x.getBoundingClientRect();
+      return (pos === "sticky" || pos === "fixed") && r.height ? r.bottom : 0; }));
+    let sp = el.parentElement;
+    while(sp && !(/(auto|scroll)/.test(getComputedStyle(sp).overflowY) && sp.scrollHeight > sp.clientHeight)) sp = sp.parentElement;
+    const gap = el.getBoundingClientRect().top - (cover + 12);
+    if(gap < 0) (sp || window).scrollBy(0, gap);
+    el.classList.add("ws-flash");
+    setTimeout(() => el.classList.remove("ws-flash"), 1600);
+  }, 250);
+}
+/* One hover box for every step and phase (a native title is slow and can't be styled). */
+function hideWsTip(){ const t = document.getElementById("ws-tip"); if(t) t.classList.remove("show"); }
+document.addEventListener("mouseover", e => {
+  const el = e.target && e.target.closest && e.target.closest("[data-wstip-t]");
+  let t = document.getElementById("ws-tip");
+  if(!el){ if(t) t.classList.remove("show"); return; }
+  if(!t){ t = document.createElement("div"); t.id = "ws-tip"; t.setAttribute("role", "tooltip"); document.body.appendChild(t); }
+  const row = (k, v) => v ? '<div class="r"><span>' + k + '</span><span>' + esc(v) + '</span></div>' : '';
+  t.innerHTML = '<div class="t">' + esc(el.dataset.wstipT) + '</div>' + row("Status", el.dataset.wstipS) +
+    row("Ticked", el.dataset.wstipC) + row("Assigned to", el.dataset.wstipW);
+  t.classList.add("show");
+});
+document.addEventListener("mousemove", e => {
+  const t = document.getElementById("ws-tip");
+  if(!t || !t.classList.contains("show")) return;
+  const w = t.offsetWidth, h = t.offsetHeight;
+  let x = e.clientX + 14, y = e.clientY + 16;
+  if(x + w > innerWidth - 8) x = e.clientX - w - 14;
+  if(y + h > innerHeight - 8) y = e.clientY - h - 14;
+  t.style.left = Math.max(4, x) + "px"; t.style.top = Math.max(4, y) + "px";
+});
+document.addEventListener("scroll", hideWsTip, true);
+/* Capture: a step sits inside a clickable row / a phase tab - the step wins. */
+document.addEventListener("click", e => {
+  const b = e.target && e.target.closest && e.target.closest("[data-wsstep]");
+  if(!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const [id, k, key] = b.dataset.wsstep.split("|");
+  wsOpenStep(id, k, key || "");
+}, true);
+
 /* ---- SUBJECTS IN SCREENING, the mockup's table (29 Nov 2026, the owner) ----
    Every filter of the old Subject Registration screen lives here now, with the Register
    button on top (red) and Open / Edit / Delete on each row. Newest registered first, always. */
@@ -43353,20 +43587,22 @@ function wsStatusWidget(){
       const d = x.state === "done" ? "✓ " + ({ screening:"Screening", travel:"Travel prep", clinical:"Report", procsummary:"Summary", office:"Office" }[x.k])
               : (x.state === "active" || x.state === "stop") && x.total ? x.done + "/" + x.total
               : x.state === "active" ? "open" : "—";
-      return '<div class="wso-seg s-' + x.state + '"><span class="wso-bar"><i style="width:' + wsPct(x) + '%"></i></span>' +
+      return '<div class="wso-seg s-' + x.state + '" data-wsstep="' + esc(p.id + "|" + x.k + "|") + '"' + wsPhaseTip(p, x) + '><span class="wso-bar"><i style="width:' + wsPct(x) + '%"></i></span>' +
         '<small>' + esc(d) + '</small></div>';
     }).join("") + '</div>';
   };
   const cpmName = p => { const e = taskCpm(p.siteId); return e ? (assigneeLabel(e) || e) : ""; };
   const table = shown.length
     ? '<div class="tbl-wrap" style="margin-top:8px"><table class="wso-table"><thead><tr>' +
-        '<th>Subject</th><th>Site</th><th class="wso-prog-h">Progress<div class="wso-prog-l"><span>Screening</span><span>Travel prep</span><span>Report</span><span>Summary</span><span>Office</span></div></th>' +
+        '<th>Subject</th><th>Site</th>' + (WSO.phase
+          ? '<th class="wso-prog-h">Progress <span class="wss-h">— ' + esc((WS_TABS.find(x => x.k === WSO.phase) || {}).label || "") + ' steps</span></th>'
+          : '<th class="wso-prog-h">Progress<div class="wso-prog-l"><span>Screening</span><span>Travel prep</span><span>Report</span><span>Summary</span><span>Office</span></div></th>') +
         '<th>Now</th><th>Assigned to</th><th>Procedure</th><th></th></tr></thead><tbody>' +
       shown.map(p => '<tr class="row-click" data-patient="' + p.id + '">' +
         '<td><b>' + esc(p.patientCode) + '</b><div>' + protocolPill(p) + '</div>' +
           (stopClass(p) ? '<div>' + pill(PT_STATUS, displayStatus(p)) + '</div>' : '') + '</td>' +
         '<td>' + esc(locName(p.siteId)) + siteInfoBtn(p.siteId) + (cpmName(p) ? '<div class="hint">CPM ' + esc(cpmName(p)) + '</div>' : '') + '</td>' +
-        '<td>' + bars(p) + '</td>' +
+        '<td>' + (WSO.phase ? wsStepper(p, WSO.phase) : bars(p)) + '</td>' +
         '<td class="wso-now">' + esc(wsNowText(p)) + '</td>' +
         '<td>' + stuckWithCell(p) + '</td>' +
         '<td>' + (p.procedureDate ? esc(fmtDate(p.procedureDate)) + '<div>' + procCountdown(p) + '</div>' : '<span class="hint">—</span>') + '</td>' +
@@ -43581,12 +43817,12 @@ VIEWS.travel = {
         (tk ? sig(tk) : '') + '</div>';
     };
     /* ---- 1. clinical folder ---- */
-    h += '<div class="card tp-sec"><div class="card-hd"><h2><span class="stage-n">1</span>Clinical folder is ready</h2>' +
+    h += '<div class="card tp-sec" id="tp-sec-folder"><div class="card-hd"><h2><span class="stage-n">1</span>Clinical folder is ready</h2>' +
       '<span class="hint">' + A.TRAVEL_FOLDER.filter(it => (t.ticks["folder." + it[0]] || {}).done).length + ' / ' + A.TRAVEL_FOLDER.length + '</span></div><div class="card-bd">' +
       A.TRAVEL_FOLDER.map(it => checkRow("folder", it)).join("") + '</div></div>';
     /* ---- 2. simulator ---- */
     const simWith = t.sim && t.sim.value === "with";
-    h += '<div class="card tp-sec"><div class="card-hd"><h2><span class="stage-n">2</span>Simulator</h2>' +
+    h += '<div class="card tp-sec" id="tp-sec-sim"><div class="card-hd"><h2><span class="stage-n">2</span>Simulator</h2>' +
       (t.sim ? sig(t.sim) : '') + '</div><div class="card-bd"><div class="row tp-plan">' +
       Object.keys(A.TRAVEL_SIM_MODES).map(k => '<label class="check' + (t.sim && t.sim.value === k ? ' on' : '') + '" style="margin:0">' +
         '<input type="radio" name="tp-sim" data-tpsim="' + k + '"' + (t.sim && t.sim.value === k ? ' checked' : '') + dis + '>' +
@@ -43611,12 +43847,12 @@ VIEWS.travel = {
     h += '</div></div>';
     /* ---- 3. equipment ---- */
     const noModel = String((((p.anat || {}).model3d) || {}).modelNeed || "") === "NOT_NEEDED";
-    h += '<div class="card tp-sec"><div class="card-hd"><h2><span class="stage-n">3</span>Equipment check</h2></div><div class="card-bd">' +
+    h += '<div class="card tp-sec" id="tp-sec-equipment"><div class="card-hd"><h2><span class="stage-n">3</span>Equipment check</h2></div><div class="card-bd">' +
       A.TRAVEL_EQUIPMENT.map(it => checkRow("equipment", it)).join("") +
       (noModel ? '<div class="hint">The feasibility decision says no physical model is needed — mark the model Not needed.</div>' : '') +
       '</div></div>';
     /* ---- 4. devices, automatic, last ---- */
-    h += '<div class="card tp-sec"><div class="card-hd"><h2><span class="stage-n">4</span>Devices at the site — and after the procedure</h2>' +
+    h += '<div class="card tp-sec" id="tp-sec-devices"><div class="card-hd"><h2><span class="stage-n">4</span>Devices at the site — and after the procedure</h2>' +
       '<span class="hint">From the reservations, nothing to tick</span></div><div class="card-bd">' +
       travelUnitsTable(p) +
       '<h3 style="margin:12px 0 6px">After the procedure, the units not used will…</h3><div class="row tp-plan">' +
@@ -43728,7 +43964,7 @@ VIEWS.office = {
       (r.reminders.length ? '<div class="hint" style="margin-top:6px">Reminders sent: ' + r.reminders.map(x => esc(fmtDate(x.day))).join(", ") + '</div>' : '') +
       '</div></div>';
     A.RETURN_OFFICE.forEach((g, gi) => {
-      h += '<div class="card"><div class="card-hd"><h2><span class="stage-n">' + (gi + 1) + '</span>' + esc(g.title) + '</h2></div><div class="card-bd">' +
+      h += '<div class="card" id="ro-sec-' + g.k + '"><div class="card-hd"><h2><span class="stage-n">' + (gi + 1) + '</span>' + esc(g.title) + '</h2></div><div class="card-bd">' +
         g.items.map(it => {
           const key = g.k + "." + it[0], m = r.marks[key] || {};
           return '<div class="tp-row ro-row' + (m.state === "done" ? ' on' : m.state === "na" ? ' na' : '') + '">' +
