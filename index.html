@@ -33978,8 +33978,11 @@ function doShip(){
        ships through the API; the local state is updated from what it returns. Units
        ship sequentially - the FIFO pick shipping first makes the next unit the pick. */
     SHIP_BUSY = true;
-    const go = $("#sh-go");
-    if(go){ go.disabled = true; go.textContent = "Preparing…"; }
+    /* NOT named `go`: a local `go` hid the app's go(), so the go("transit") below threw
+       after every served shipment and the screen stayed on "Preparing…" (v2.56.1 to
+       2 Dec 2026). */
+    const goBtn = $("#sh-go");
+    if(goBtn){ goBtn.disabled = true; goBtn.textContent = "Preparing…"; }
     (async () => {
       let done = 0, createdInvoice = "";
       const outcome = [];
@@ -36839,7 +36842,8 @@ VIEWS.reworkback = {
     const x = $("#rwb-exp-new"); if(x) x.onchange = () => { RWB.expiration = x.value; render(); };
     const h = $("#rwb-hq"); if(h) h.onchange = () => { RWB.hqId = h.value; };
     const c = $("#rwb-cancel"); if(c) c.onclick = () => { RWB = null; go("stock"); };
-    const go = $("#rwb-go"); if(go) go.onclick = () => submitReworkReturn(go);
+    /* Not `go`: that name, declared here, made Cancel's go("stock") above call the button. */
+    const goBtn = $("#rwb-go"); if(goBtn) goBtn.onclick = () => submitReworkReturn(goBtn);
   }
 };
 async function submitReworkReturn(go){
