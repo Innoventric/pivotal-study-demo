@@ -15146,6 +15146,98 @@ function taskRetryable(t){
   return s === TASK_STATES.REFUSED && /^(NO_DEPARTMENT|NO_MAIN_BOARD|NO_MANAGER)\b/.test(str(t.ops && t.ops.error));
 }
 
+/* ONCE IN OPS (2 Dec 2026, the owner). A sent task is mirrored here: what OPS holds is read back
+   every few minutes and kept on the task as `opsStatus` (and the title, detail and department
+   follow OPS, where anybody on the board may change them). An App Admin or a Manager may edit
+   it from Pivotal too - title, detail, department, owner, priority, due date, status, or
+   cancel it - and the edit is made in OPS at once, then mirrored back.
+
+   Where a task stands, in one word - what the QA screen's section filters on. */
+var TASK_BUCKETS = [
+  { k: "draft",     label: "Draft (summary not closed)", shown: false },
+  { k: "waiting",   label: "Waiting to be sent to OPS",  shown: true },
+  { k: "refused",   label: "Refused by OPS",             shown: true },
+  { k: "open",      label: "Open in OPS",                shown: true },
+  { k: "done",      label: "Done",                       shown: false },
+  { k: "cancelled", label: "Cancelled",                  shown: false }
+];
+function taskBucket(t){
+  var s = taskState(t);
+  if(s === TASK_STATES.DRAFT) return "draft";
+  if(s === TASK_STATES.PENDING) return "waiting";
+  if(s === TASK_STATES.REFUSED) return taskRetryable(t) ? "waiting" : "refused";
+  var o = (t && t.opsStatus) || {};
+  if(o.archived) return "cancelled";
+  if(o.done) return "done";
+  return "open";
+}
+function bucketLabel(k){
+  for(var i = 0; i < TASK_BUCKETS.length; i++) if(TASK_BUCKETS[i].k === k) return TASK_BUCKETS[i].label;
+  return "";
+}
+/* Copy what OPS answered (GET /api/pivotal/tasks) onto the task. True when anything changed,
+   so the caller writes only then. OPS is the truth for a sent task. */
+function mirrorTask(t, live){
+  if(!t || !live) return false;
+  var prevSynced = t.opsStatus ? t.opsStatus.syncedAt : undefined;
+  var prev = t.opsStatus ? Object.assign({}, t.opsStatus) : null;
+  if(prev) delete prev.syncedAt;
+  var before = JSON.stringify([t.title, t.detail, t.dept, prev]);
+  var title = str(live.title).replace(/[\r\n]+/g, " ").slice(0, 200);
+  if(title.length >= 1) t.title = title;
+  if(live.detail != null) t.detail = str(live.detail).slice(0, 4000);
+  if(deptLabel(str(live.departmentKey))) t.dept = str(live.departmentKey);
+  t.opsStatus = {
+    status: str(live.status), statusId: live.statusId == null ? null : Number(live.statusId),
+    done: !!live.done, archived: !!live.archived, awaiting: !!live.awaiting,
+    department: str(live.department), ownerName: str(live.ownerName), ownerId: str(live.ownerId),
+    priority: live.priority == null ? null : Number(live.priority), dueDate: str(live.dueDate).slice(0, 10),
+    updatedAt: str(live.updatedAt)
+  };
+  var changed = JSON.stringify([t.title, t.detail, t.dept, t.opsStatus]) !== before;
+  t.opsStatus.syncedAt = changed ? new Date().toISOString() : prevSynced;
+  if(t.opsStatus.syncedAt === undefined) delete t.opsStatus.syncedAt;
+  return changed;
+}
+/* What an App Admin / Manager asked to change on a sent task, as OPS takes it - only the
+   fields that differ from what the task holds. Returns { edit } or { problem }. */
+function opsEdit(b, t){
+  b = b || {}; t = t || {};
+  var o = t.opsStatus || {}, e = {};
+  if(b.title != null){
+    var title = str(b.title).replace(/[\r\n]+/g, " ").slice(0, 200);
+    if(title.length < 3) return { problem: "Give the task a title (at least 3 characters)." };
+    if(title !== str(t.title)) e.title = title;
+  }
+  if(b.detail != null){ var d = str(b.detail).slice(0, 4000); if(d !== str(t.detail)) e.detail = d; }
+  if(b.dept != null){
+    var k = str(b.dept);
+    if(!deptLabel(k)) return { problem: "Choose the department: " + TASK_DEPTS.map(function(x){ return x.label; }).join(" / ") + "." };
+    if(k !== str(t.dept)) e.department = k;
+  }
+  if(b.ownerId != null){ var w = str(b.ownerId).slice(0, 200); if(w !== str(o.ownerId) || e.department) e.ownerId = w; }
+  if(b.priority != null && b.priority !== ""){
+    var p = Number(b.priority);
+    if(!(p >= 0 && p <= 10 && Math.floor(p) === p)) return { problem: "Priority is a whole number from 1 to 10 (or none)." };
+    if(p !== (o.priority == null ? 0 : o.priority)) e.priority = p;
+  }
+  if(b.dueDate != null){
+    var due = str(b.dueDate).slice(0, 10);
+    if(due && !/^\d{4}-\d{2}-\d{2}$/.test(due)) return { problem: "The due date is not a date." };
+    if(due !== str(o.dueDate)) e.dueDate = due;
+  }
+  if(b.cancelled === true){ if(!o.archived) e.cancelled = true; }
+  else{
+    if(b.cancelled === false && o.archived) e.cancelled = false;
+    if(b.statusId != null && b.statusId !== ""){
+      var sid = Number(b.statusId);
+      if(!(sid >= 0 && Math.floor(sid) === sid)) return { problem: "Unknown status." };
+      if(sid !== (o.statusId == null ? 0 : o.statusId)) e.statusId = sid;
+    }
+  }
+  return { edit: e };
+}
+
 /* Only the keys the form knows, cleaned. Anything else a browser sends is dropped. */
 function sanitize(answers){
   var a = answers || {}, out = {};
@@ -15279,7 +15371,9 @@ var api = { DOC: DOC, DUE_HOURS: DUE_HOURS, REMIND_AFTER_HOURS: REMIND_AFTER_HOU
             REPORT_DUE_DAYS: REPORT_DUE_DAYS, reportGapDate: reportGapDate, openGap: openGap,
             TASK_DEPTS: TASK_DEPTS, TASK_MAX: TASK_MAX, TASK_STATES: TASK_STATES, deptLabel: deptLabel,
             cleanTask: cleanTask, taskProblem: taskProblem, taskState: taskState, taskEditable: taskEditable,
-            taskRetryable: taskRetryable };
+            taskRetryable: taskRetryable,
+            TASK_BUCKETS: TASK_BUCKETS, taskBucket: taskBucket, bucketLabel: bucketLabel,
+            mirrorTask: mirrorTask, opsEdit: opsEdit };
 if(typeof module !== "undefined" && module.exports) module.exports = api;
 if(typeof window !== "undefined") window.ProcSummaryForm = api;
 })();
@@ -37971,14 +38065,16 @@ VIEWS.batches = {
   fresh:true,
   async load(){
     if(!S.backend) return;
-    S.db.approvals = await loadApprovalRequests();
+    /* The action items from cases (2 Dec 2026) are read beside the requests. */
+    const [ap] = await Promise.all([loadApprovalRequests(), loadActionItems()]);
+    S.db.approvals = ap;
     renderNav();
   },
   sub:"Produced batches waiting for their second signature. Nothing is stock until somebody other than the producer approves it.",
   body(){
     const all = (S.db && Array.isArray(S.db.batches)) ? S.db.batches : [];
     const approver = can("approveRegistration");
-    const rw = approvalQaSection() + labelQaSection() + reworkQaSection();
+    const rw = approvalQaSection() + labelQaSection() + reworkQaSection() + actionItemsQaSection();
     if(!all.length){
       return rw + '<div class="empty">No batches yet. A batch appears here once production ' +
         'has been confirmed on the Device Registration screen.</div>';
@@ -39247,10 +39343,16 @@ function summaryTaskStatusText(p, t){
     (S.backend ? '' : ' <span class="hint">the demo has no OPS link</span>');
   if(st === "REFUSED") return '<span class="pill p-red">Refused by OPS</span> <span class="hint">' + esc((t.ops && t.ops.error) || "") +
     (PSF.taskRetryable(t) ? ' — sent again by itself once the department is set up in OPS' : ' — change it to send again') + '</span>';
-  const live = PSUM.taskStatus && PSUM.taskStatus.for === p.id ? PSUM.taskStatus.byKey[t.id] : null;
+  /* Live when just read; else what the last read kept on the task (2 Dec 2026). */
+  const live = (PSUM.taskStatus && PSUM.taskStatus.for === p.id ? PSUM.taskStatus.byKey[t.id] : null) || t.opsStatus || null;
   if(!live) return '<span class="pill p-green">In OPS</span>' +
     (PSUM.taskStatus && PSUM.taskStatus.for === p.id && PSUM.taskStatus.note ? ' <span class="hint">' + esc(PSUM.taskStatus.note) + '</span>' : '');
-  if(live.done) return '<span class="pill p-green">Done in OPS</span>' + (live.ownerName ? ' <span class="hint">' + esc(live.ownerName) + '</span>' : '');
+  return opsTaskStatusHtml(live, t);
+}
+/* One task's place in OPS, the same words on the summary and on QA and Manager Approvals. */
+function opsTaskStatusHtml(live, t){
+  if(live.archived) return '<span class="pill p-grey">Cancelled</span>';
+  if(live.done) return '<span class="pill p-green">' + esc(live.status || "Done") + '</span>' + (live.ownerName ? ' <span class="hint">' + esc(live.ownerName) + '</span>' : '');
   if(!live.ownerName) return '<span class="pill p-green">In OPS</span> <span class="hint">waiting for the ' +
     esc(live.department || PSF.deptLabel(t.dept)) + ' manager to give it an owner</span>';
   return '<span class="pill p-green">' + esc(live.status || "In OPS") + '</span> <span class="hint">' + esc(live.ownerName) +
@@ -39270,7 +39372,9 @@ function summaryTasksHtml(p){
           '<td>' + summaryTaskStatusText(p, t) + '</td>' +
           '<td>' + (PSF.taskEditable(t) && mayOpenSummaryTask()
             ? '<div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn btn-sm" data-pst-edit="' + esc(t.id) + '">Edit</button>' +
-              '<button class="btn btn-sm" data-pst-del="' + esc(t.id) + '">Remove</button></div>' : '') + '</td></tr>').join("") +
+              '<button class="btn btn-sm" data-pst-del="' + esc(t.id) + '">Remove</button></div>'
+            : PSF.taskState(t) === "SENT" && mayEditSentTask()
+              ? '<button class="btn btn-sm" data-pst-ops="' + esc(p.id) + '|' + esc(t.id) + '" title="Change it in OPS">Edit</button>' : '') + '</td></tr>').join("") +
         '</tbody></table></div>'
       : '<div class="hint">No task opened yet. Each action item is a task for one department; its manager in OPS gives it an owner, a priority and a due date.</div>') +
     (canAdd ? '<div class="row" style="margin-top:8px"><button class="btn btn-sm btn-primary" data-pst-add="1">+ Open a task</button></div>' : '') +
@@ -39294,6 +39398,7 @@ async function loadSummaryTaskStatus(p){
   try{
     const r = await api("GET", "/api/patients/" + encodeURIComponent(p.id) + "/proc-summary/tasks/status");
     (r.tasks || []).forEach(x => { PSUM.taskStatus.byKey[x.key] = x; });
+    if(r.patient) mergePatient(r.patient);
     PSUM.taskStatus.note = r.off ? "the OPS link is off here" : r.error ? "OPS did not answer" : "";
   }catch(e){ PSUM.taskStatus.note = "OPS did not answer"; }
   if(S.view === "procsummary" && PSUM.id === p.id) renderKeepingPlace();
@@ -39374,6 +39479,169 @@ async function summaryTaskWrite(p, op, body){
   if(r && r.patient) mergePatient(r.patient);
   PSUM.taskStatus = null;
 }
+
+/* EDITING A TASK THAT IS IN OPS (2 Dec 2026, the owner). An App Admin or a Manager changes any
+   field - title, details, department, owner, priority, due date, status - or cancels it; the
+   change is made in OPS at once (route .../ops-edit) and comes back mirrored. The owner is
+   picked from the department's team in OPS; none = its manager assigns it. */
+function mayEditSentTask(){ return !!S.me && !isExternalUser() && (hasRole("ADMIN") || hasRole("MANAGER")); }
+async function openOpsTaskDialog(patientId, taskId, task){
+  const p = patient(patientId);
+  const t = task || (p ? summaryTasks(p).find(x => x.id === taskId) : null);
+  if(!t) return toast("That task is not here any more — reload the page.", "bad");
+  if(!S.backend) return toast("The demo has no OPS link, so a task in OPS cannot be changed here.", "bad");
+  let opt;
+  try{ opt = await api("GET", "/api/proc-summary/task-options"); }
+  catch(e){ return toast(e.message || "OPS did not answer — try again in a minute.", "bad"); }
+  const o = t.opsStatus || {};
+  const deptOf = k => (opt.departments || []).find(d => d.key === k) || null;
+  const ownerOptions = (k, sel) => '<option value="">— its manager in OPS assigns it —</option>' +
+    ((deptOf(k) || {}).members || []).map(m => '<option value="' + esc(m.id) + '"' + (m.id === sel ? ' selected' : '') + '>' + esc(m.name) + '</option>').join("");
+  const statusNow = o.archived ? "x" : String(o.statusId == null ? 0 : o.statusId);
+  modal("Change the task in OPS — " + ((p && p.patientCode) || ""),
+    '<div class="field"><label class="req" for="opt-title">Task</label><input id="opt-title" maxlength="200" style="width:100%" value="' + esc(t.title || "") + '"></div>' +
+    '<div class="field"><label for="opt-detail">Details</label><textarea id="opt-detail" rows="4" maxlength="4000">' + esc(t.detail || "") + '</textarea></div>' +
+    '<div class="grid g2">' +
+      '<div class="field"><label class="req" for="opt-dept">Department</label><select id="opt-dept">' +
+        PSF.TASK_DEPTS.map(d => '<option value="' + esc(d.k) + '"' + (t.dept === d.k ? ' selected' : '') + '>' + esc(d.label) +
+          (deptOf(d.k) ? '' : ' (not set up in OPS)') + '</option>').join("") + '</select></div>' +
+      '<div class="field"><label for="opt-owner">Owner</label><select id="opt-owner">' + ownerOptions(t.dept, o.awaiting ? "" : o.ownerId) + '</select></div>' +
+      '<div class="field"><label for="opt-prio">Priority</label><select id="opt-prio"><option value="0">— none —</option>' +
+        [1,2,3,4,5,6,7,8,9,10].map(n => '<option value="' + n + '"' + (o.priority === n ? ' selected' : '') + '>' + n + '</option>').join("") + '</select></div>' +
+      '<div class="field"><label for="opt-due">Due date</label><input id="opt-due" type="date" value="' + esc(o.dueDate || "") + '"></div>' +
+      '<div class="field"><label for="opt-status">Status</label><select id="opt-status"><option value="0">— not started —</option>' +
+        (opt.statuses || []).map(s => '<option value="' + esc(String(s.id)) + '"' + (statusNow === String(s.id) ? ' selected' : '') + '>' + esc(s.name) + (s.done ? ' (done)' : '') + '</option>').join("") +
+        '<option value="x"' + (statusNow === "x" ? ' selected' : '') + '>Cancelled (archived in OPS)</option></select></div>' +
+    '</div>' +
+    '<p class="hint">Saved in OPS at once, under your name (“in Pivotal”). Another department sends it to that manager again. ' +
+      'Write nothing that identifies the subject.</p>',
+    '<div class="row"><button class="btn btn-primary" id="opt-save">Save in OPS</button><button class="btn" data-close="1">Cancel</button></div>' + whyBox("opt-why"));
+  $("#opt-dept").onchange = () => { $("#opt-owner").innerHTML = ownerOptions($("#opt-dept").value, ""); };
+  $("#opt-save").onclick = async () => {
+    const st = $("#opt-status").value;
+    const body = { title:$("#opt-title").value, detail:$("#opt-detail").value, dept:$("#opt-dept").value,
+      ownerId:$("#opt-owner").value, priority:$("#opt-prio").value, dueDate:$("#opt-due").value };
+    if(st === "x") body.cancelled = true;
+    else{ body.cancelled = false; body.statusId = st; }
+    const chk = PSF.opsEdit(body, t);
+    if(chk.problem) return showWhy("opt-why", chk.problem);
+    if(!Object.keys(chk.edit).length){ closeModal(); return toast("Nothing changed.", "good"); }
+    const btn = $("#opt-save"); btn.disabled = true;
+    try{
+      const r = await api("POST", "/api/patients/" + encodeURIComponent(patientId) + "/proc-summary/tasks/" + encodeURIComponent(t.id) + "/ops-edit", body);
+      if(r && r.patient) mergePatient(r.patient);
+      if(AIQ.data && r && r.task) AIQ.data.rows.forEach(x => { if(x.task.id === t.id){ x.task = r.task; x.bucket = PSF.taskBucket(r.task); } });
+      PSUM.taskStatus = null;
+      closeModal(); toast("Saved in OPS.", "good"); renderKeepingPlace();
+    }catch(e){ btn.disabled = false; showWhy("opt-why", e.message || "Could not save it in OPS."); }
+  };
+}
+
+/* ACTION ITEMS FROM CASES, on QA and Manager Approvals (the owner, 2 Dec 2026): every task opened
+   from a procedure summary, across all subjects, with a choice of which to show - by where it
+   stands and by department, kept for this browser. Open ones by default. Read on every entry
+   to the screen (the server reads OPS first); the demo builds it from what it holds. */
+const AIQ = { data:null, error:"", open:true };
+const AIQ_KEY = "pivotal.actionItems.filter.v1";
+function aiqFilter(){
+  let f = null;
+  try{ f = JSON.parse(localStorage.getItem(AIQ_KEY) || "null"); }catch(e){ f = null; }
+  if(!f || !Array.isArray(f.buckets)) f = { buckets: PSF.TASK_BUCKETS.filter(b => b.shown).map(b => b.k), depts: PSF.TASK_DEPTS.map(d => d.k), q:"" };
+  if(!Array.isArray(f.depts)) f.depts = PSF.TASK_DEPTS.map(d => d.k);
+  return f;
+}
+function aiqSave(f){ try{ localStorage.setItem(AIQ_KEY, JSON.stringify(f)); }catch(e){} }
+async function loadActionItems(){
+  if(!S.backend){ AIQ.data = null; return; }
+  try{ AIQ.data = await api("GET", "/api/proc-summary/tasks"); AIQ.error = ""; }
+  catch(e){ AIQ.error = e.message || "Could not read the action items."; }
+}
+function aiqRows(){
+  if(AIQ.data) return AIQ.data.rows || [];
+  if(S.backend) return [];
+  const rows = [];
+  (S.db.patients || []).forEach(p => summaryTasks(p).forEach(t => rows.push({ patientId:p.id, patientCode:p.patientCode,
+    site:locName(p.siteId), summaryStatus:summaryOf(p).status, task:t, bucket:PSF.taskBucket(t) })));
+  return rows;
+}
+function actionItemsQaSection(){
+  if(isExternalUser()) return "";
+  const all = aiqRows(), f = aiqFilter();
+  const q = String(f.q || "").trim().toLowerCase();
+  const shown = all.filter(r => f.buckets.includes(r.bucket) && f.depts.includes(r.task.dept) &&
+    (!q || [r.patientCode, r.site, r.task.title, r.task.detail, (r.task.opsStatus || {}).ownerName].some(s => String(s || "").toLowerCase().includes(q))))
+    .sort((a, b) => String(b.task.at || "").localeCompare(String(a.task.at || "")));
+  const count = k => all.filter(r => r.bucket === k).length;
+  const openN = all.filter(r => ["waiting", "refused", "open"].includes(r.bucket)).length;
+  const mayEdit = AIQ.data ? AIQ.data.mayEdit : mayEditSentTask();
+  const chip = (kind, k, label, on, n) => '<label class="pill ' + (on ? 'p-blue' : 'p-grey') + '" style="cursor:pointer;user-select:none">' +
+    '<input type="checkbox" data-aiq-' + kind + '="' + esc(k) + '"' + (on ? ' checked' : '') + ' style="margin:0 4px 0 0;vertical-align:-1px">' +
+    esc(label) + (n != null ? ' · ' + n : '') + '</label>';
+  const status = r => {
+    const t = r.task, st = PSF.taskState(t);
+    if(st === "SENT") return t.opsStatus ? opsTaskStatusHtml(t.opsStatus, t) : '<span class="pill p-green">In OPS</span>';
+    if(st === "REFUSED" && PSF.taskRetryable(t)) return '<span class="pill p-orange">Waiting for OPS set-up</span><div class="hint">' +
+      esc((t.ops && t.ops.error) || "") + ' — sent again by itself once the department is set up in OPS</div>';
+    if(st === "REFUSED") return '<span class="pill p-red">Refused by OPS</span><div class="hint">' + esc((t.ops && t.ops.error) || "") + '</div>';
+    if(st === "PENDING") return '<span class="pill p-orange">Waiting to be sent to OPS</span>';
+    return '<span class="pill p-grey">Draft</span> <span class="hint">summary not closed</span>';
+  };
+  return '<div class="card" id="aiq-card"><div class="card-hd"><h2>Action items from cases</h2>' +
+      (openN ? '<span class="pill p-orange" title="Waiting, refused or open in OPS">' + openN + ' open</span>' : '') + '</div><div class="card-bd">' +
+    '<p class="hint" style="margin-top:0">Tasks opened from clinical procedure summaries. Each department’s manager in OPS gives them an owner, a priority and a due date; ' +
+      'what changes in OPS shows here within a few minutes.' + (mayEdit ? ' As an App Admin or Manager you can change one here — it is changed in OPS too.' : '') + '</p>' +
+    (AIQ.error ? '<div class="warn">' + esc(AIQ.error) + '</div>' : '') +
+    (AIQ.data && AIQ.data.opsError ? '<div class="note">OPS did not answer just now, so the statuses are as last read.</div>' : '') +
+    '<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><b class="hint" style="align-self:center">Show:</b>' +
+      PSF.TASK_BUCKETS.map(b => chip("b", b.k, b.label, f.buckets.includes(b.k), count(b.k))).join("") + '</div>' +
+    '<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"><b class="hint" style="align-self:center">Department:</b>' +
+      PSF.TASK_DEPTS.map(d => chip("d", d.k, d.label, f.depts.includes(d.k), null)).join("") +
+      '<input id="aiq-q" type="search" placeholder="Search subject, site, task, owner…" value="' + esc(f.q || "") + '" style="max-width:260px;margin-left:auto"></div>' +
+    (shown.length
+      ? '<div class="tbl-wrap"><table><thead><tr><th>Subject</th><th style="min-width:240px">Task</th><th>Department</th><th>Owner</th><th>Priority</th><th>Due</th><th style="min-width:160px">Status</th><th></th></tr></thead><tbody>' +
+        shown.map(r => {
+          const t = r.task, o = t.opsStatus || {}, sent = PSF.taskState(t) === "SENT";
+          const late = sent && !o.done && !o.archived && o.dueDate && o.dueDate < todayISO();
+          return '<tr><td><a href="#" data-aiq-open="' + esc(r.patientId) + '"><b>' + esc(r.patientCode) + '</b></a><div class="hint">' + esc(r.site) + '</div></td>' +
+            '<td><b>' + esc(t.title) + '</b>' + (t.detail ? '<div class="hint" style="white-space:pre-wrap">' + esc(t.detail.length > 240 ? t.detail.slice(0, 240) + "…" : t.detail) + '</div>' : '') +
+              '<div class="hint">Opened by ' + esc(t.byName || t.by || "") + ' · ' + esc(fmtTs(t.at)) + '</div></td>' +
+            '<td>' + esc(PSF.deptLabel(t.dept)) + '</td>' +
+            '<td>' + (sent ? (o.awaiting || !o.ownerName ? '<span class="hint">waiting for the manager</span>' : esc(o.ownerName)) : '—') + '</td>' +
+            '<td>' + (o.priority != null ? esc(String(o.priority)) : '—') + '</td>' +
+            '<td' + (late ? ' style="color:var(--red,#b91c1c);font-weight:600"' : '') + '>' + (o.dueDate ? esc(fmtDate(o.dueDate)) : '—') + '</td>' +
+            '<td>' + status(r) + '</td>' +
+            '<td>' + (sent && mayEdit ? '<button class="btn btn-sm" data-pst-ops="' + esc(r.patientId) + '|' + esc(t.id) + '">Edit</button>' : '') + '</td></tr>';
+        }).join("") + '</tbody></table></div>'
+      : '<div class="empty">' + (all.length ? 'Nothing to show with these choices.' : 'No action item has been opened from a procedure summary yet.') + '</div>') +
+    '<div class="hint" style="margin-top:6px">' + shown.length + ' of ' + all.length + ' shown.</div>' +
+  '</div></div>';
+}
+document.addEventListener("click", e => {
+  const ops = e.target.closest && e.target.closest("[data-pst-ops]");
+  if(ops){
+    e.preventDefault();
+    const [pid, tid] = ops.dataset.pstOps.split("|");
+    const row = AIQ.data && (AIQ.data.rows || []).find(r => r.task.id === tid);
+    return openOpsTaskDialog(pid, tid, patient(pid) ? null : row && row.task);
+  }
+  const open = e.target.closest && e.target.closest("[data-aiq-open]");
+  if(open){ e.preventDefault(); if(patient(open.dataset.aiqOpen)) openSummary(open.dataset.aiqOpen); else toast("That subject is not in your list.", "bad"); }
+});
+document.addEventListener("change", e => {
+  const b = e.target.closest && e.target.closest("[data-aiq-b],[data-aiq-d]");
+  if(!b) return;
+  const f = aiqFilter(), list = b.dataset.aiqB ? f.buckets : f.depts, k = b.dataset.aiqB || b.dataset.aiqD;
+  const i = list.indexOf(k);
+  if(b.checked && i < 0) list.push(k);
+  if(!b.checked && i >= 0) list.splice(i, 1);
+  aiqSave(f); renderKeepingPlace();
+});
+document.addEventListener("input", e => {
+  if(!e.target || e.target.id !== "aiq-q") return;
+  const f = aiqFilter(); f.q = e.target.value; aiqSave(f);
+  clearTimeout(AIQ.qt);
+  AIQ.qt = setTimeout(() => { renderKeepingPlace(); const el = $("#aiq-q"); if(el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 250);
+});
 
 function summaryFormHtml(p){
   const s = summaryOf(p);
