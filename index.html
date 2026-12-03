@@ -23101,6 +23101,14 @@ function todoItems(){
     title: p.unusedTask.units.length + " unused unit(s) at " + locName(p.unusedTask.siteId) + " — keep or send back?",
     sub: "After " + p.patientCode + "'s procedure · " + p.unusedTask.units.map(u => u.sn).join(", "),
     onOpen: () => askUnusedDecision(p) });
+  /* ...and once decided, the units to send until each has left the site (3 Dec 2026). */
+  for(const p of unitsToSendForMe()){
+    const left = unusedStillToSend(p);
+    out.push({ ic:"truck", tone:"t-amber", view:"shipment", patientId:p.id,
+      title: "Units to send: " + left.length + " unit(s) at " + locName(p.unusedTask.siteId),
+      sub: "After " + p.patientCode + "'s procedure · " + left.map(x => x.sn + " → " + locName(x.toId)).join(", ") +
+        " · decided by " + ((p.unusedTask.decision || {}).byName || "") });
+  }
   /* 2.2 waiting on the Anatomical evaluation team (v3.19.0): 2.1 confirmed, stage still open. */
   const myTeam = idsToEmails(AnatStages.evalTeamOf(S.db.users || [])).includes(myEmailLc());
   const toScore = myTeam ? activePatients().filter(p => inPatientScope(p.siteId) && !SM.isOnHold(p) &&
@@ -32416,6 +32424,30 @@ function mayDecideUnused(p){
 function unusedTasksForMe(){
   return (S.db.patients || []).filter(p => p.unusedTask && p.unusedTask.status === "OPEN" && mayDecideUnused(p));
 }
+/* UNITS TO SEND (3 Dec 2026, the owner, from the QA audit). A decision to send unused units to a
+   warehouse used to end as a notice, and nothing followed whether they went. It is now a task
+   for the warehouse manager whose territory covers the site and for the site's Clinical PM,
+   read from the decision and the units themselves: open while a unit marked SEND is still
+   stock at that site (IN_SITE there, packed or not), gone once each has left - shipped, carried,
+   used or moved. Nothing is written to close it. */
+function unusedStillToSend(p){
+  const t = p && p.unusedTask;
+  if(!t || t.status !== "DECIDED" || !t.decision) return [];
+  return (t.decision.items || []).filter(i => i.action === "SEND").map(i => {
+    const d = device(i.id);
+    const u = (t.units || []).find(x => x.id === i.id) || {};
+    return { id:i.id, sn:(d && d.sn) || u.sn || i.id, toId:i.toId, d };
+  }).filter(x => x.d && x.d.status === "IN_SITE" && x.d.locationId === t.siteId);
+}
+function mayHoldUnitsToSend(p){
+  if(!S.me || isExternalUser()) return false;
+  const site = p.unusedTask && p.unusedTask.siteId;
+  if(hasRole("WH_ADMIN") && inScope(site)) return true;
+  return String(taskCpm(site) || "").toLowerCase() === myEmailLc();
+}
+function unitsToSendForMe(){
+  return (S.db.patients || []).filter(p => mayHoldUnitsToSend(p) && unusedStillToSend(p).length);
+}
 function askUnusedDecision(p){
   const t = p.unusedTask; if(!t || t.status !== "OPEN") return;
   const homes = visibleLocations().filter(l => l.type === "WAREHOUSE" || l.type === "HQ");
@@ -32445,6 +32477,11 @@ function askUnusedDecision(p){
       try{
         const r = await api("POST", "/api/patients/" + encodeURIComponent(p.id) + "/unused-units/decide", { items });
         p.unusedTask = r.patient.unusedTask;
+        if(r.noticeFailed || r.auditFailed){
+          closeModal(); render();
+          return toast("Decision saved, but " + (r.noticeFailed ? "the warehouse manager and the site's Clinical PM were NOT told" :
+            "the activity log line was not written") + " - please tell them yourself.", "bad");
+        }
       }catch(e){ return showWhy("ud-why", e.message || "The server refused it."); }
     }else{
       p.unusedTask = Object.assign({}, t, { status:"DECIDED", decision:{ items, by:myEmailLc(), byName:S.me.name, at:nowISO() } });
