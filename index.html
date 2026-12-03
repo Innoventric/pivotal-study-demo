@@ -17540,7 +17540,18 @@ async function runCaseFileSave(){
 }
 async function submitPatientRemote(id, body){ return mergePatient(await api("POST", "/api/patients/" + encodeURIComponent(id) + "/submit", body || {})); }
 async function lockPatientRemote(id, body){ return mergePatient(await api("POST", "/api/patients/" + encodeURIComponent(id) + "/lock", body || {})); }
-async function deletePatientRemote(id){ return api("DELETE", "/api/patients", { id }); }
+async function deletePatientRemote(id, reason){ return api("DELETE", "/api/patients", { id, reason }); }
+/* The page's copy of caseService's deleteBlocker (3 Dec 2026): "" when the subject may go. */
+function subjectDeleteBlocker(p){
+  if(!p) return "";
+  if(p.fileLocked) return "its procedure report is locked";
+  if(p.submitted) return "its procedure report has been submitted";
+  if(String(p.status || "").toUpperCase() === "TREATED") return "it has been treated";
+  const units = ((S.db && S.db.devices) || []).filter(d => d && d.allocatedTo === p.id);
+  if(units.length) return units.length + " unit(s) are reserved for it or were used on it (" +
+    units.slice(0, 3).map(d => d.sn || d.id).join(", ") + (units.length > 3 ? ", …" : "") + ")";
+  return "";
+}
 
 /* ================================================== THE REPORT WITH NO NETWORK ===
    Asked for on 2 Oct 2026 (the owner): the treatment-day procedure report has to work with no
@@ -34385,18 +34396,28 @@ async function cancelPreparedShipment(shipmentId){
     ' unit(s)</b> back to available stock.</p>' +
     '<div class="info">No unit has moved, so nothing about the stock itself changes — ' +
     'they simply stop being held for this shipment. Any paperwork already printed from it ' +
-    'becomes a document for a shipment that does not exist.</div>',
+    'becomes a document for a shipment that does not exist.</div>' +
+    '<div class="field"><label for="sh-cancel-why">Why is it being cancelled? (required)</label>' +
+    '<textarea id="sh-cancel-why" rows="2" maxlength="400"></textarea></div>',
     '<div class="row"><button class="btn" data-close="1">Keep it</button>' +
-    '<button class="btn btn-danger" id="sh-cancel-go">Cancel the shipment</button></div>');
+    '<button class="btn btn-danger" id="sh-cancel-go" disabled>Cancel the shipment</button></div>');
+  const why = $("#sh-cancel-why");
+  why.oninput = () => { $("#sh-cancel-go").disabled = why.value.trim().length < 5; };
   $("#sh-cancel-go").onclick = async () => {
+    const reason = why.value.trim();
+    if(reason.length < 5) return;
     if(S.backend){
-      try{ await api("DELETE", "/api/shipments/" + encodeURIComponent(shipmentId)); }
-      catch(e){ closeModal(); return toast(e.message || "The server refused it.", "bad"); }
+      const btn = $("#sh-cancel-go"); btn.disabled = true;
+      try{ await api("DELETE", "/api/shipments/" + encodeURIComponent(shipmentId), { reason }); }
+      catch(e){ btn.disabled = false; return toast(e.message || "The server refused it.", "bad"); }
+    }else{
+      /* The server writes the line in served mode (3 Dec 2026). */
+      logAction("Shipment cancelled before dispatch: " + shipmentId,
+        { locationId: sh.originId, stateChanges: (sh.units || []).length + " unit(s) released",
+          comments: "Reason: " + reason, highPriority: true });
     }
     S.db.shipments = (S.db.shipments || []).filter(x => x.shipmentId !== shipmentId);
     if(SHIPSEL === shipmentId) SHIPSEL = null;
-    logAction("Shipment " + shipmentId + " cancelled before dispatch",
-      { locationId: sh.originId, stateChanges: (sh.units || []).length + " unit(s) released" });
     commit(); closeModal(); toast("Cancelled. The units are available again.", "good");
     renderNav(); render();
   };
@@ -41845,18 +41866,35 @@ VIEWS.patients = {
     $$("[data-edit]").forEach(b => b.onclick = () => patientForm(patient(b.dataset.edit)));
     $$("[data-del]").forEach(b => b.onclick = () => {
       const p = patient(b.dataset.del);
+      /* 3 Dec 2026 (the owner): refused once the subject is part of the clinical record, and a
+         reason is required. The server holds the same rule (caseService.remove) and writes
+         the audit line; this only says it before the press. */
+      const blocked = subjectDeleteBlocker(p);
+      if(blocked){
+        return modal("Delete subject", '<p><b>' + esc(p.patientCode) + '</b> cannot be deleted: ' +
+          esc(blocked) + '.</p><div class="info">Use Cancel on the subject instead - it keeps the record.</div>',
+          '<div class="row"><button class="btn" data-close="1">Close</button></div>');
+      }
       modal("Delete subject", '<p>Delete <b>' + esc(p.patientCode) + '</b> and its procedure report? ' +
-        'This cannot be undone.</p>',
+        'This cannot be undone.</p>' +
+        '<div class="field"><label for="d-why">Why is it being deleted? (required)</label>' +
+        '<textarea id="d-why" rows="2" maxlength="400"></textarea></div>',
         '<div class="row"><button class="btn" data-close="1">Cancel</button>' +
-        '<button class="btn btn-danger" id="d-go">Delete</button></div>');
+        '<button class="btn btn-danger" id="d-go" disabled>Delete</button></div>');
+      const why = $("#d-why");
+      why.oninput = () => { $("#d-go").disabled = why.value.trim().length < 5; };
       $("#d-go").onclick = async () => {
+        const reason = why.value.trim();
+        if(reason.length < 5) return;
         if(S.backend){
           const btn = $("#d-go"); btn.disabled = true;
-          try{ await deletePatientRemote(p.id); }
+          try{ await deletePatientRemote(p.id, reason); }
           catch(e){ btn.disabled = false; return toast(e.message || "Could not delete on the server.", "bad"); }
+        }else{
+          logAction("Subject deleted: " + p.patientCode, { locationId:p.siteId, highPriority:true,
+            comments:"Reason: " + reason });
         }
         S.db.patients = S.db.patients.filter(x => x.id !== p.id);
-        logAction("Deleted subject " + p.patientCode, { locationId:p.siteId, highPriority:true });
         commit(); closeModal(); render();
       };
     });
