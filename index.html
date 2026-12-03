@@ -19460,6 +19460,32 @@ document.addEventListener("keydown", e => {
    record ever reaches it. */
 const WHATS_NEW = {
   releases: [
+  { version: "3.24.0", date: "3 December 2026", groups: [
+    { h:"The new proforma invoice and end use letter", items:[
+      "A shipment packed from now on gets the new proforma invoice: a packing list of boxes, each with its size and weight, and the value of every product. Download it as a PDF or as a <b>Word</b> file.",
+      "Ship Devices step 3 suggests the boxes from what is going; change them as you need. On <b>In Transit</b> the boxes of such a shipment can still be corrected.",
+      "Shipments already made keep their old invoice."
+    ]},
+    { h:"Administration → Shipments", items:[
+      "The weight and unit value of each product, the size of each box. An App Admin or a WH Admin sets them; every change is written to the activity history.",
+      "Two master boxes: one for <b>implants</b> and one for <b>delivery systems</b>, each holding up to two.",
+      "<b>+ Add a product</b> (name, HS code, weight, value) — it is sent by quantity under <b>Also in the box</b> on Ship Devices. <b>+ Add a box</b> (name and size)."
+    ]},
+    { h:"Safer records", items:[
+      "A subject can be deleted only with a reason, and never once it holds units, has a submitted report or was treated.",
+      "A stage cannot be marked Completed while an earlier one is still open.",
+      "Cancelling a packed shipment asks for a reason.",
+      "An approval that is not used within 14 days expires.",
+      "If the procedure report PDF could not be filed, the app keeps trying, and tells the App Admins if it still fails a day later. A stage-completed mail that fails is sent again.",
+      "When unused units are to be sent back, the WH Admin and the site's CPM get a <b>Units to send</b> task until they have left the site."
+    ]},
+    { h:"One look across the app", items:[
+      "The same text sizes, spacing, corners, colours and buttons on every screen. Small labels are easier to read, especially on a phone.",
+      "Status labels carry a symbol as well as a colour: ✓ done, ! needs attention, ✕ problem.",
+      "A red error message stays until you close it. On a phone, a long press on a step circle shows its details.",
+      "A button shows that it is working while the app saves."
+    ]}
+  ]},
   { version: "3.23.0", date: "2 December 2026", groups: [
     { h:"Action items from cases", items:[
       "<b>QA and Manager Approvals</b> has a new section, <b>Action items from cases</b>: every task opened from a procedure summary, across all subjects, with its department, owner, priority, due date and status.",
