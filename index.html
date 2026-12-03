@@ -65,6 +65,8 @@
   --ok-bg:#d9f2e3; --ok-fg:#14622f; --ok-line:#1a8a4a;
   --warn-bg:#ffe9cc; --warn-fg:#8a4b00; --warn-line:#C79100;
   --bad-bg:#fadcda; --bad-fg:#8c211a; --bad-line:#b3372c;
+  /* The strong red of a call to act - Register, the TEST ribbon, a count badge (3 Dec 2026). */
+  --danger:#c0392b;
   --grey-bg:#e8ecf0; --grey-fg:#4a5a68;
   --info-bg:#e2eefb; --info-fg:#14497e;
   --radius:8px; --shadow:0 1px 2px rgba(20,32,43,.06),0 2px 8px rgba(20,32,43,.05);
@@ -105,6 +107,9 @@ button{font-family:inherit; font-size:inherit;}
 .btn-sm{padding:5px 10px; font-size:12.5px;}
 .btn-lg{padding:11px 20px; font-size:15px;}
 .btn:disabled{opacity:.45; cursor:not-allowed;}
+/* Waiting for the server after a press (3 Dec 2026): see busyFromPress. */
+.is-busy, .btn.is-busy:disabled{cursor:progress; opacity:.7;}
+.btn.is-busy:not(.btn-eye)::after{content:" \2026";}
 .btn-block{width:100%;}
 /* The eye on a patient row carries an icon and nothing else, so it has to stay legible
    at the size of the pill beside it - and it is a real button, so it keeps the focus
@@ -113,11 +118,11 @@ button{font-family:inherit; font-size:inherit;}
          width:27px; height:23px; padding:0; margin-left:6px; vertical-align:middle;}
 .btn-eye svg{width:15px; height:15px; display:block;}
 /* Icon + word (9 Nov 2026): the bare icons on Follow up were not understood. */
-.btn-eye.lbl{width:auto; padding:0 7px; gap:4px; font-size:11.5px; white-space:nowrap;}
+.btn-eye.lbl{width:auto; padding:0 7px; gap:4px; font-size:12px; white-space:nowrap;}
 .act-row{display:flex; flex-wrap:wrap; gap:5px; margin-top:4px; align-items:center;}
 .act-row .btn-eye{margin-left:0;}
 .file-chip{display:inline-flex; align-items:center; gap:3px; height:23px; padding:0 7px;
-           font-size:11.5px; white-space:nowrap;}
+           font-size:12px; white-space:nowrap;}
 .file-chip.off{border:1px solid var(--line); border-radius:6px; color:var(--faint);
                background:var(--grey-bg); opacity:.6; cursor:not-allowed;}
 
@@ -163,7 +168,7 @@ textarea{min-height:70px; resize:vertical;}
 .subj-thumb{position:relative; display:inline-block;}
 .subj-thumb img{width:84px; height:84px; object-fit:cover; border-radius:6px; border:1px solid var(--line, #ddd); display:block;}
 .subj-thumb-x{position:absolute; top:-6px; right:-6px; width:20px; height:20px; border-radius:50%; border:0;
-  background:#c0392b; color:#fff; font-weight:700; line-height:18px; padding:0; cursor:pointer;}
+  background:var(--danger); color:#fff; font-weight:700; line-height:18px; padding:0; cursor:pointer;}
 
 /* ---- THE SUBJECT PAGE (26 Nov 2026) ---- */
 /* ---- 29 Nov 2026: five phases, rails green when done, travel rows, Home cards in one row ---- */
@@ -190,7 +195,7 @@ textarea{min-height:70px; resize:vertical;}
 body.ws-mode .nav-cards{display:flex; gap:8px;}
 body.ws-mode .nav-card{flex:1 1 0; min-width:0; padding:10px 12px; gap:4px;}
 body.ws-mode .nav-card-ic{width:30px; height:30px;}
-body.ws-mode .nav-card-d{font-size:11.5px;}
+body.ws-mode .nav-card-d{font-size:12px;}
 @media (max-width:820px){ body.ws-mode .nav-cards{flex-wrap:wrap;} body.ws-mode .nav-card{flex:1 1 40%;} }
 .ws-head{padding:0 0 6px; margin:0 0 4px;}
 /* Only the phases stay on screen; the report's own rail and save strip sit under them. */
@@ -216,11 +221,11 @@ body.ws-mode .nav-card-d{font-size:11.5px;}
 .ws-ph.s-na{opacity:.6;}
 .ws-ph-t{display:flex; flex-direction:column; min-width:0; flex:1;}
 .ws-ph-t b{font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-.ws-ph-t small{font-size:11.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.ws-ph-t small{font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 .ws-ph-t small{white-space:normal; line-height:1.3;}
 .ws-ph-t small.ws-ph-2{color:var(--faint);}
 /* Subjects in Screening, the subject page's table (29 Nov 2026) */
-.btn-reg{margin-left:auto; background:#c0392b; border-color:#c0392b; color:#fff; font-weight:700;}
+.btn-reg{margin-left:auto; background:var(--danger); border-color:var(--danger); color:#fff; font-weight:700;}
 .btn-reg:hover{background:#a93226; border-color:#a93226;}
 .wso-chips{display:flex; gap:8px; flex-wrap:wrap; margin:0 0 10px;}
 .wso-chip{display:flex; flex-direction:column; align-items:flex-start; min-width:120px; padding:8px 12px; border:1px solid var(--line);
@@ -230,12 +235,12 @@ body.ws-mode .nav-card-d{font-size:11.5px;}
 .wso-filters{margin:0 0 6px;} .wso-filters summary{cursor:pointer; color:var(--ink-2); font-weight:600; margin-bottom:6px;}
 .wso-table td{vertical-align:top;}
 .wso-prog-h{min-width:330px;}
-.wso-prog-l{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; font-size:10.5px; font-weight:500; text-transform:none;
+.wso-prog-l{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; font-size:12px; font-weight:500; text-transform:none;
   letter-spacing:0; color:var(--muted); margin-top:3px;}
 .wso-prog{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; min-width:330px;}
 .wso-bar{display:block; height:8px; border-radius:4px; background:var(--line-2); overflow:hidden;}
 .wso-bar i{display:block; height:100%; background:var(--brand-md);}
-.wso-seg small{display:block; font-size:11px; margin-top:3px; color:var(--muted); white-space:nowrap;}
+.wso-seg small{display:block; font-size:12px; margin-top:3px; color:var(--muted); white-space:nowrap;}
 .wso-seg.s-done .wso-bar i{background:var(--ok-line);} .wso-seg.s-done small{color:var(--ok-fg);}
 .wso-seg.s-active small{color:var(--brand-dk); font-weight:600;}
 .wso-seg.s-stop .wso-bar i{background:var(--warn-line);} .wso-seg.s-stop small{color:var(--warn-fg); font-weight:600;}
@@ -255,7 +260,7 @@ body.ws-mode .nav-card-d{font-size:11.5px;}
 .wso-seg{cursor:pointer;}
 .wso-seg:hover .wso-bar{outline:2px solid var(--faint); outline-offset:1px;}
 .wsp-i{display:flex; flex-direction:column; align-items:center; gap:3px; flex:none; width:44px;}
-.wsp-i small{font-size:10px; color:var(--muted); white-space:nowrap;}
+.wsp-i small{font-size:12px; color:var(--muted); white-space:nowrap;}
 .wsp-i .s-done + small{color:var(--ok-fg);} .wsp-i .cur + small{color:var(--brand-dk); font-weight:700;}
 .wsp .wss-link{margin:0 -8px; align-self:flex-start; margin-top:11px;}
 .wss-h{font-weight:500; text-transform:none; letter-spacing:0; color:var(--muted);}
@@ -274,7 +279,7 @@ body.ws-mode .nav-card-d{font-size:11.5px;}
 .wss-link.done{background:var(--ok-line);}
 .wss-now{font-size:12px; margin-top:5px;}
 .wss-now b{color:var(--brand-dk);}
-.wss-stuck{display:inline-block; background:var(--bad-bg); color:var(--bad-fg); border-radius:4px; padding:0 5px; font-size:10.5px; font-weight:700;}
+.wss-stuck{display:inline-block; background:var(--bad-bg); color:var(--bad-fg); border-radius:4px; padding:0 5px; font-size:12px; font-weight:700;}
 #ws-tip{position:fixed; z-index:9999; pointer-events:none; background:#1d2433; color:#fff; border-radius:8px; padding:8px 11px;
   font-size:12px; max-width:300px; box-shadow:0 8px 24px rgba(0,0,0,.25); display:none;}
 #ws-tip.show{display:block;}
@@ -288,22 +293,22 @@ body.ws-mode .nav-card-d{font-size:11.5px;}
 .ws-mini-seg i{display:block; height:100%; background:var(--brand-md);}
 .ws-mini-seg.s-done i{background:var(--ok-line);} .ws-mini-seg.s-stop i{background:var(--warn-line);}
 .ws-mini-seg.s-na{background:repeating-linear-gradient(45deg,var(--line-2),var(--line-2) 3px,#fff 3px,#fff 6px);}
-.ws-mini-t{font-size:11px; margin-top:2px; white-space:nowrap;}
+.ws-mini-t{font-size:12px; margin-top:2px; white-space:nowrap;}
 #ws-search{padding:8px 10px 4px; position:relative;}
 .ws-s-box{display:flex; align-items:center; gap:6px; background:#fff; border:1px solid var(--line); border-radius:8px; padding:0 8px;}
 .ws-s-box svg{width:15px; height:15px; color:var(--muted); flex:0 0 auto;}
 .ws-s-box input{border:0; outline:0; padding:8px 0; flex:1; min-width:0; font:inherit; background:transparent;}
-.ws-s-box kbd{font-size:11px; color:var(--muted); border:1px solid var(--line); border-radius:4px; padding:0 5px;}
+.ws-s-box kbd{font-size:12px; color:var(--muted); border:1px solid var(--line); border-radius:4px; padding:0 5px;}
 .ws-s-box:focus-within{border-color:var(--brand-md); box-shadow:0 0 0 2px var(--brand-wash);}
 #ws-dd{position:absolute; left:10px; right:10px; top:46px; z-index:60; background:#fff; border:1px solid var(--line);
   border-radius:8px; box-shadow:0 8px 24px rgba(20,32,43,.16); max-height:360px; overflow:auto;}
 .ws-dd-i{display:block; width:100%; text-align:left; border:0; background:none; padding:7px 10px; cursor:pointer; font:inherit; color:inherit;}
-.ws-dd-i small{display:block; color:var(--muted); font-size:11.5px;}
+.ws-dd-i small{display:block; color:var(--muted); font-size:12px;}
 .ws-dd-i.hl, .ws-dd-i:hover{background:var(--brand-wash);}
 #ws-recent .nav-lbl{margin-top:6px;}
 /* Report sections: what kind of information each part holds. */
 .rsec{border-left:3px solid var(--rs, var(--line)); padding:2px 0 6px 12px; margin:10px 0;}
-.rsec-hd{display:flex; align-items:center; gap:6px; font-size:11px; font-weight:700; letter-spacing:.6px;
+.rsec-hd{display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; letter-spacing:.6px;
   text-transform:uppercase; color:var(--rs, var(--muted)); margin:0 0 8px;}
 .rsec-hd i, .rsec-chip i{width:8px; height:8px; border-radius:50%; background:var(--rs); display:inline-block;}
 .k-clin{--rs:#1f6fb2;} .k-prod{--rs:#8a5a00;} .k-doc{--rs:#6b3fa0;} .k-close{--rs:#14622f;}
@@ -316,19 +321,19 @@ body.ws-mode .nav-card-d{font-size:11.5px;}
 /* Travel preparation */
 .tp-sec.off .card-bd{opacity:.7;}
 .tp-item{align-items:flex-start;}
-.tp-sig{margin-left:6px; font-size:11px;}
+.tp-sig{margin-left:6px; font-size:12px;}
 .tp-plan{gap:14px; flex-wrap:wrap;}
 .tp-hist summary{cursor:pointer; list-style:none;}
 /* TEST MODE: the mails that were not sent */
 #tm-panel{position:fixed; right:16px; bottom:16px; z-index:900; width:min(380px, calc(100vw - 32px)); background:#fff;
-  border:2px solid #c0392b; border-radius:10px; box-shadow:0 10px 30px rgba(20,32,43,.25);}
+  border:2px solid var(--danger); border-radius:10px; box-shadow:0 10px 30px rgba(20,32,43,.25);}
 .tm-hd{display:flex; align-items:center; gap:8px; padding:8px 10px; background:#fdeceb; border-radius:8px 8px 0 0;}
-.tm-hd svg{width:18px; height:18px; color:#c0392b;} .tm-hd span{color:var(--muted); font-size:12px; margin-left:auto;}
+.tm-hd svg{width:18px; height:18px; color:var(--danger);} .tm-hd span{color:var(--muted); font-size:12px; margin-left:auto;}
 .tm-x{border:0; background:none; font-size:20px; line-height:1; cursor:pointer; padding:0 4px;}
 .tm-list{max-height:260px; overflow:auto;}
 .tm-i{display:block; width:100%; text-align:left; border:0; border-top:1px solid var(--line-2); background:none; padding:8px 10px;
   cursor:pointer; font:inherit; color:inherit;}
-.tm-i:hover{background:var(--brand-wash);} .tm-i small{display:block; color:var(--muted); font-size:11.5px; word-break:break-all;}
+.tm-i:hover{background:var(--brand-wash);} .tm-i small{display:block; color:var(--muted); font-size:12px; word-break:break-all;}
 .tm-ft{padding:8px 10px; border-top:1px solid var(--line-2);}
 #tm-view{position:fixed; inset:0; z-index:950;}
 .tm-v-bg{position:absolute; inset:0; background:rgba(20,32,43,.45);}
@@ -358,7 +363,7 @@ body.ws-mode .nav-card-d{font-size:11.5px;}
 .ftile img{width:86px; height:64px; object-fit:cover; border-radius:4px; display:block;}
 .ftile-pdf{width:86px; height:64px; display:flex; align-items:center; justify-content:center;
   background:var(--bg); border-radius:4px; font-weight:700; color:var(--brand-dk);}
-.ftile-n{font-size:10px; color:var(--muted); text-align:center; line-height:1.3;}
+.ftile-n{font-size:12px; color:var(--muted); text-align:center; line-height:1.3;}
 .pf-view{border:1px solid var(--line); border-radius:6px; padding:8px; background:var(--bg); margin-bottom:6px;}
 .pf-img{max-width:100%; max-height:60vh; display:block; margin:0 auto;}
 .pf-frame{width:100%; height:60vh; border:0; background:#fff;}
@@ -416,21 +421,48 @@ body.ws-mode .nav-card-d{font-size:11.5px;}
 .okbox{background:#eef8f2; border-left:3px solid var(--ok-line); color:var(--ok-fg);}
 .info{background:#eef4fb; border-left:3px solid #3b7cc4; color:var(--info-fg);}
 
-.pill{display:inline-block; padding:2px 9px; border-radius:11px; font-size:11px;
+.pill{display:inline-block; padding:2px 9px; border-radius:11px; font-size:12px;
       font-weight:700; letter-spacing:.3px; white-space:nowrap;}
 .p-grey{background:var(--grey-bg); color:var(--grey-fg);}
 .p-green{background:var(--ok-bg); color:var(--ok-fg);}
 .p-orange{background:var(--warn-bg); color:var(--warn-fg);}
 .p-red{background:var(--bad-bg); color:var(--bad-fg);}
 .p-blue{background:var(--info-bg); color:var(--info-fg);}
+/* A SYMBOL BESIDE THE COLOUR (3 Dec 2026, UI/UX audit, the owner): green/orange/red must read without colour
+   too. Drawn in CSS so every pill gets it; the "/ ''" keeps screen readers on the word. A pill that
+   already starts with its own symbol carries no-sym. */
+.pill.p-green:not(.no-sym)::before{content:"\2713"; content:"\2713" / ""; margin-right:4px; font-weight:800;}
+.pill.p-orange:not(.no-sym)::before{content:"!"; content:"!" / ""; margin-right:4px; font-weight:800;}
+.pill.p-red:not(.no-sym)::before{content:"\2715"; content:"\2715" / ""; margin-right:4px; font-weight:800;}
 .p-pink{background:var(--brand-wash); color:var(--brand-dk);}
 
 table{width:100%; border-collapse:collapse; font-size:13px;}
 th,td{padding:8px 10px; text-align:left; border-bottom:1px solid var(--line-2); vertical-align:top;}
-th{background:#f7f9fb; font-size:11.5px; text-transform:uppercase; letter-spacing:.5px;
+th{background:#f7f9fb; font-size:12px; text-transform:uppercase; letter-spacing:.5px;
    color:var(--muted); font-weight:700; white-space:nowrap;}
 tbody tr:hover{background:#fafbfc;}
 .tbl-wrap{overflow:auto; border:1px solid var(--line); border-radius:var(--radius); background:#fff;}
+/* A wide table that is not in a .tbl-wrap scrolls sideways on a phone instead of
+   widening the page (3 Dec 2026, UI/UX audit). */
+.x-scroll{overflow-x:auto; -webkit-overflow-scrolling:touch; max-width:100%;}
+/* SPACING (3 Dec 2026, UI/UX audit): the six spacings that were typed inline most often, as
+   classes. !important because each replaced an inline style, which beat every rule. */
+/* MINIMUM TEXT SIZE (3 Dec 2026, UI/UX audit, the owner): 12px everywhere in the app, 13px on a phone.
+   Counter badges and chart numbers stay smaller; the printed report (.pr-doc) is untouched. */
+@media (max-width:560px){ .pill,.hint,small,label,.btn-eye.lbl,.stk-chip,.lbl-sm,.sub-label,.tl-t,.ws-mini-t,th{font-size:13px;} }
+.m-0{margin:0 !important;} .mt-4{margin-top:4px !important;} .mt-6{margin-top:6px !important;}
+.mt-8{margin-top:8px !important;} .mt-10{margin-top:10px !important;} .mt-12{margin-top:12px !important;}
+@media print{ .x-scroll{overflow:visible;} }
+/* TOUCH TARGETS (3 Dec 2026, UI/UX audit): on a touch screen the small View/Folder buttons
+   and the step circles are hard to hit (23-24px). The pressable area grows to ~40px
+   without moving anything around it; the circles also grow a little. */
+@media (pointer:coarse){
+  .btn-eye{position:relative;}
+  .btn-eye::after{content:""; position:absolute; inset:-9px -7px;}
+  .wss-dot{width:30px; height:30px; position:relative;}
+  .wss-dot::after{content:""; position:absolute; inset:-5px;}
+  [data-wstip-t]{-webkit-touch-callout:none; -webkit-user-select:none; user-select:none;}
+}
 .num{text-align:right; font-variant-numeric:tabular-nums;}
 .mono{font-family:Consolas,"SF Mono",Menlo,monospace; font-size:12px;}
 /* The Device Accountability Log runs nine columns wide, and a REF or a serial broken across
@@ -447,9 +479,9 @@ tbody tr:hover{background:#fafbfc;}
 }
 .brand{padding:15px 16px; border-bottom:1px solid var(--line-2); display:flex; align-items:center; gap:10px;}
 .brand-txt strong{display:block; font-size:13.5px; letter-spacing:1px; line-height:1.2;}
-.brand-txt small{display:block; font-size:10px; color:var(--brand);}
+.brand-txt small{display:block; font-size:12px; color:var(--brand);}
 nav{flex:1; overflow-y:auto; padding:10px 8px;}
-.nav-lbl{font-size:10px; text-transform:uppercase; letter-spacing:.9px; color:var(--muted);
+.nav-lbl{font-size:12px; text-transform:uppercase; letter-spacing:.9px; color:var(--muted);
          font-weight:700; padding:12px 10px 5px;}
 .nav-i{
   display:flex; align-items:center; gap:9px; width:100%; text-align:left;
@@ -475,7 +507,7 @@ nav{flex:1; overflow-y:auto; padding:10px 8px;}
         display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12.5px; flex:none;}
 .who div{min-width:0;}
 .who b{display:block; font-size:12.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-.who small{display:block; color:var(--muted); font-size:11px;}
+.who small{display:block; color:var(--muted); font-size:12px;}
 /* Who is signed in, top right of every screen. It used to be the sidebar's footer, which
    on a phone is behind the menu button; up here it is always one press away. */
 #user-menu{position:relative; flex:none; margin-left:auto;}
@@ -502,7 +534,7 @@ nav{flex:1; overflow-y:auto; padding:10px 8px;}
 /* The public demo says what it is before anything else, on every screen including sign-in.
    Shown only when window.PIVOTAL_DEMO is set, so the live app never renders it. In the
    flow rather than fixed, so the sticky rails and the sidebar keep their top:0. */
-#test-ribbon{background:#c0392b; color:#fff; text-align:center; font-weight:700;
+#test-ribbon{background:var(--danger); color:#fff; text-align:center; font-weight:700;
              font-size:15px; letter-spacing:.4px; padding:7px 16px; line-height:1.35;}
 #test-ribbon small{font-weight:500; font-size:12.5px; opacity:.92; margin-left:8px;}
 
@@ -515,13 +547,13 @@ nav{flex:1; overflow-y:auto; padding:10px 8px;}
 .login-h{text-align:center; margin-bottom:20px;}
 .login-h h1{font-size:19px;}
 .login-h p{color:var(--muted); font-size:13px; margin:5px 0 0;}
-.sep{display:flex; align-items:center; gap:10px; margin:18px 0; color:var(--faint); font-size:11.5px;}
+.sep{display:flex; align-items:center; gap:10px; margin:18px 0; color:var(--faint); font-size:12px;}
 .sep::before,.sep::after{content:""; flex:1; height:1px; background:var(--line);}
 .role-pick{display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:10px 12px;
            border:1px solid var(--line); border-radius:7px; background:#fff; cursor:pointer; margin-bottom:7px;}
 .role-pick:hover{border-color:var(--brand); background:var(--brand-wash);}
 .role-pick b{display:block; font-size:13.5px;}
-.role-pick small{display:block; color:var(--muted); font-size:11.5px;}
+.role-pick small{display:block; color:var(--muted); font-size:12px;}
 
 /* ------------------------------------------------------------------ stages */
 .stage{border-left:3px solid var(--brand); }
@@ -546,7 +578,7 @@ nav{flex:1; overflow-y:auto; padding:10px 8px;}
 .cf-state.view{color:#7a5300; background:#fff6e0; border-color:#e8c97a;}
 .calc{background:#f7f9fb; border:1px solid var(--line); border-radius:6px; padding:9px 12px;}
 .calc b{display:block; font-size:19px; font-variant-numeric:tabular-nums; color:var(--brand-dk);}
-.calc small{color:var(--muted); font-size:11.5px;}
+.calc small{color:var(--muted); font-size:12px;}
 
 /* ---- time field + "Now" ---------------------------------------------------
    The button sits beside the input rather than under it, so the pair reads as one
@@ -582,14 +614,14 @@ tr.row-unconfirmed > td{background:var(--warn-bg);}
    the visual state and the actual state cannot disagree. */
 .stage.is-locked{opacity:.62;}
 .stage.is-locked .card-hd{background:var(--grey-bg);}
-.lbl-sm{font-size:11.5px; color:var(--muted); font-weight:600;}
+.lbl-sm{font-size:12px; color:var(--muted); font-weight:600;}
 
 /* ---- pressure triple ---- */
 .pressure .readout{margin-top:5px; padding:5px 9px; border-radius:6px;
                    background:var(--grey-bg); border:1px solid var(--line);
                    font-size:14px; font-variant-numeric:tabular-nums; letter-spacing:.3px;}
-.pressure .sub-label{display:block; margin-top:9px; font-size:11.5px; color:var(--muted);}
-.pressure input::placeholder{font-size:11px; letter-spacing:.4px; text-transform:uppercase;}
+.pressure .sub-label{display:block; margin-top:9px; font-size:12px; color:var(--muted);}
+.pressure input::placeholder{font-size:12px; letter-spacing:.4px; text-transform:uppercase;}
 
 .matrix th:first-child,.matrix td:first-child{position:sticky; left:0; background:#fff; z-index:1;
   border-right:1px solid var(--line); font-weight:600;}
@@ -610,7 +642,7 @@ tr[data-bopen]:hover td{background:#fafbfc;}
 tr.bopen-sub > td{background:#fafbfc; padding:8px 12px 12px;}
 .matrix td[data-stk]{cursor:pointer; user-select:none;}
 .matrix td[data-stk]:hover{background:#fafbfc;}
-.stk-caret{display:inline-block; transition:transform .15s; color:var(--brand,#9E005D); font-size:11px;}
+.stk-caret{display:inline-block; transition:transform .15s; color:var(--brand); font-size:12px;}
 .matrix .stk-row.open .stk-caret{transform:rotate(90deg);}
 .matrix .stk-exp td{background:var(--grey-bg,#f5f7f9); padding:8px 10px; position:static; z-index:auto;}
 .matrix .stk-exp:hover td:first-child{background:var(--grey-bg,#f5f7f9);}
@@ -631,7 +663,7 @@ table.stk-serials th{background:#f3e6ee; color:#5a0c3a; font-weight:600;}
    rather than looking like nothing is there. Colour is not the only signal: each chip
    also says "free" or "reserved" in words. */
 .stk-split{display:flex; justify-content:flex-end; flex-wrap:wrap; gap:3px; margin-top:3px; white-space:nowrap;}
-.stk-chip{display:inline-block; padding:0 6px; border-radius:9px; font-size:11px; font-weight:700; line-height:17px;}
+.stk-chip{display:inline-block; padding:0 6px; border-radius:9px; font-size:12px; font-weight:700; line-height:17px;}
 .stk-chip.f{background:var(--ok-bg); color:var(--ok-fg);}
 .stk-chip.r{background:var(--info-bg); color:var(--info-fg);}
 .stk-legend{display:flex; flex-wrap:wrap; align-items:center; gap:6px 18px; font-size:12px; color:var(--muted); margin:0 0 8px;}
@@ -639,10 +671,10 @@ table.stk-serials th{background:#f3e6ee; color:#5a0c3a; font-weight:600;}
    never be read as stock. Sits at the right of each implant section's header. */
 .stk-head{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;}
 .ops-strip{margin-left:auto; display:inline-flex; flex-wrap:wrap; align-items:center; gap:4px 10px;
-  border:1px dashed var(--faint); border-radius:8px; padding:2px 8px; font-size:11.5px; font-weight:400;
+  border:1px dashed var(--faint); border-radius:8px; padding:2px 8px; font-size:12px; font-weight:400;
   color:var(--muted); background:var(--bg);}
 .ops-strip b{color:var(--ink); font-weight:700;}
-.ops-tag{font-size:10.5px; font-weight:700; letter-spacing:.02em; text-transform:uppercase; color:var(--muted);}
+.ops-tag{font-size:12px; font-weight:700; letter-spacing:.02em; text-transform:uppercase; color:var(--muted);}
 .ops-sep{width:1px; align-self:stretch; background:var(--line);}
 .ops-total{font-weight:600;}
 .stk-legend b{color:var(--ink);}
@@ -659,8 +691,8 @@ table.stk-serials th{background:#f3e6ee; color:#5a0c3a; font-weight:600;}
 button.tile-btn{display:block; width:100%; text-align:left; font:inherit; color:inherit;
   background:none; border:0; cursor:pointer;}
 button.tile-btn:hover{background:var(--tint,#fbf5f8);}
-button.tile-btn:focus-visible{outline:2px solid #9E005D; outline-offset:-2px;}
-.card.tile-open{box-shadow:inset 0 0 0 2px #9E005D;}
+button.tile-btn:focus-visible{outline:2px solid var(--brand-dk); outline-offset:-2px;}
+.card.tile-open{box-shadow:inset 0 0 0 2px var(--brand-dk);}
 .card.tile-open .stk-caret{transform:rotate(90deg); display:inline-block;}
 /* Stock Overview's unit list (27 Sep 2026): the header stays put while the list scrolls,
    each product/size opens with a header row, and a unit row opens its history. */
@@ -668,7 +700,7 @@ table.su-list thead th{position:sticky; top:0; z-index:2;}
 table.su-list tr.su-head td{background:#faf4f7; border-top:2px solid #e8d3df; padding:6px 8px; white-space:normal;}
 table.su-list tr.su-row{cursor:pointer;}
 table.su-list tr.su-row:hover td{background:#fafbfc;}
-table.su-list tr.su-row:focus-visible{outline:2px solid #9E005D; outline-offset:-2px;}
+table.su-list tr.su-row:focus-visible{outline:2px solid var(--brand-dk); outline-offset:-2px;}
 table.su-list tr.su-row.open .stk-caret{transform:rotate(90deg);}
 table.su-list tr.su-row.open td{background:#fbf5f8;}
 table.su-list tr.su-hist > td{background:var(--grey-bg,#f5f7f9); padding:8px 10px 10px 26px; white-space:normal;}
@@ -681,7 +713,7 @@ table.su-hist-t td{white-space:normal; vertical-align:top;}
 .tl-i::before{content:""; position:absolute; left:-17px; top:5px; width:9px; height:9px;
               border-radius:50%; background:var(--brand); border:2px solid #fff; box-shadow:0 0 0 1.5px var(--brand);}
 .tl-i.hi::before{background:var(--bad-line); box-shadow:0 0 0 1.5px var(--bad-line);}
-.tl-t{font-size:11px; color:var(--faint);}
+.tl-t{font-size:12px; color:var(--faint);}
 
 .modal-bg{position:fixed; inset:0; background:rgba(20,32,43,.5); display:flex;
           align-items:center; justify-content:center; padding:20px; z-index:100;}
@@ -701,14 +733,18 @@ table.su-hist-t td{white-space:normal; vertical-align:top;}
             flex-direction:column; gap:8px; align-items:flex-end;}
 .toast{background:var(--ink); color:#fff; padding:10px 15px; border-radius:7px; font-size:13px;
        box-shadow:0 6px 20px rgba(0,0,0,.25); max-width:340px; animation:pop .18s ease-out;}
-.toast.bad{background:var(--bad-line);} .toast.good{background:var(--ok-line);}
+.toast.bad{background:var(--bad-line); display:flex; align-items:flex-start; gap:10px;}
+.toast.good{background:var(--ok-line);}
+.toast-x{background:none; border:0; color:#fff; font-size:20px; line-height:1; cursor:pointer;
+         padding:0 2px; min-width:32px; min-height:32px; margin:-6px -8px -6px 0;}
+.toast-x:focus-visible{outline:2px solid #fff; outline-offset:1px;}
 /* An override shipment succeeds — it just needs recording. It used to share the red
    of "no unit matches", so the first read was "it failed". Amber means "done, and
    noted". */
 .toast.warn{background:#8a4b00;}
 @keyframes pop{from{opacity:0;transform:translateY(7px);}to{opacity:1;transform:none;}}
 
-.saved{font-size:11.5px; color:var(--ok-fg); font-weight:600;}
+.saved{font-size:12px; color:var(--ok-fg); font-weight:600;}
 /* A save that did not land must not look like one that did. */
 .saved.bad{color:var(--bad-fg);}
 /* Filed source image: a button, not a link, because it opens a dialog rather than
@@ -736,14 +772,14 @@ table.su-hist-t td{white-space:normal; vertical-align:top;}
 .rail-i:hover{background:#f3f6f9;}
 .rail-i:focus-visible{outline:2px solid var(--brand); outline-offset:1px;}
 .rail-i.on{background:var(--brand-wash); border-color:#f3cfe1;}
-.rail-n{flex:none; width:22px; height:22px; border-radius:50%; font-size:11px;
+.rail-n{flex:none; width:22px; height:22px; border-radius:50%; font-size:12px;
         font-weight:700; display:flex; align-items:center; justify-content:center;
         background:var(--grey-bg); color:var(--grey-fg);}
 .rail-i.done .rail-n{background:var(--ok-line); color:#fff;}
 .rail-i.on .rail-n{background:var(--brand-md); color:#fff;}
 .rail-t{min-width:0;}
 .rail-t b{display:block; font-size:12.5px; font-weight:650; line-height:1.25;}
-.rail-t small{display:block; font-size:11px; color:var(--muted);}
+.rail-t small{display:block; font-size:12px; color:var(--muted);}
 
 /* ------------------------------------------------------------- today screen */
 .task{display:flex; align-items:center; gap:12px; padding:11px 14px;
@@ -779,7 +815,7 @@ table.su-hist-t td{white-space:normal; vertical-align:top;}
 .nav-card-d{font-size:12px; color:var(--muted); line-height:1.35;}
 .nav-card.is-disabled{cursor:not-allowed; opacity:.6; background:var(--bg);}
 .nav-card.is-disabled:hover{border-color:var(--line); box-shadow:none;}
-.nav-card-lock{font-size:10px; font-weight:650; color:var(--muted); background:var(--line-2);
+.nav-card-lock{font-size:12px; font-weight:650; color:var(--muted); background:var(--line-2);
                border-radius:20px; padding:1px 8px;}
 /* minmax(0,1fr), not 1fr: a plain 1fr column will not shrink below the widest thing in it,
    so the inventory table pushed the whole Home screen wider than a phone. With 0 as the
@@ -793,7 +829,7 @@ table.su-hist-t td{white-space:normal; vertical-align:top;}
 .stat-chip:hover{border-color:var(--brand);}
 .stat-chip.on{border-color:var(--brand); box-shadow:inset 0 0 0 1px var(--brand); background:var(--brand-wash);}
 .stat-chip .n{font-size:20px; font-weight:700; line-height:1.1; font-variant-numeric:tabular-nums;}
-.stat-chip .l{font-size:11px; color:var(--muted);}
+.stat-chip .l{font-size:12px; color:var(--muted);}
 /* Study dashboard. Sized to be read across a room rather than across a desk: this is
    pinned on a television in the office, so the numbers scale with the viewport instead of
    sitting at a fixed point size that is legible on a laptop and invisible at four metres.
@@ -818,8 +854,8 @@ body.tv .dash{gap:clamp(14px, 2vw, 34px);}
         font-weight:600; letter-spacing:.02em;}
 /* A tile whose value is bad news wears it. Only applied once the value is real - an
    empty study must not open with a warning colour about nothing. */
-.dash-t.warn-t{border-color:var(--bad-line,#c62828);}
-.dash-t.warn-t .n{color:var(--bad-line,#c62828);}
+.dash-t.warn-t{border-color:var(--bad-line);}
+.dash-t.warn-t .n{color:var(--bad-line);}
 
 /* ---------------------------------------------- implants per month (CSS bars)
    No chart library: the page carries no third-party code and one bar chart is not a
@@ -841,7 +877,7 @@ body.tv .dash{gap:clamp(14px, 2vw, 34px);}
 .ic-bar i:first-child{border-radius:5px 5px 0 0;}
 .ic-v{font-weight:700; font-size:12px; color:var(--ink); line-height:1; margin-bottom:4px;
       min-height:12px; font-variant-numeric:tabular-nums;}
-.ic-m{margin-top:5px; font-size:10.5px; color:var(--muted); white-space:nowrap;}
+.ic-m{margin-top:5px; font-size:12px; color:var(--muted); white-space:nowrap;}
 /* The average, drawn where it actually falls. "Above or below the line" is the question
    a chart like this gets asked, and answering it from a number in a tile means doing the
    arithmetic yourself. Bottom is a percentage of the same peak the bars use - anything
@@ -850,7 +886,7 @@ body.tv .dash{gap:clamp(14px, 2vw, 34px);}
         opacity:.75; pointer-events:none;}
 .ic-avg span{position:absolute; right:0; top:-15px; font-size:10px; font-weight:700;
              color:var(--brand); background:var(--card); padding:0 3px; border-radius:3px;}
-.ic-key{display:flex; flex-wrap:wrap; gap:14px; margin-top:10px; font-size:11.5px;
+.ic-key{display:flex; flex-wrap:wrap; gap:14px; margin-top:10px; font-size:12px;
         color:var(--muted);}
 .ic-key i{display:inline-block; width:11px; height:11px; border-radius:3px;
           margin-right:5px; vertical-align:-1px;}
@@ -859,8 +895,8 @@ body.tv .dash{gap:clamp(14px, 2vw, 34px);}
 @media(max-width:560px){.ic-bar{height:104px;} .ic-plot{min-height:160px;}}
 /* The per-field "saved" tick. Deliberately quiet: it is reassurance, not a message, and
    it sits inside the label so it cannot push the layout around as it comes and goes. */
-.fld-ok{color:var(--ok-line,#2e7d32); font-weight:600; font-size:11px; margin-left:6px;}
-.fld-ok.bad{color:var(--bad-line,#c62828);}
+.fld-ok{color:var(--ok-line,#2e7d32); font-weight:600; font-size:12px; margin-left:6px;}
+.fld-ok.bad{color:var(--bad-line);}
 /* The save state. Sticky rather than pinned to the top of a page that scrolls for
    several screens during a procedure. .off keeps the row's height so the form does not
    jump every time the state settles. */
@@ -870,22 +906,22 @@ body.tv .dash{gap:clamp(14px, 2vw, 34px);}
 .cf-state.off{visibility:hidden;}
 .cf-state.wait{color:#7a5300; background:#fff6e0; border-color:#e8c97a;}
 .cf-state.ok{color:var(--ok-line,#2e7d32); background:#eaf5ea; border-color:#a8d3a8;}
-.cf-state.bad{color:#fff; background:var(--bad-line,#c62828); border-color:var(--bad-line,#c62828);}
+.cf-state.bad{color:#fff; background:var(--bad-line); border-color:var(--bad-line);}
 /* The shell strip when this browser is holding work the server has refused. Red, because
    it is not a mode notice - it is the only thing saying where the record actually is. */
-.mode-bar.stuck{background:var(--bad-line,#c62828); color:#fff;}
+.mode-bar.stuck{background:var(--bad-line); color:#fff;}
 .mode-bar.stuck b{color:#fff;}
 /* The offline queue (2 Oct 2026): blue for "on this device", red only for a refusal. */
 .off-bar{background:#e8f1fb; border-bottom:1px solid #b9d3ee; color:#0b4f8a;
          padding:7px 22px; font-size:12.5px; display:flex; gap:9px; align-items:center; flex-wrap:wrap;}
 .off-bar.warn{background:#fff6e0; border-bottom-color:#e8c97a; color:#7a5300;}
-.off-bar.bad{background:var(--bad-line,#c62828); border-bottom-color:var(--bad-line,#c62828); color:#fff;}
+.off-bar.bad{background:var(--bad-line); border-bottom-color:var(--bad-line); color:#fff;}
 .off-bar.bad b{color:#fff;}
 .cf-state.dev{color:#0b4f8a; background:#e8f1fb; border-color:#9cc3ea;}
 .cf-offline{display:flex; gap:9px; align-items:center; flex-wrap:wrap; margin-top:8px; font-size:13px;}
 .filters{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:11px;}
 .filters .field{margin:0; min-width:128px; flex:1;}
-.filters .field label{font-size:11px;}
+.filters .field label{font-size:12px;}
 .row-click{cursor:pointer;}
 .row-click:hover td{background:var(--brand-wash);}
 @media(max-width:900px){.nav-cards{grid-template-columns:repeat(2,1fr);} .dash-grid{grid-template-columns:minmax(0,1fr);}}
@@ -933,7 +969,7 @@ body.tv .dash{gap:clamp(14px, 2vw, 34px);}
    three-word cells made every row five lines tall, so a list of ten units was two
    screens long. The table scrolls sideways inside its own box instead, as it already did. */
 @media(max-width:560px){
-  .mode-bar{padding:5px 12px; font-size:11px; line-height:1.35;}
+  .mode-bar{padding:5px 12px; font-size:12px; line-height:1.35;}
   .mode-bar.served{display:none;}       /* says how the app runs; nothing to act on */
   #top{gap:8px;}
   #view-sub{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
@@ -1020,9 +1056,9 @@ td.rm-cell{white-space:nowrap; text-align:right;}
 #print-root{ display:none; }
 .pr-doc{ color:#111; font:13px/1.5 -apple-system,Segoe UI,Roboto,Arial,sans-serif; }
 .pr-doc h1{ font-size:20px; margin:0 0 2px; }
-.pr-doc h2{ font-size:15px; margin:18px 0 6px; padding-bottom:3px; border-bottom:2px solid #9E005D; color:#9E005D; }
+.pr-doc h2{ font-size:15px; margin:18px 0 6px; padding-bottom:3px; border-bottom:2px solid var(--brand-dk); color:var(--brand-dk); }
 .pr-doc h3{ font-size:13px; margin:12px 0 4px; color:#333; }
-.pr-head{ display:flex; align-items:center; gap:12px; border-bottom:3px solid #9E005D; padding-bottom:10px; margin-bottom:8px; }
+.pr-head{ display:flex; align-items:center; gap:12px; border-bottom:3px solid var(--brand-dk); padding-bottom:10px; margin-bottom:8px; }
 .pr-head .pr-meta{ margin-left:auto; text-align:right; font-size:11px; color:#555; }
 .pr-sub{ color:#555; font-size:12px; margin:0 0 6px; }
 .pr-tbl{ width:100%; border-collapse:collapse; margin:6px 0 10px; font-size:12px; }
@@ -16162,7 +16198,7 @@ const isStudyProtocol  = SM.isStudyProtocol;
 /* Shown only when it is NOT the default. A row reading "Study" on every patient is
    noise that trains the eye to skip the column the exception lives in. */
 function protocolPill(p){
-  return (isCompassionate(p) ? ' <span class="pill p-orange" title="Compassionate use — outside the study counts">' +
+  return (isCompassionate(p) ? ' <span class="pill p-orange no-sym" title="Compassionate use — outside the study counts">' +
          esc(protocolLabel(p)) + '</span>' : '') + productsFlagPill(p);
 }
 /* v3.0.0 (item 2): the products used were confirmed with an implant or a delivery system
@@ -16916,6 +16952,46 @@ function commit(){ const ok = saveDB(S.db); pkgRefreshSoon(); return ok; }
 
 /* Thin JSON fetch for the backend. Throws an Error carrying .code/.status from the
    server's { error:{ code, message } } envelope, so callers can show a real reason. */
+/* WHAT A REFUSAL SAYS TO A PERSON (3 Dec 2026, UI/UX audit). The server's own refusals are
+   written as sentences and pass through unchanged; what had no words - "HTTP 500", "Unexpected
+   server error.", a save that lost a race - is said in words with the next step. The server's
+   text stays on the error as e.serverMessage. */
+function friendlyApiMessage(status, code, msg){
+  if(code === "PRECONDITION_FAILED" || status === 412){
+    return "Someone saved this a moment before you. Reload it and try again.";
+  }
+  if(!msg || /^HTTP \d+$/.test(msg) || msg === "Unexpected server error."){
+    if(status === 401) return "Your sign-in has ended. Sign in again, then repeat this.";
+    if(status === 403) return "You do not have permission for this.";
+    if(status === 404) return "Not found - it may have been removed. Reload the screen.";
+    if(status === 429) return "Too many requests in a short time. Wait a minute and try again.";
+    if(status >= 500) return "The server could not do this right now. Try again in a minute; " +
+      "if it keeps happening, tell an App Admin.";
+  }
+  return msg;
+}
+/* ONE PRESS, ONE REQUEST, EVERYWHERE (3 Dec 2026, UI/UX audit). Some buttons lock themselves
+   while the server works (Send Devices Out since v2.56.1); many did not, so a second press, or
+   an impatient one on a slow line, sent the request twice. Here, once for all of them: a
+   button pressed less than a second before a request that WRITES goes out is disabled and
+   marked busy until the server answers. A button its own handler already disabled is left to
+   it; reads (GET) never lock anything. */
+let LAST_PRESS = null;
+document.addEventListener("click", e => {
+  const b = e.target && e.target.closest && e.target.closest("button, .btn");
+  LAST_PRESS = b ? { el:b, at:Date.now() } : null;
+}, true);
+function busyFromPress(method){
+  if(!method || String(method).toUpperCase() === "GET" || !LAST_PRESS) return null;
+  const { el, at } = LAST_PRESS;
+  if(Date.now() - at > 1000 || !el.isConnected || el.disabled || el.dataset.close) return null;
+  el.disabled = true; el.classList.add("is-busy"); el.setAttribute("aria-busy", "true");
+  return el;
+}
+function busyDone(el){
+  if(!el) return;
+  el.disabled = false; el.classList.remove("is-busy"); el.removeAttribute("aria-busy");
+}
 async function api(method, path, body, o){
   const opt = { method, credentials:"same-origin", headers:{} };
   if(body !== undefined){ opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
@@ -16926,19 +17002,23 @@ async function api(method, path, body, o){
   /* No network is its own answer, code OFFLINE, and not a refusal: the procedure report
      queues on it (see THE REPORT WITH NO NETWORK) where it would otherwise retry, give up
      and tell the operator their work is on this device only. */
+  const busy = busyFromPress(method);
   let r;
   try{ r = await fetch(path, opt); }
   catch(err){
     const e = new Error("No network — the server could not be reached.");
     e.code = "OFFLINE"; e.status = 0;
+    busyDone(busy);
     offNetGone();
     throw e;
   }
+  busyDone(busy);
   if(OFF.down) offNetBack();
   const j = await r.json().catch(() => null);
   if(!r.ok){
-    const e = new Error((j && j.error && j.error.message) || ("HTTP " + r.status));
-    e.code = j && j.error && j.error.code; e.status = r.status;
+    const raw = (j && j.error && j.error.message) || ("HTTP " + r.status);
+    const e = new Error(friendlyApiMessage(r.status, j && j.error && j.error.code, raw));
+    e.code = j && j.error && j.error.code; e.status = r.status; e.serverMessage = raw;
     /* The units an OPS stop names (30 Oct 2026), to be drawn as a list. */
     if(j && j.error && Array.isArray(j.error.units)) e.units = j.error.units;
     throw e;
@@ -18232,9 +18312,9 @@ function openOfflineReview(){
         '<div class="row" style="gap:8px;justify-content:space-between;align-items:center">' +
           '<span class="mono" style="font-size:12px">' + esc(offWhen(o.at)) + (o.code ? ' · ' + esc(o.code) : '') + '</span>' +
           offLabelState(o) + '</div>' +
-        '<div style="margin-top:4px"><b>' + esc(o.label) + '</b></div>' +
+        '<div class="mt-4"><b>' + esc(o.label) + '</b></div>' +
         (o.state === "blocked"
-          ? '<div class="hint" style="color:var(--bad-line,#c62828);margin-top:3px">The server said: ' + esc(o.error) + '</div>' +
+          ? '<div class="hint" style="color:var(--bad-line);margin-top:3px">The server said: ' + esc(o.error) + '</div>' +
             '<div class="row" style="gap:8px;margin-top:8px">' +
               '<button class="btn btn-sm" data-off-retry="' + o.seq + '">Try again</button>' +
               '<button class="btn btn-sm btn-danger" data-off-drop="' + o.seq + '">Do not apply</button></div>'
@@ -18675,7 +18755,7 @@ function caseHoldInner(){
         (CF_HOLD.expiresAt ? ' The hold ends on its own at <b>' + esc(offWhen(CF_HOLD.expiresAt)) + '</b>.' : '') +
       '</div>' +
       (can("lockCaseFile")
-        ? '<div class="row" style="margin-top:8px">' +
+        ? '<div class="row mt-8">' +
           '<button class="btn btn-sm btn-danger" id="cf-take-over">Take over editing</button>' +
           '<span class="hint">Clinical PM or App Admin. Anything their device has not sent yet ' +
           'will then be refused when it arrives, and kept on that device. It is recorded.</span></div>'
@@ -18696,7 +18776,7 @@ function caseHoldInner(){
       (left ? '<div class="hint" style="margin-top:5px">If their device has gone, it frees ' +
               'itself in <b id="cf-hold-left">' + esc(left) + '</b>.</div>' : '') +
       (can("lockCaseFile")
-        ? '<div class="row" style="margin-top:8px">' +
+        ? '<div class="row mt-8">' +
           '<button class="btn btn-sm btn-danger" id="cf-take-over">Take over editing</button>' +
           '<span class="hint">Clinical PM or App Admin, for a device that has gone. ' +
           'It is recorded, and they are told.</span></div>'
@@ -18712,7 +18792,7 @@ function caseHoldInner(){
     '<b>Nobody has this report open.</b></div>' +
     '<div>Take it to start writing &mdash; it is then yours, and locked to everybody else, ' +
     'until you close it.</div>' +
-    '<div class="row" style="margin-top:8px">' +
+    '<div class="row mt-8">' +
     '<button class="btn btn-sm btn-primary" id="cf-take">Take editing</button></div></div>';
 }
 /* The sticky strip's words. The banner is at the top of a form several screens long, so
@@ -19129,12 +19209,23 @@ function esc(v){
   return String(v==null ? "" : v).replace(/[&<>"']/g, c =>
     ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 }
+/* A red message stays until it is closed (3 Dec 2026, the owner): a refusal read in the field,
+   phone in one hand, was gone before anyone looked. Green and amber still go by themselves. */
 function toast(msg, kind){
   const t = document.createElement("div");
   t.className = "toast" + (kind ? " " + kind : "");
-  t.textContent = msg;
+  if(kind === "bad"){
+    t.setAttribute("role", "alert");
+    const s = document.createElement("span"); s.textContent = msg;
+    const x = document.createElement("button");
+    x.type = "button"; x.className = "toast-x"; x.setAttribute("aria-label", "Close this message"); x.textContent = "×";
+    x.onclick = () => t.remove();
+    t.append(s, x);
+  }else{
+    t.textContent = msg;
+    setTimeout(() => t.remove(), 3600);
+  }
   $("#toasts").appendChild(t);
-  setTimeout(() => t.remove(), 3600);
 }
 /* ----------------------------------------------------------------- dialogs */
 /* A dialog owes the user four things it was not giving: Escape closes it, focus
@@ -20708,7 +20799,7 @@ function whatsNewBody(releases, isArchive){
       '<div class="hint" style="border-bottom:1px solid #e5e5e5;padding-bottom:4px;margin-bottom:8px">' +
         'Version ' + esc(r.version) + ' · ' + esc(r.date) + '</div>' +
       r.groups.map(g =>
-        '<h3 style="margin:14px 0 6px;color:#9E005D">' + g.h + '</h3>' +
+        '<h3 style="margin:14px 0 6px;color:var(--brand-dk)">' + g.h + '</h3>' +
         '<ul style="margin:0 0 4px;padding-left:20px">' +
           g.items.map(t => '<li style="margin-bottom:5px">' + t + '</li>').join("") +
         '</ul>').join("") +
@@ -21422,13 +21513,13 @@ function startScan(id, label){
     '</div>' +
     '<div class="row" id="scan-zoom-wrap" style="display:none;gap:8px;align-items:center;margin-top:8px">' +
       '<span class="hint" style="flex:none">Zoom</span>' +
-      '<input type="range" id="scan-zoom" style="flex:1" min="1" max="5" step="0.1" value="1">' +
+      '<input aria-label="Camera zoom" type="range" id="scan-zoom" style="flex:1" min="1" max="5" step="0.1" value="1">' +
     '</div>' +
     '<div class="hint" style="margin-top:9px" id="scan-msg" role="status">Starting the camera…</div>' +
     /* "square" was wrong: the device label's DataMatrix is rectangular, and telling the
        operator to fit a square made them frame it badly. The box is a guide, not a
        boundary - the whole picture is searched. */
-    '<div class="hint" style="margin-top:4px">Bring the whole code into view — near the box is enough, ' +
+    '<div class="hint mt-4">Bring the whole code into view — near the box is enough, ' +
       'and it does not matter whether it is square or oblong. Wait for it to look <b>sharp</b>. ' +
       'If it stays blurry, move the label <b>farther away</b> until it focuses, then use ' +
       '<b>Zoom</b> to enlarge it. Tap the picture to refocus; use Flash in dim light.</div>',
@@ -21767,7 +21858,7 @@ function startScan(id, label){
         msg.innerHTML = '<b>Still nothing.</b> Tap the picture to refocus, try Flash, hold the ' +
           'label ~15–20&nbsp;cm away and steady' + (backCams.length > 1 ? ', try <b>Switch camera</b>' : '') +
           ', or <a href="#" id="scan-give-up">enter it by hand</a>.' +
-          '<div class="hint" style="margin-top:6px;font-size:11px">Readers: ' + esc(kit) +
+          '<div class="hint" style="margin-top:6px">Readers: ' + esc(kit) +
           ' · built-in: ' + esc(detState) +
           ' · camera ' + video.videoWidth + '×' + video.videoHeight +
           (camLabel ? ' (' + esc(camLabel) + ')' : '') +
@@ -21945,8 +22036,8 @@ function takePhoto(onFile, opts){
       '<video id="cap-video" playsinline muted></video>' +
       '<div class="scan-over" id="cap-over" hidden></div>' +
     '</div>' +
-    '<div class="hint" style="margin-top:8px" id="cap-msg" role="status">Starting the camera…</div>' +
-    (o.hint ? '<div class="hint" style="margin-top:4px">' + esc(o.hint) + '</div>' : ''),
+    '<div class="hint mt-8" id="cap-msg" role="status">Starting the camera…</div>' +
+    (o.hint ? '<div class="hint mt-4">' + esc(o.hint) + '</div>' : ''),
     '<div class="row"><button class="btn" data-close="1">Cancel</button>' +
       '<button class="btn btn-primary" id="cap-shoot" disabled>Take the photo</button>' +
       '<span class="spacer"></span>' +
@@ -23737,7 +23828,7 @@ function askShipmentRequest(prefill){
         '<option value="">— choose —</option>' +
         locationOptions(places, prefill.destinationId || "") + '</select></div>' +
     '</div>' +
-    '<div class="grid g2" style="margin-top:6px">' +
+    '<div class="grid g2 mt-6">' +
       qtyRow("UNICA", "How many implants") +
       qtyRow("DS", "How many delivery systems") +
     '</div>' +
@@ -23771,7 +23862,7 @@ function askShipmentRequest(prefill){
         p.sizes.map(sz => {
           const have = availableAt(originId, p.key, sz);
           return '<span style="display:inline-flex;align-items:center;gap:5px">' +
-            '<input type="number" class="rq-sz" data-p="' + p.key + '" data-s="' + esc(sz) +
+            '<input aria-label="Quantity of this size" type="number" class="rq-sz" data-p="' + p.key + '" data-s="' + esc(sz) +
               '" min="0" max="20" value="0" style="width:64px">' +
             '<span class="hint">' + esc(sz) +
               (have === null ? "" : ' · ' + have + ' there') + '</span></span>';
@@ -24069,7 +24160,7 @@ function allocateForm(patientId){
                              .slice(0, room + 4) : [];
     const unitTxt = d => '<span class="mono">SN ' + esc(d.sn || "—") + '</span> · ' + esc(d.size) +
       ' · expires ' + esc(String(d.expiration || "").slice(0, 10)) + ' · ' + esc(locName(d.locationId));
-    return '<div class="card" style="margin:0 0 10px"><div class="card-hd"><h3 style="margin:0">' +
+    return '<div class="card" style="margin:0 0 10px"><div class="card-hd"><h3 class="m-0">' +
         esc(n.label) + '</h3><span class="pill ' + (room ? "p-orange" : "p-green") + '">' +
         held.length + ' of ' + n.qty + ' reserved</span></div><div class="card-bd">' +
       (held.length ? held.map((d, i) => '<div class="row" style="justify-content:space-between;margin:2px 0">' +
@@ -24955,7 +25046,7 @@ function regOpsChip(u){
   const lines = f => (f || []).map(x => esc(x.text)).join("<br>");
   switch(v.state){
     case "checking": return '<span class="pill p-grey">Checking OPS…</span>';
-    case "ok":       return '<span class="pill p-green" title="' + esc(v.stageName) + '">✓ Ready in OPS</span>';
+    case "ok":       return '<span class="pill p-green no-sym" title="' + esc(v.stageName) + '">✓ Ready in OPS</span>';
     case "skip":     return '<span class="pill p-grey" title="Only finished implants are checked in OPS">Not checked</span>';
     case "warn":     return '<span class="pill p-orange">OPS: note</span><div class="hint">' + lines(v.findings) + '</div>';
     default:         return '<span class="pill p-red">OPS stops it</span><div class="hint" style="color:var(--bad-fg)">' + lines(v.findings) + '</div>';
@@ -25014,7 +25105,7 @@ function productionStepHtml(units){
       reds.map(u => '<span class="mono">' + esc(u.sn) + '</span>').join(", ") + '.<br>' +
       (mayLift
         ? 'You may override this with a reason. It is recorded on the batch with your name, and QA sees it.' +
-          '<div class="field" style="margin-top:8px"><label class="req" for="reg-ops-reason">Reason for the override</label>' +
+          '<div class="field mt-8"><label class="req" for="reg-ops-reason">Reason for the override</label>' +
           '<textarea id="reg-ops-reason" rows="2">' + esc(REG.opsReason || "") + '</textarea></div>'
         : 'Remove these units from the batch, or ask an App Admin or a Manager to register them — only they ' +
           'may override OPS here (QA too, when OPS cannot be reached).') +
@@ -25124,7 +25215,7 @@ VIEWS.register = {
             /* Says which of the two it was, matching the dialog raised at the moment it
                happened - one is fixed by an administrator, the other by telling somebody
                directly, and a single sentence for both sends people the wrong way. */
-            : '<div class="warn" style="margin-top:10px"><b>' +
+            : '<div class="warn mt-10"><b>' +
               (!n.recipients
                 ? 'Nobody could be told about this batch</b> — no one holds ' +
                   esc(w.approvers || (n.roles || []).join("/")) + ', or none of them ' +
@@ -25140,7 +25231,7 @@ VIEWS.register = {
           '<div class="okbox" style="font-size:14px"><b>Batch sent for approval.</b><br>' +
             esc(String(w.count)) + ' unit(s) are waiting for a second signature from ' +
             esc(w.approvers || "an approver") + '. Nothing has entered stock yet.</div>' +
-          '<div class="grid g3" style="margin-top:8px">' +
+          '<div class="grid g3 mt-8">' +
             '<div class="kv"><b>Batch</b> <span class="mono">' + esc(batchLabel(w.batchId)) + '</span></div>' +
             '<div class="kv"><b>Location</b> ' + esc(w.location) + '</div>' +
             '<div class="kv"><b>Production confirmed by</b> ' + esc(w.by) + '</div>' +
@@ -25156,12 +25247,12 @@ VIEWS.register = {
         '<div class="' + (w.failed ? "warn" : "okbox") + '" style="font-size:14px"><b>' +
           w.created + ' device(s) registered into stock' +
           (w.failed ? ' — ' + w.failed + ' rejected' : '') + '.</b></div>' +
-        '<div class="grid g3" style="margin-top:8px">' +
+        '<div class="grid g3 mt-8">' +
           '<div class="kv"><b>Batch</b> <span class="mono">' + esc(batchLabel(w.batchId)) + '</span></div>' +
           '<div class="kv"><b>Location</b> ' + esc(w.location) + '</div>' +
           '<div class="kv"><b>Registered by</b> ' + esc(w.by) + '</div>' +
         '</div>' +
-        (w.errors && w.errors.length ? '<div class="warn" style="margin-top:10px">' +
+        (w.errors && w.errors.length ? '<div class="warn mt-10">' +
           w.errors.map(e => esc((e.ref || "") + " " + (e.sn || "") + " — " + e.message)).join("<br>") + '</div>' : '') +
         '</div><div class="card-ft"><div class="row">' +
           '<button class="btn btn-primary" id="reg-again">Register another batch</button>' +
@@ -25180,12 +25271,12 @@ VIEWS.register = {
         '<select id="reg-loc">' + (hq.length === 1 ? "" : '<option value="">— choose —</option>') +
         locationOptions(hq, REG.locationId) + '</select></div>' +
       scanField("reg-scan", "Scan a device label", "", {}) +
-      '<div class="row" style="margin-top:8px">' +
+      '<div class="row mt-8">' +
         '<button class="btn btn-primary" id="reg-more">Scan more devices</button>' +
         '<span class="hint">Each scan reads REF, serial, size and dates straight off the label.</span>' +
       '</div>' +
       (units.length ?
-        '<div class="tbl-wrap" style="margin-top:12px"><table><thead><tr><th>#</th><th>REF</th><th>Serial</th>' +
+        '<div class="tbl-wrap mt-12"><table><thead><tr><th>#</th><th>REF</th><th>Serial</th>' +
           '<th>Product</th><th>Size</th><th>Mfg</th><th>Expiry</th>' +
           (showOps ? '<th title="What the production app (OPS) says about this unit">OPS</th>' : '') +
           '<th></th></tr></thead><tbody>' +
@@ -25196,8 +25287,8 @@ VIEWS.register = {
           (showOps ? '<td>' + regOpsChip(u) + '</td>' : '') +
           '<td><button class="btn btn-sm btn-danger" data-reg-rm="' + i + '">Remove</button></td></tr>').join("") +
         '</tbody></table></div>' +
-        '<div class="hint" style="margin-top:6px">' + units.length + ' unit(s) scanned.</div>'
-        : '<div class="empty" style="margin-top:12px">No units scanned yet.</div>') +
+        '<div class="hint mt-6">' + units.length + ' unit(s) scanned.</div>'
+        : '<div class="empty mt-12">No units scanned yet.</div>') +
     '</div></div>' +
 
     '<div class="card"><div class="card-hd"><h2>Step 2 · Batch approvals</h2>' +
@@ -25893,10 +25984,10 @@ function stageOverrideBlock(p, s){
   if(req){
     const sj = req.subject || {};
     const mine = String(req.requestedBy || "").toLowerCase() === myEmailLc();
-    return '<div class="info" style="margin-top:8px"><span class="pill p-orange">override requested</span> by ' +
+    return '<div class="info mt-8"><span class="pill p-orange">override requested</span> by ' +
       esc(req.requestedByName || req.requestedBy) + ', ' + esc(fmtTs(req.requestedAt)) + ' — ' + esc(req.reason) +
       '<div class="hint">Skips ' + esc((sj.skippedLabels || []).join("; ")) + ' · to be finished by ' + esc(fmtDate(sj.dueDate)) + '</div>' +
-      '<div class="row" style="margin-top:6px">' +
+      '<div class="row mt-6">' +
         (mayDecideApproval(req)
           ? '<button class="btn btn-sm btn-primary" data-aprok="' + esc(req.requestId) + '">Approve</button>' +
             '<button class="btn btn-sm btn-danger" data-aprno="' + esc(req.requestId) + '">Refuse</button>'
@@ -25906,7 +25997,7 @@ function stageOverrideBlock(p, s){
   }
   const give = mayGiveStageOverride(), ask = !give && mayAskStageOverride();
   if(!give && !ask) return "";
-  return '<div class="row" style="margin-top:8px">' +
+  return '<div class="row mt-8">' +
     '<button class="btn" data-sovask="' + esc(s.k) + '">' + (give ? "Open this stage (override)" : "Ask for an override") + '</button>' +
     '<span class="hint">Skips ' + esc(skips.map(stageName).join("; ")) + ', which stay open as tasks for the subject’s Clinical PM.</span></div>';
 }
@@ -26236,16 +26327,16 @@ VIEWS.arrival = {
           (w.results.length - rej) + ' unit(s) ' +
           (w.returning ? 'returned to stock' : 'checked in as usable stock') +
           (rej ? ', ' + rej + ' REJECTED and escalated' : '') + '.</b></div>' +
-        '<div class="tbl-wrap" style="margin-top:8px"><table><thead><tr><th>Unit</th><th>Product</th>' +
+        '<div class="tbl-wrap mt-8"><table><thead><tr><th>Unit</th><th>Product</th>' +
           '<th>Result</th></tr></thead><tbody>' +
         w.results.map(r => '<tr><td class="mono">' + esc(r.ref) + '</td><td>' + esc(r.product) + '</td>' +
           '<td>' + pill(DEV_STATUS, r.status) + '</td></tr>').join("") +
         '</tbody></table></div>' +
-        '<div class="hint" style="margin-top:6px">' +
+        '<div class="hint mt-6">' +
           (w.returning ? 'Returned to ' + esc(w.location) +
             ' and taken off the shipment they went out on.' : 'Received at ' + esc(w.location) + '.') +
         '</div>' +
-        (w.handEntered ? '<div class="warn" style="margin-top:10px">One or more identifiers were ' +
+        (w.handEntered ? '<div class="warn mt-10">One or more identifiers were ' +
           'hand-entered rather than scanned. That is recorded against the inspection.</div>' : '') +
         '</div><div class="card-ft"><div class="row">' +
           '<button class="btn btn-primary" id="ar-next">Receive another delivery</button>' +
@@ -26364,12 +26455,12 @@ VIEWS.arrival = {
             (AR.returning ? ' — where it was sent from.' : ' — where it was sent to.') +
           '</div></div>' +
       '</div>' +
-      '<div class="row" style="margin-top:8px">' +
+      '<div class="row mt-8">' +
         '<button class="btn btn-primary" id="ar-more">Scan more devices</button>' +
         '<span class="hint">Scan every unit. Each one gets the checks its product type calls for.</span>' +
       '</div>' +
       (AR.units.length ?
-        '<div class="tbl-wrap" style="margin-top:12px"><table><thead><tr><th>#</th><th>Unit</th><th>Product</th>' +
+        '<div class="tbl-wrap mt-12"><table><thead><tr><th>#</th><th>Unit</th><th>Product</th>' +
           '<th>Expiry</th><th>Checks</th><th></th></tr></thead><tbody>' +
         AR.units.map((u,i) => {
           const dv = device(u.deviceId) || {};
@@ -26389,8 +26480,8 @@ VIEWS.arrival = {
             '<td><button class="btn btn-sm btn-danger" data-ar-rm="' + i + '">Remove</button></td></tr>';
         }).join("") +
         '</tbody></table></div>' +
-        '<div class="hint" style="margin-top:6px">' + AR.units.length + ' unit(s) scanned.</div>'
-        : '<div class="empty" style="margin-top:12px">No units scanned yet.</div>') +
+        '<div class="hint mt-6">' + AR.units.length + ' unit(s) scanned.</div>'
+        : '<div class="empty mt-12">No units scanned yet.</div>') +
     '</div></div>' +
 
     '<div class="card"><div class="card-hd"><h2>Step 2 · Check each unit</h2>' +
@@ -26414,7 +26505,7 @@ VIEWS.arrival = {
               size: u.size || dv.size, expiration: dv.expiration || u.expiration,
               checks: u.checks, idPrefix: "ar-c-" + ui, index: ui,
               tail: passed ? "" :
-                '<div class="warn" style="margin-top:8px"><b>This unit will be rejected.</b> ' +
+                '<div class="warn mt-8"><b>This unit will be rejected.</b> ' +
                 (checksFor(u.productType || dv.productType).length - checksTicked(u)) +
                 ' of its checks ' +
                 ((checksFor(u.productType || dv.productType).length - checksTicked(u)) === 1 ? 'is' : 'are') +
@@ -27321,7 +27412,7 @@ function usedProductsBlock(p){
   if(c.failSn){
     const fd = findDeviceByCode(c.failSn);
     const fst = fd && DEV_STATUS[fd.status];
-    h += '<div class="warn" style="margin-top:8px"><b>Failed unit ' +
+    h += '<div class="warn mt-8"><b>Failed unit ' +
       '<span class="mono">' + esc(c.failSn) + '</span></b> will be rejected and cannot be ' +
       'put back on a shelf. Recording a device failure is not reversible here — clear the ' +
       'failed-device field above if it was scanned by mistake.' +
@@ -27330,7 +27421,7 @@ function usedProductsBlock(p){
 
   return h + '<div id="used-state">' + usedStateHtml(p) + '</div>' + whyBox("used-why") +
     (cfReadOnly(p) ? '' :
-      '<div class="row" style="margin-top:8px">' +
+      '<div class="row mt-8">' +
         '<button class="btn btn-primary" id="used-go">' +
         (c.usedConfirmedAt ? "Re-confirm products used" : "Confirm products used") +
         '</button></div>');
@@ -27342,7 +27433,7 @@ function usedStateHtml(p){
   const c = cf(p);
   const pending = usedPending(p);
   if(!c.usedConfirmedAt){
-    return '<div class="hint" style="margin-top:8px">Not applied to stock yet. <b>Save and submit</b> does it for you, or press <b>Confirm products used</b> now.</div>';
+    return '<div class="hint mt-8">Not applied to stock yet. <b>Save and submit</b> does it for you, or press <b>Confirm products used</b> now.</div>';
   }
   return '<div class="' + (pending ? "warn" : "okbox") + '" style="margin-top:8px">' +
     (pending
@@ -27599,7 +27690,7 @@ function deviceCheckBlock(p){
   }
   h += list.map((u, di) =>
     '<div class="card" style="margin:0 0 10px"><div class="card-hd">' +
-      '<h3 style="margin:0">' + esc(u.productType || "") + ' ' + esc(u.size || "") +
+      '<h3 class="m-0">' + esc(u.productType || "") + ' ' + esc(u.size || "") +
         ' · <span class="mono">' + esc(u.sn) + '</span></h3>' +
       '<span class="pill ' + (devUnitDone(u) ? "p-green" : "p-grey") + '">' +
         (devUnitDone(u) ? "Verified" : (u.ok || []).filter(Boolean).length + ' of ' + DEVICE_CHECKS.length) +
@@ -27613,7 +27704,7 @@ function deviceCheckBlock(p){
         '<label class="check' + ((u.ok || [])[i] ? " on" : "") + '">' +
           '<input type="checkbox" data-cfd="' + di + '" data-i="' + i + '"' +
           ((u.ok || [])[i] ? " checked" : "") + ro(p) + '><span>' + esc(t) + '</span></label>').join("") +
-      '<div class="field" style="margin-top:8px"><label for="dvn-' + di + '">Notes for this unit</label>' +
+      '<div class="field mt-8"><label for="dvn-' + di + '">Notes for this unit</label>' +
         '<input type="text" id="dvn-' + di + '" data-cfdn="' + di + '" value="' + esc(u.note || "") + '"' +
         ro(p) + '></div>' +
     '</div>' +
@@ -27814,7 +27905,7 @@ function sourceImages(p, key, label){
         '<button type="button" class="btn btn-sm" data-imgpick="' + key + '" ' +
         'data-imglabel="' + esc(label) + '" title="Choose an existing photo" ' +
         'aria-label="Choose an existing photo for ' + esc(label) + '">Gallery</button>') +
-      '<span class="hint" style="margin:0">' +
+      '<span class="hint m-0">' +
         (mine.length ? mine.length + ' image(s) filed under ' + esc(p.patientCode)
                      : 'Photograph the machine screen as the source for this value.') +
       '</span>' +
@@ -27842,7 +27933,7 @@ function openImageLightbox(imgId){
   modal(found.filename || "Source image",
     '<img src="' + found.thumb + '" alt="' + esc(found.label || "Source image") + '" ' +
       'style="max-width:100%;height:auto;border-radius:6px;display:block">' +
-    '<div class="hint" style="margin-top:8px">Identifiers are blacked out and EXIF stripped before filing.</div>');
+    '<div class="hint mt-8">Identifiers are blacked out and EXIF stripped before filing.</div>');
 }
 document.addEventListener("click", e => {
   const b = e.target && e.target.closest && e.target.closest("[data-lightbox]");
@@ -27928,7 +28019,7 @@ VIEWS.screening = {
 
     /* The live recommendation, so nobody has to scroll ten stages to find the size
        that is actually operative right now. */
-    h += '<div class="grid g3" style="margin-top:4px">' +
+    h += '<div class="grid g3 mt-4">' +
       '<div class="calc"><small>Recommended implant size</small><b>' + esc(rec.size || "–") + '</b></div>' +
       '<div class="calc"><small>Implantation angle</small><b>' + esc(rec.angle || "–") + '</b></div>' +
       '<div class="calc"><small>Source stage</small><b style="font-size:13px">' +
@@ -28025,7 +28116,7 @@ VIEWS.screening = {
           : '<b>' + missing.length + ' mandatory stage' + (missing.length === 1 ? '' : 's') + ' open.</b> The procedure cannot ' +
             'be scheduled until ' + (missing.length === 1 ? 'it is' : 'they are') + ' completed, unless an override is approved on the first locked stage.' +
             (ovReq && ovReq.status === "PENDING"
-              ? '<div style="margin-top:6px"><span class="pill p-orange">override requested</span> by ' +
+              ? '<div class="mt-6"><span class="pill p-orange">override requested</span> by ' +
                 esc(ovReq.requestedByName || ovReq.requestedBy) + ', ' + esc(fmtTs(ovReq.requestedAt)) + ' — ' + esc(ovReq.reason) +
                 ' <button class="btn btn-sm" id="scr-ov-check">Check for a decision</button></div>'
               : '')) +
@@ -28077,7 +28168,7 @@ VIEWS.screening = {
           'stage 8 has recorded the eligibility decision and the allocation.</div>') +
       eligibleStages.map(s => anatStageHtml(p, s, ctReady)).join("") +
       (deferred
-        ? '<div class="info" style="margin-top:10px">Stage 7 moved here because the subject is a perfect fit. ' +
+        ? '<div class="info mt-10">Stage 7 moved here because the subject is a perfect fit. ' +
           'It is due three days before the procedure' + (trainingDueDate(p) ? ' (<b>' + esc(fmtDate(trainingDueDate(p))) + '</b>)' : '') +
           ', and the procedure report cannot be submitted until it is finished.</div>' +
           anatStageHtml(p, ANAT_STAGES.find(s => s.k === "fluoro"), ctReady)
@@ -28621,7 +28712,7 @@ function openDisqualifyDialog(p, opts){
       : '<div class="warn"><b>' + esc(p.patientCode) + ' was declared eligible, so this records ' +
         'them as WITHDRAWN</b> — listed on the Screen Failures screen under its own label, and not ' +
         'counted as a screen failure.</div>') +
-    '<div class="field" style="margin-top:10px"><label class="req" for="dq-cat">Why — category</label>' +
+    '<div class="field mt-10"><label class="req" for="dq-cat">Why — category</label>' +
       '<select id="dq-cat"><option value="">— choose —</option>' +
       DISQUALIFY_CATEGORIES.map(c => '<option value="' + c.k + '"' +
         (opts.category === c.k ? " selected" : "") + '>' + esc(c.label) + '</option>').join("") +
@@ -28807,7 +28898,7 @@ function holdBanner(p){
       ' · since ' + esc(fmtTs(h.approvedAt || h.at)) + (h.stage ? ' · at ' + esc(h.stage) : '') +
       '. Out of the daily list and the Overview. Nothing below can be changed until the hold is released.</div>' +
     (!p.fileLocked && !isExternalUser() && myRoles().some(r => STOP_ASK_ROLES.includes(r))
-      ? '<div class="row" style="margin-top:8px"><button class="btn btn-sm btn-primary" data-holdrelease="' + esc(p.id) + '">' +
+      ? '<div class="row mt-8"><button class="btn btn-sm btn-primary" data-holdrelease="' + esc(p.id) + '">' +
         'Release the hold — back to screening</button></div>' : '') + '</div>';
 }
 /* A hold or cancel waiting for a decision: who asked and why, and the buttons for whoever
@@ -29048,7 +29139,7 @@ function suitabilityBanner(p){
         ' file(s)</button>' : "") +
       '<div class="hint">The stages after it stay closed until this is decided.</div>' +
       (can("disqualifyPatient") && !p.fileLocked
-        ? '<div class="row" style="margin-top:8px">' +
+        ? '<div class="row mt-8">' +
             '<button class="btn" data-rv-ok="' + esc(p.id) + '">Suitable — continue</button>' +
             '<button class="btn btn-danger" data-rv-no="' + esc(p.id) + '">Not suitable — disqualify</button>' +
           '</div>'
@@ -29069,7 +29160,7 @@ function stuckBanner(p){
     (r ? 'Reason (' + esc(r.byName || r.by || "") + ', ' + esc(fmtDate(r.day || r.at)) + '): ' + esc(r.text) +
          '<div class="hint">The daily alert is stopped until the subject moves. The reason is shown in the daily summary.</div>'
        : 'An alert is mailed every day to the assignee and the site CPM until a reason is written or the subject moves.') +
-    '<div class="row" style="margin-top:8px"><button class="btn btn-sm" data-stuckwhy="' + esc(p.id) + '">' +
+    '<div class="row mt-8"><button class="btn btn-sm" data-stuckwhy="' + esc(p.id) + '">' +
       (r ? 'Update the reason' : 'Why is this subject stuck?') + '</button></div></div>';
 }
 function askStuckReason(p){
@@ -29168,8 +29259,8 @@ function fileTile(p, f){
   const thumb = ANAT_THUMBS.get(f.id) || f.thumb;
   const pic = f.kind === "pdf" || f.kind === "ppt"
     ? '<span class="ftile-pdf">' + (f.kind === "ppt" ? "PPT" : "PDF") + '</span>'
-    : (thumb ? '<img src="' + thumb + '" alt="">'
-       : S.backend ? '<img src="' + anatFileUrl(p, f) + '" alt="" loading="lazy">'
+    : (thumb ? '<img src="' + thumb + '" alt="' + esc(f.filename) + '">'
+       : S.backend ? '<img src="' + anatFileUrl(p, f) + '" alt="' + esc(f.filename) + '" loading="lazy">'
        : '<span class="ftile-pdf">IMG</span>');
   return '<button type="button" class="ftile" data-fview="' + esc(p.id) + '|' + esc(f.id) + '" ' +
     'title="' + esc(f.filename) + '">' + pic + '<span class="ftile-n">' +
@@ -29190,7 +29281,7 @@ function anatFilesBlock(p, s){
              : "";
   const short = rule ? !!AnatStages.stageFileGap(p, s) : !files.length;
   const may = mayAddAnatFile(p, s);
-  return '<div class="field" style="margin-top:8px"><label' + (need ? ' class="req"' : "") + '>' +
+  return '<div class="field mt-8"><label' + (need ? ' class="req"' : "") + '>' +
       (s.final ? "Road Map file" : "Images and documents") +
       (rule && rule.min > 1 ? ' <span class="hint">(' + AnatStages.stageFileCount(p, s.k) + ' of ' + rule.min + ')</span>' : "") +
       '</label>' +
@@ -29219,12 +29310,12 @@ function presentationBlock(p, s){
   const files = anatFilesOf(p, s.k);
   const short = !!AnatStages.stageFileGap(p, s);
   const may = mayAddAnatFile(p, s);
-  return '<div class="field" style="margin-top:10px"><label class="req">Patient presentation (PPT or PDF)</label>' +
+  return '<div class="field mt-10"><label class="req">Patient presentation (PPT or PDF)</label>' +
     (files.length ? '<div class="ftiles">' + files.map(f => fileTile(p, f)).join("") + '</div>'
                   : '<div class="hint">No presentation filed yet.</div>') +
     '<div class="' + (short && p.anat[s.k].status !== "Completed" ? "warn" : "hint") + '" style="margin-top:4px">' +
       'The patient presentation — PowerPoint or PDF — is required to complete this stage.</div>' +
-    (may ? '<div class="row" style="margin-top:6px">' +
+    (may ? '<div class="row mt-6">' +
       '<button type="button" class="btn btn-sm" data-afdoc="' + esc(p.id) + '|' + s.k + '">Upload presentation</button>' +
       '<span class="hint">.pptx, .ppt or .pdf, up to ' + Math.round(ANAT_DOC_MAX / 1048576) + ' MB. Filed in the subject’s folder.</span>' +
       '</div>' : "") +
@@ -29712,14 +29803,14 @@ function anatStageHtml(p, s, ctReady){
       '</div>';
     if(mayRequestPrint){
       if(!a.printApproved){
-        inner += '<div class="row" style="margin-top:8px">' +
+        inner += '<div class="row mt-8">' +
           '<button class="btn btn-primary" data-printok="' + s.k + '"' +
             (a.assignedTo ? "" : " disabled") + '>Request printing</button>' +
           '<span class="hint">' + (a.assignedTo
             ? 'Records you and the time, and opens 3.2 for the person printing it.'
             : 'Choose who prints it first.') + '</span></div>';
       }else if(!printed){
-        inner += '<div class="row" style="margin-top:8px">' +
+        inner += '<div class="row mt-8">' +
           '<button class="btn btn-sm" data-printrevoke="' + s.k + '">Withdraw request</button></div>';
       }
     }
@@ -29837,15 +29928,15 @@ function anatStageHtml(p, s, ctReady){
        A record allocated before the move still shows what it holds, read-only, so the
        decision is never invisible - but it is not editable here any more. */
     if(a.studyArm){
-      inner += '<div class="note" style="margin-top:12px"><b>Allocated to ' +
+      inner += '<div class="note mt-12"><b>Allocated to ' +
         esc((STUDY_ARMS.find(x => x.k === a.studyArm) || {}).label || a.studyArm) +
         '</b> at this stage, before the allocation moved to stage 9. It is shown here as ' +
         'a record; change it in <b>9. Randomization &amp; Scheduling</b>.</div>';
     }else{
-      inner += '<div class="hint" style="margin-top:10px">The study or control allocation ' +
+      inner += '<div class="hint mt-10">The study or control allocation ' +
         'is made in <b>stage 9</b>, once this stage is confirmed.</div>';
     }
-    inner += '<div class="grid g2" style="margin-top:10px">' +
+    inner += '<div class="grid g2 mt-10">' +
       f("completionDate","Decision date","date") +
       '<div class="field"><label>Confirmed by</label><input value="' + esc(a.completedBy || "") +
       '" disabled></div></div>' +
@@ -29882,14 +29973,14 @@ function anatStageHtml(p, s, ctReady){
       '</div>';
     /* Said out loud, because otherwise a patient leaves the control group silently. */
     if(armLocked && recordedArmOf(p) === "CONTROL"){
-      inner += '<div class="warn" style="margin-top:10px"><b>This subject was allocated to ' +
+      inner += '<div class="warn mt-10"><b>This subject was allocated to ' +
         'the Control arm.</b> The compassionate protocol takes precedence, so they are ' +
         'treated as <b>CU</b> and are no longer counted or listed as a control ' +
         'subject. The control allocation is still on the record and comes back if the ' +
         'protocol is set to Study again.</div>';
     }
     if(arm === "CONTROL"){
-      inner += '<div class="warn" style="margin-top:10px">No procedure is scheduled for a ' +
+      inner += '<div class="warn mt-10">No procedure is scheduled for a ' +
         'control subject, and no product is ordered. This stage records the allocation and ' +
         'nothing more; the subject moves to the control list once it is confirmed.</div>';
     }else if(isStudyArm(arm)){
@@ -29935,7 +30026,7 @@ function anatStageHtml(p, s, ctReady){
           ? '<div class="warn">A procedure date is recorded but <b>no products have been ordered</b>. ' +
             'Use <b>Set date and order products</b> to order them.</div>' : "");
     }else{
-      inner += '<div class="hint" style="margin-top:10px">Choose an allocation to continue. ' +
+      inner += '<div class="hint mt-10">Choose an allocation to continue. ' +
         'A study subject is then given a procedure date.</div>';
     }
     if(schedulingBlocked(p)){
@@ -29985,7 +30076,7 @@ function anatStageHtml(p, s, ctReady){
         : 'To complete this stage you will need: ') + esc(missing.join(", ")) + '.</div>';
   }
   if(a.reopenReason){
-    inner += '<div class="warn" style="margin-top:8px"><b>Reopened by ' +
+    inner += '<div class="warn mt-8"><b>Reopened by ' +
       esc(a.reopenedBy || "") + '</b> · ' + esc(fmtTs(a.reopenedAt)) + '<br>' +
       esc(a.reopenReason) + '</div>';
   }
@@ -29995,12 +30086,12 @@ function anatStageHtml(p, s, ctReady){
        actualDate only. */
     const doneKind = s.kind === "eval" || s.kind === "ops";
     const at = a.completionDate || (s.kind === "ops" ? a.actualDate : "");
-    inner += '<div class="okbox" style="margin-top:8px"><b>' + (doneKind ? "Done by " : "Confirmed by ") +
+    inner += '<div class="okbox mt-8"><b>' + (doneKind ? "Done by " : "Confirmed by ") +
       esc(a.completedBy || "") + '</b>' +
       (at ? ' · ' + esc(fmtDate(at)) : "") + '</div>';
   }
   if(state === "Not required" && a.notRequiredBy){
-    inner += '<div class="note" style="margin-top:8px">Marked not required by ' +
+    inner += '<div class="note mt-8">Marked not required by ' +
       esc(a.notRequiredBy) + ' · ' + esc(fmtTs(a.notRequiredAt)) + '</div>';
   }
   inner += whyBox("stg-why-" + s.k);
@@ -30323,7 +30414,7 @@ function orderProgressHtml(p){
       step("At site", g.atSite, w && g.atSite >= w, !!w) + arr +
       step("Used", g.used, g.used > 0, false) +
     '</div>' +
-    (g.waiting ? '<div class="hint" style="margin-top:4px">Waiting on <b>' + esc(g.waiting) +
+    (g.waiting ? '<div class="hint mt-4">Waiting on <b>' + esc(g.waiting) +
       '</b></div>' : "");
 }
 
@@ -30402,7 +30493,7 @@ function openOrderDialog(p){
         : 'Pressing <b>Yes, order</b> sets the procedure date, emails the admins and the ' +
           'warehouse managers for <b>' + esc(locName(p.siteId)) + '</b>, and proposes the ' +
           'units for the warehouse to confirm. Cancel, and nothing is saved.') + '</div>' +
-    '<div class="grid g2" style="margin-top:10px">' +
+    '<div class="grid g2 mt-10">' +
       '<div class="field"><label class="req" for="od-date">Procedure date</label>' +
         '<input type="date" id="od-date" value="' + esc(before.date) + '"></div>' +
       '<div class="field"><label class="req" for="od-deliv">Requested delivery date</label>' +
@@ -30526,22 +30617,22 @@ function orderRequestBlock(p, s){
   const mayOrder = can("orderProducts") && !p.fileLocked;
   if(!a.requestedBy){
     if(!mayOrder){
-      return '<div class="hint" style="margin-top:10px">No products have been ordered for this ' +
+      return '<div class="hint mt-10">No products have been ordered for this ' +
         'subject yet. A Clinical PM, Manager or App Admin orders them.</div>';
     }
-    return '<div class="row" style="margin-top:10px">' +
+    return '<div class="row mt-10">' +
       '<button class="btn btn-primary" data-orderopen="' + s.k + '">Order products</button>' +
       '<span class="hint">Sets the procedure date and orders the products in one step. You ' +
       'will be asked to confirm.</span></div>';
   }
   const ups = Array.isArray(a.updates) ? a.updates : [];
-  return '<div class="okbox" style="margin-top:10px"><b>Products ordered</b> by ' +
+  return '<div class="okbox mt-10"><b>Products ordered</b> by ' +
       esc(a.requestedBy) + (a.requestedAt ? ' · ' + esc(fmtTs(a.requestedAt)) : "") +
       (ups.length ? '<div class="hint">Updated ' + ups.length + ' time(s), last by ' +
         esc(ups[ups.length - 1].by) + ' · ' + esc(fmtTs(ups[ups.length - 1].at)) + '</div>' : "") +
     '</div>' +
-    '<div style="margin-top:8px">' + orderProgressHtml(p) + '</div>' +
-    (mayOrder ? '<div class="row" style="margin-top:10px">' +
+    '<div class="mt-8">' + orderProgressHtml(p) + '</div>' +
+    (mayOrder ? '<div class="row mt-10">' +
       '<button class="btn" data-orderopen="' + s.k + '">Update order</button>' +
       '<span class="hint">Changing the date, the quantities or what travels with it sends ' +
       'the order again, marked UPDATED.</span></div>' : "");
@@ -30605,7 +30696,7 @@ function scoringBlock(p, s, dis){
   const suit = suitabilityOf(a.suitability);
   if(suit === SUIT.UNSUITABLE){
     return a.scoring && a.scoring.decision
-      ? '<div class="note" style="margin-top:8px">A scoring was recorded here earlier. It is ' +
+      ? '<div class="note mt-8">A scoring was recorded here earlier. It is ' +
         'not asked of an anatomically unsuitable finding.</div>'
       : "";
   }
@@ -30614,13 +30705,13 @@ function scoringBlock(p, s, dis){
   const lead = scoringLeader(sc);
   const twoSizes = suit === SUIT.SIZE_TBC;
   const sizeSel = i =>
-    '<select data-scsize="' + s.k + '|' + i + '"' + dis + '>' +
+    '<select aria-label="Size scored" data-scsize="' + s.k + '|' + i + '"' + dis + '>' +
       [""].concat(UNICA_SIZES).map(o => '<option' +
         (String(sc.sizes[i] || "") === o ? " selected" : "") + '>' + esc(o) + '</option>').join("") +
     '</select>';
 
   let h = '<div class="card" style="margin:12px 0 0"><div class="card-hd">' +
-    '<h3 style="margin:0">Anatomical scoring</h3>' +
+    '<h3 class="m-0">Anatomical scoring</h3>' +
     '<span class="pill ' + (twoSizes ? "p-orange" : "p-blue") + '">' +
       (twoSizes ? "Two candidate sizes — score both" : "Required for this stage") + '</span></div><div class="card-bd">' +
     '<div class="note" style="margin-bottom:8px">Score ' + (twoSizes ? "both candidate sizes" : "the candidate size (option A; a second is optional)") +
@@ -30635,11 +30726,11 @@ function scoringBlock(p, s, dis){
         (c.hint ? '<br><small class="hint">' + esc(c.hint) + '</small>' : "") + '</td>' +
       [0,1].map(i =>
         '<td><div class="row" style="gap:6px;flex-wrap:nowrap">' +
-          '<select data-scv="' + s.k + '|' + i + '|' + c.k + '"' + dis + ' style="max-width:70px">' +
+          '<select aria-label="Score" data-scv="' + s.k + '|' + i + '|' + c.k + '"' + dis + ' style="max-width:70px">' +
             ["","1","2","3","4","5"].map(o => '<option' +
               (String((sc.scores[i] || {})[c.k] || "") === o ? " selected" : "") + '>' +
               esc(o) + '</option>').join("") + '</select>' +
-          '<input type="text" data-scn="' + s.k + '|' + i + '|' + c.k + '" placeholder="note"' +
+          '<input aria-label="Score note" type="text" data-scn="' + s.k + '|' + i + '|' + c.k + '" placeholder="note"' +
             ' value="' + esc((sc.notes[i] || {})[c.k] || "") + '"' + dis + '>' +
         '</div></td>').join("") +
       '</tr>').join("") +
@@ -30741,14 +30832,14 @@ function mayScoreModel(p){
 function part1Block(p, s){
   const a = p.anat[s.k], one = a.part1;
   if(one && one.at){
-    return '<div class="okbox" style="margin-top:8px"><b>2.1 confirmed</b> by ' + esc(one.byName || one.by || "") +
+    return '<div class="okbox mt-8"><b>2.1 confirmed</b> by ' + esc(one.byName || one.by || "") +
       ' · ' + esc(fmtTs(one.at)) + '. The Digital model scoring team was asked to score it (2.2).</div>';
   }
   if(a.status === "Completed") return "";
   const gaps = stageMissing(p, s, { part:1 });
   if(!can("editAnatomical") || p.fileLocked) return "";
-  if(gaps.length) return '<div class="hint" style="margin-top:8px">To confirm 2.1: ' + esc(gaps.join(", ")) + '.</div>';
-  return '<div class="row" style="margin-top:8px"><button class="btn btn-primary" data-part1="' + s.k + '">' +
+  if(gaps.length) return '<div class="hint mt-8">To confirm 2.1: ' + esc(gaps.join(", ")) + '.</div>';
+  return '<div class="row mt-8"><button class="btn btn-primary" data-part1="' + s.k + '">' +
     'Done with 2.1 — send to the Digital model scoring team</button>' +
     '<span class="hint">Records you and the time, emails the Digital model scoring team and gives them the scoring task.</span></div>' +
     whyBox("part1-why");
@@ -30758,20 +30849,20 @@ function printGateBlock(p){
   const g = p.printGate || {};
   const need = p.anat.model3d.modelNeed;
   if(g.decision === "FEASIBLE"){
-    return '<div class="okbox" style="margin-top:8px"><b>Clinically feasible</b> — ' + esc(g.byName || g.by) + ', ' +
+    return '<div class="okbox mt-8"><b>Clinically feasible</b> — ' + esc(g.byName || g.by) + ', ' +
       esc(fmtTs(g.at)) + '. ' + (g.modelNeed === "NEEDED"
         ? 'Printing opened; printed by ' + esc(assigneeLabel(g.printer)) + '.'
         : 'No physical model: stages 3–6 are not required (they can still be completed).') + '</div>';
   }
   if(g.decision === "NOT_FEASIBLE" && !AnatStages.printGatePending(p)){
-    return '<div class="warn" style="margin-top:8px"><b>Not clinically feasible</b> — ' + esc(g.byName || g.by) + ', ' +
+    return '<div class="warn mt-8"><b>Not clinically feasible</b> — ' + esc(g.byName || g.by) + ', ' +
       esc(fmtTs(g.at)) + ': ' + esc(g.reason || "") + '. The subject is on hold; when the hold is released a ' +
       'clinic manager decides again.</div>';
   }
-  return '<div class="warn" style="margin-top:8px"><b>Waiting for a clinic manager</b> to decide whether ' +
+  return '<div class="warn mt-8"><b>Waiting for a clinic manager</b> to decide whether ' +
       esc(p.patientCode) + ' is clinically feasible (' + esc(AnatStages.modelNeedLabel(need)) + '). ' +
       'Nothing after this stage opens until then.' +
-      (mayDecidePrintGate() ? '<div class="row" style="margin-top:8px">' +
+      (mayDecidePrintGate() ? '<div class="row mt-8">' +
         '<button type="button" class="btn btn-primary btn-sm" data-pgate="' + esc(p.id) + '">Decide clinical feasibility</button></div>' : "") +
     '</div>';
 }
@@ -31016,13 +31107,13 @@ VIEWS.clinical = {
                 SITE_INFO_ICON + ' Site details</button>' : '') +
       (PID ? '<button class="btn btn-sm" id="pt-change">Change subject</button>' : '') +
       '</div><div class="card-bd"><div class="grid g2">' +
-      '<div class="field" style="margin:0"><label class="req" for="site-sel">1 · Site</label>' +
+      '<div class="field m-0"><label class="req" for="site-sel">1 · Site</label>' +
         /* locationOptions groups by country, which is how every other location picker in
            the application reads. This one built its own flat list and so was the only
            place a site had to be found by scanning the whole set. */
         '<select id="site-sel">' +
         locationOptions(sites, SITEID, { head:"— choose a site —" }) + '</select></div>' +
-      '<div class="field" style="margin:0"><label class="req" for="pt-sel">2 · Subject</label>' +
+      '<div class="field m-0"><label class="req" for="pt-sel">2 · Subject</label>' +
         '<select id="pt-sel"' + (SITEID ? "" : " disabled") + '>' +
         '<option value="">' + (SITEID ? "— choose a subject —" : "choose a site first") + '</option>' +
         /* Naming the editor HERE is the cheapest clarity there is: the second person finds
@@ -31116,7 +31207,7 @@ VIEWS.clinical = {
           ? 'Only an App Admin or a Manager may change it now, with a reason. ' +
             '<button class="btn btn-sm" id="pt-edit-sub">Edit this submitted report</button>'
           : 'Only an App Admin or a Manager may change it now.') +
-      ((cf(p).postSubmitEdits || []).length ? '<div class="hint" style="margin-top:4px">Changed after Submit: ' +
+      ((cf(p).postSubmitEdits || []).length ? '<div class="hint mt-4">Changed after Submit: ' +
         cf(p).postSubmitEdits.map(e => esc(e.byName || e.by) + ', ' + esc(fmtTs(e.at)) + ' — ' + esc(e.reason)).join(' · ') + '</div>' : '') +
       '</div>';
 
@@ -31996,7 +32087,7 @@ function submitBtnState(p){
 }
 function submitNoteHtml(p){
   const st = submitBtnState(p);
-  return '<div class="hint" style="margin-top:8px">Fields save as you type. ' +
+  return '<div class="hint mt-8">Fields save as you type. ' +
       (st.submit
         ? 'Everything is filled in: <b>' + esc(st.label) + '</b> submits the report and ends filling it in.'
         : '<b>The report will not be submitted</b> while anything below is missing — the button only saves, ' +
@@ -32363,7 +32454,7 @@ function unusedInner(p){
               homes.map(l => '<option value="' + esc(l.id) + '"' + (l.id === to ? ' selected' : '') + '>' + esc(l.name) + '</option>').join("") +
               '</select>' : '<div class="hint">Stays at the site.</div>') + '</div>';
         }).join("") +
-        '<div class="field" style="margin-top:10px"><label class="req" for="cf-unusedWho">Who is carrying them</label>' +
+        '<div class="field mt-10"><label class="req" for="cf-unusedWho">Who is carrying them</label>' +
           '<input type="text" id="cf-unusedWho" data-cf="unusedWho" value="' + esc(unusedWho(p)) + '"' + dis + '></div>' +
         '<div class="hint">A unit taken shows as <b>on the way (hand-carried)</b> until it is checked in with ' +
           '<b>Receive Devices</b>. The warehouse managers and App Admins are told. An unticked unit stays at the site.</div>'
@@ -32459,7 +32550,7 @@ function askUnusedDecision(p){
         '</b> <span class="mono">' + esc(u.sn || "—") + '</span></div>' +
       '<label class="check" style="margin:0 0 4px"><input type="radio" name="ud-' + esc(u.id) + '" value="KEEP"><span>Keep at the site</span></label>' +
       '<label class="check" style="margin:0 0 4px"><input type="radio" name="ud-' + esc(u.id) + '" value="SEND"><span>Send to a warehouse:</span></label>' +
-      '<select data-ud-to="' + esc(u.id) + '" style="width:100%">' +
+      '<select aria-label="Move to" data-ud-to="' + esc(u.id) + '" style="width:100%">' +
         homes.map(l => '<option value="' + esc(l.id) + '">' + esc(l.name) + '</option>').join("") + '</select></div>').join("") +
     '<div class="hint">Sending is then done with <b>Ship Devices</b> from the site; the site\'s Clinical PM is told.</div>' +
     whyBox("ud-why"),
@@ -33004,7 +33095,7 @@ VIEWS.shipment = {
             '<input type="radio" name="sh-mode" value="' + v + '"' + (SH.mode === v ? " checked" : "") + '>' +
             '<span>' + esc(l) + '</span></label>').join("") +
       '</div></div>' +
-      '<div class="grid g2" style="margin-top:10px">' +
+      '<div class="grid g2 mt-10">' +
         ((SH.mode === "UNICA" || SH.mode === "BOTH")
           ? '<div class="field"><label class="req" for="sh-q-u">How many Implants</label>' +
             '<input type="number" id="sh-q-u" min="1" max="20" value="' + esc(SH.qty.UNICA) + '" style="max-width:120px"></div>' : "") +
@@ -33067,7 +33158,7 @@ VIEWS.shipment = {
          which is what a shipment being a record is for. A hand-carry has no courier at
          all, so none of this is shown for one. */
       (carrying ? '' :
-        '<div class="grid g2" style="margin-top:4px">' +
+        '<div class="grid g2 mt-4">' +
           '<div class="field"><label for="sh-courier">Courier company</label>' +
             '<input type="text" id="sh-courier" value="' + esc(SH.courier) + '" ' +
             'placeholder="e.g. World Courier, FedEx"></div>' +
@@ -33121,7 +33212,7 @@ VIEWS.shipment = {
           fifoWantedList +
           'As App Admin you may send them anyway. The FIFO override is recorded against your ' +
           'account with the date; initials and a reason are optional.</div>' +
-          '<div class="grid g2" style="margin-top:8px">' +
+          '<div class="grid g2 mt-8">' +
             '<div class="field"><label for="sh-ini">Your initials</label>' +
               '<input type="text" id="sh-ini" maxlength="4" value="' + esc(SH.initials) + '" ' +
               'autocomplete="off" style="max-width:110px"></div>' +
@@ -33132,13 +33223,13 @@ VIEWS.shipment = {
           'then made first).' + fifoWantedList +
           'Leaving a hospital site this is a <b>recommendation</b>: swap them if you can, or send ' +
           'these — nothing needs approving. It is recorded against your account.</div>' +
-          '<div class="field" style="margin-top:8px"><label for="sh-rsn">Why (optional)</label>' +
+          '<div class="field mt-8"><label for="sh-rsn">Why (optional)</label>' +
             '<input type="text" id="sh-rsn" value="' + esc(SH.reason) + '"></div>'
       : anyBypass && shipNeedsApproval()
         ? '<div class="warn">One or more units are not the recommended ones (shortest expiry, ' +
           'then made first). Leaving <b>' + esc(locName(SH.originId)) + '</b> that needs an ' +
           '<b>App Admin\'s approval</b> for each of them - or swap them for the units named.</div>' +
-          '<div class="field" style="margin-top:8px"><label class="req" for="sh-rsn">Why these units</label>' +
+          '<div class="field mt-8"><label class="req" for="sh-rsn">Why these units</label>' +
             '<input type="text" id="sh-rsn" value="' + esc(SH.reason) + '" placeholder="the App Admin decides on this"></div>' +
           '<div class="tbl-wrap"><table><thead><tr><th>You chose</th><th>Recommended</th><th>Approval</th></tr></thead><tbody>' +
           shipApprovalState().map(x => {
@@ -33151,7 +33242,7 @@ VIEWS.shipment = {
                 : '<span class="pill p-orange">waiting</span> <span class="hint">asked ' + esc(fmtTs(r.requestedAt)) + '</span>') +
               '</td></tr>';
           }).join("") + '</tbody></table></div>' +
-          '<div class="row" style="margin-top:6px"><button class="btn btn-sm" id="sh-aprrefresh">Check for a decision</button>' +
+          '<div class="row mt-6"><button class="btn btn-sm" id="sh-aprrefresh">Check for a decision</button>' +
           '<span class="hint">A refused request disappears from here; you may ask again with a better reason.</span></div>'
       : anyBypass
         ? '<div class="warn">One or more scanned units are not the earliest-expiry stock (FIFO).' +
@@ -33159,7 +33250,7 @@ VIEWS.shipment = {
           'Swap them for the units named above and no override is needed. To send these ' +
           'anyway, write down why — the override is recorded against your account with the ' +
           'date.</div>' +
-          '<div class="grid g2" style="margin-top:8px">' +
+          '<div class="grid g2 mt-8">' +
             '<div class="field"><label class="req" for="sh-ini">Your initials</label>' +
               '<input type="text" id="sh-ini" maxlength="4" value="' + esc(SH.initials) + '" ' +
               'autocomplete="off" style="max-width:110px">' +
@@ -33791,7 +33882,7 @@ function shipmentScanCard(req, counts){
       ? '<div class="warn">Choose where the units are coming from (<b>From</b>) in Step 1 to start scanning.</div>'
       : done ? '<div class="info">All requested units are scanned. Confirm each line, then send below.</div>'
              : scanField("sh-scan", "Scan the device label", "", {}) + shipPickerCard(req, counts)) +
-    '<div class="tbl-wrap" style="margin-top:10px"><table><thead><tr>' +
+    '<div class="tbl-wrap mt-10"><table><thead><tr>' +
       '<th>Device SN</th><th>Product / size</th><th>Expiry</th>' +
       '<th>From</th><th>To</th><th>Confirm</th><th></th>' +
     '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
@@ -33839,20 +33930,20 @@ function wireShipmentScan(){
    officer is comparing against. */
 function shipLineItemsCard(){
   const rows = (SH.lineItems || []);
-  return '<div style="margin-top:10px">' +
+  return '<div class="mt-10">' +
     (rows.length
       ? '<div class="tbl-wrap"><table><thead><tr><th>Item</th><th style="width:90px">Qty</th>' +
         '<th style="width:120px">Unit value</th><th style="width:60px"></th></tr></thead><tbody>' +
         rows.map((li, i) =>
-          '<tr><td><input type="text" data-li-desc="' + i + '" value="' + esc(li.description) +
+          '<tr><td><input aria-label="Line description" type="text" data-li-desc="' + i + '" value="' + esc(li.description) +
             '" placeholder="description"></td>' +
-          '<td><input type="number" min="0" data-li-qty="' + i + '" value="' + esc(String(li.qty)) + '"></td>' +
-          '<td><input type="number" min="0" step="0.01" data-li-val="' + i + '" value="' +
+          '<td><input aria-label="Quantity" type="number" min="0" data-li-qty="' + i + '" value="' + esc(String(li.qty)) + '"></td>' +
+          '<td><input aria-label="Value" type="number" min="0" step="0.01" data-li-val="' + i + '" value="' +
             esc(String(li.unitValue)) + '"></td>' +
           '<td><button class="btn btn-sm btn-danger" data-li-del="' + i + '">Remove</button></td></tr>'
         ).join("") + '</tbody></table></div>'
       : '') +
-    '<div class="row" style="margin-top:8px"><button class="btn btn-sm" id="sh-li-add">' +
+    '<div class="row mt-8"><button class="btn btn-sm" id="sh-li-add">' +
       'Add another item</button>' +
       '<span class="hint">Anything else in the box. No serial numbers — these are not ' +
       'tracked stock, and the app cannot vouch for an identifier it has never seen.</span>' +
@@ -34494,14 +34585,14 @@ async function showDelivery(){
       '<div class="login-h"><h1>Thank you</h1></div>' +
       '<div class="note" style="font-size:14px"><b>This is an Innoventric product.</b> ' +
         'Please keep it at room temperature and notify the cath lab team that it has arrived.</div>' +
-      '<div class="card" style="margin:0"><div class="card-bd">' +
+      '<div class="card m-0"><div class="card-bd">' +
         '<div class="kv"><b>Site</b> ' + esc(site.name || "") + '</div>' +
         '<div class="kv"><b>Reported</b> ' + results.length + ' device(s)' +
           (unmatched ? ' · ' + unmatched + ' not recognised' : '') + '</div>' +
         '<div class="kv"><b>Contact</b> ' + esc(site.contact || "") + '</div>' +
         '<div class="kv"><b>Phone</b> ' + esc(site.phone || "") + '</div>' +
       '</div></div>' +
-      (unmatched ? '<div class="warn" style="margin-top:10px">Some product IDs could not be matched to ' +
+      (unmatched ? '<div class="warn mt-10">Some product IDs could not be matched to ' +
         'units we were expecting. The site team has been alerted to check them by hand — you do not ' +
         'need to do anything else.</div>' : "") +
       '<button class="btn btn-block" id="dl-again" style="margin-top:12px">Report another delivery</button>';
@@ -34573,7 +34664,7 @@ async function showDelivery(){
       (DL.items.length ?
         '<div class="card" style="margin:0 0 10px"><div class="card-bd">' +
           '<b>' + DL.items.length + ' device(s) to report</b>' +
-          '<div class="tbl-wrap" style="margin-top:6px"><table><tbody>' +
+          '<div class="tbl-wrap mt-6"><table><tbody>' +
           DL.items.map((it,i) => '<tr><td class="mono">' + esc(it.code) +
             (it.scanned ? '' : ' <span class="pill p-grey">typed</span>') + '</td>' +
             '<td style="text-align:right"><button class="btn btn-sm btn-danger" data-dl-rm="' + i + '">Remove</button></td></tr>').join("") +
@@ -34602,8 +34693,8 @@ async function showDelivery(){
             'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="' + ICON.camera + '"/></svg></button>' +
         (DL.photos.length ? '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">' +
           DL.photos.map((p,i) => '<div style="position:relative">' +
-            '<img src="' + p + '" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)">' +
-            '<button class="btn btn-sm btn-danger" data-dl-photo-rm="' + i + '" ' +
+            '<img src="' + p + '" alt="Delivery photo ' + (i + 1) + '" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)">' +
+            '<button class="btn btn-sm btn-danger" data-dl-photo-rm="' + i + '" aria-label="Remove photo" ' +
               'style="position:absolute;top:-8px;right:-8px;padding:1px 7px;line-height:1.4">×</button></div>').join("") +
           '</div>' : '') +
         '<div class="hint">Up to 5 photos.</div></div>' +
@@ -34892,7 +34983,7 @@ VIEWS.transit = {
       return TRL.sort === "newest" ? bv.localeCompare(av) : av.localeCompare(bv);
     });
 
-    h += '<div class="card"><div class="card-bd"><div class="grid g2" style="margin:0">' +
+    h += '<div class="card"><div class="card-bd"><div class="grid g2 m-0">' +
       selField("tr-scope","Show", TRL.scope,
         [["open","On-going — not completed yet"],["done","History — completed shipments"]]) +
       selField("tr-sort","Order", TRL.sort,
@@ -34994,10 +35085,10 @@ VIEWS.transit = {
             '</span></div>';
         }).join("") : '<span class="hint">—</span>') +
         (waiting
-          ? '<div class="hint" style="margin-top:4px">held for this shipment — still in ' +
+          ? '<div class="hint mt-4">held for this shipment — still in ' +
             'stock at ' + esc(locName(sh.originId)) + '</div>'
           : us.length > 1 || gone.size
-            ? '<div class="hint" style="margin-top:4px">' +
+            ? '<div class="hint mt-4">' +
               (outstanding === 0 && !arrived ? "none of these arrived"
                : outstanding === 0 ? "all " + arrived + " that left have arrived"
                : arrived === 0    ? outstanding + " on the way"
@@ -35019,7 +35110,7 @@ VIEWS.transit = {
     }
     h += '</tbody></table></div>';
 
-    h += '<div class="hint" style="margin-top:8px">A unit becomes site stock when somebody ' +
+    h += '<div class="hint mt-8">A unit becomes site stock when somebody ' +
       'at the destination checks it in under <b>Receive Devices</b>. ' +
       (canOverride
         ? 'If it arrived and was signed for outside the app, <b>Confirm arrival</b> records ' +
@@ -35097,7 +35188,7 @@ function signaturePadBody(){
     '<canvas id="sig-pad" width="600" height="160" style="width:100%;max-width:600px;' +
       'height:160px;border:1px dashed var(--line,#999);border-radius:8px;background:#fff;' +
       'touch-action:none;cursor:crosshair"></canvas>' +
-    '<div class="row" style="margin-top:8px">' +
+    '<div class="row mt-8">' +
       '<button class="btn btn-primary btn-sm" id="sig-save">Save this signature</button>' +
       '<button class="btn btn-sm" id="sig-clear">Clear the pad</button>' +
       (sig ? '<button class="btn btn-sm btn-danger" id="sig-del">Remove the one on file</button>' : '') +
@@ -35192,7 +35283,7 @@ function shipmentCard(sh){
       'a unit shipped, received and shipped again remembers only the most recent one.</div>';
   }
 
-  h += '<div class="grid g3" style="margin-top:8px">' +
+  h += '<div class="grid g3 mt-8">' +
     '<div class="kv"><b>From</b> ' + esc(locName(sh.originId)) + '</div>' +
     '<div class="kv"><b>To</b> ' + esc(locName(sh.destinationId)) + '</div>' +
     '<div class="kv"><b>Sent</b> ' + esc(fmtTs(sh.sentAt)) + '</div>' +
@@ -35232,7 +35323,7 @@ function shipmentCard(sh){
   const withdrawn = notSent.filter(o => o.withdrawn);
   const refused   = notSent.filter(o => !o.withdrawn);
   if(notSent.length){
-    h += '<div class="warn" style="margin-top:10px"><b>' +
+    h += '<div class="warn mt-10"><b>' +
       (units.length - notSent.length) + ' of ' + units.length + ' units left.</b> ' +
       (refused.length
         ? ' ' + esc(refused.map(o => o.sn).join(", ")) + ' ' +
@@ -35247,7 +35338,7 @@ function shipmentCard(sh){
       ' The documents below list only what was sent.</div>';
   }
 
-  h += '<div class="tbl-wrap" style="margin-top:10px"><table><thead><tr><th>Serial</th>' +
+  h += '<div class="tbl-wrap mt-10"><table><thead><tr><th>Serial</th>' +
     '<th>Product</th><th>REF</th><th>Expiry</th></tr></thead><tbody>' +
     units.map(u => '<tr><td class="mono">' + esc(u.sn || "—") + '</td>' +
       '<td>' + esc((u.productType === "UNICA" ? "Unica " : "DS ") + (u.size || "")) + '</td>' +
@@ -35256,7 +35347,7 @@ function shipmentCard(sh){
     '</tbody></table></div>';
 
   if((sh.lineItems || []).length){
-    h += '<div class="hint" style="margin-top:8px">Also sent, untracked: ' +
+    h += '<div class="hint mt-8">Also sent, untracked: ' +
       esc(sh.lineItems.map(li => li.qty + " × " + li.description).join(", ")) + '</div>';
   }
 
@@ -35303,7 +35394,7 @@ function shipmentCard(sh){
         'delivered to ' + esc(locName(sh.destinationId)) + '.</div>' : '') +
       '<div class="chip-wrap">' +
         stillOut.map(d =>
-          '<label class="check" style="margin:0"><input type="checkbox" data-shw="' +
+          '<label class="check m-0"><input type="checkbox" data-shw="' +
             esc(d.id) + '"><span class="mono">' + esc(d.sn || d.ref || d.id) + '</span>' +
             '<span class="hint" style="margin-left:6px">' + esc(devName(d)) +
             (alreadyHome(d) ? ' · <b>already here</b>' : '') + '</span></label>'
@@ -35320,7 +35411,7 @@ function shipmentCard(sh){
           : 'e.g. pulled off the pallet, the courier would not take it') + '">' +
         '<div class="hint">Recorded on the shipment and in the audit log, beside your ' +
           'account. Required.</div></div>' +
-      '<div class="row" style="margin-top:4px">' +
+      '<div class="row mt-4">' +
         '<button class="btn btn-sm btn-danger" id="sh-w-go" data-sh-id="' +
           esc(sh.shipmentId) + '">' +
           (homeCount ? 'Take off this shipment' : 'Record as never having left') + '</button>' +
@@ -35417,7 +35508,7 @@ function askLinkRequest(shipmentId){
     '<div class="hint">Only open requests for ' + esc(locName(sh.destinationId)) + ' are offered. ' +
       'The request then counts this shipment’s units and closes when they are checked in there. ' +
       'No unit moves.</div>' +
-    '<div class="field" style="margin-top:8px"><label class="req" for="lr-why">Why</label>' +
+    '<div class="field mt-8"><label class="req" for="lr-why">Why</label>' +
       '<input type="text" id="lr-why" maxlength="400" autocomplete="off" ' +
       'placeholder="e.g. packed from Ship Devices, not from the request"></div>' + whyBox("lr-err"),
     '<div class="row"><button class="btn btn-primary" id="lr-go">Save</button>' +
@@ -36143,7 +36234,7 @@ function previewShipmentDocs(){
     '<div class="note">Every page is marked DRAFT. There is no invoice number, AWB or ' +
       'signature yet, and nothing is filed. The final documents are produced on ' +
       '<b>In Transit</b> once the shipment is confirmed.</div>' +
-    (!v.ready ? '<div class="warn" style="margin-top:8px">The ' + esc(v.label || variant) +
+    (!v.ready ? '<div class="warn mt-8">The ' + esc(v.label || variant) +
       ' wording has not been supplied yet, so there is nothing to preview for this route.</div>' : '') +
     whyBox("dd-why"),
     '<div class="row">' + (v.docs || []).map(d => btn(d, d === "invoice" ? "Proforma Invoice" : "End Use Letter")).join("") +
@@ -36877,7 +36968,7 @@ VIEWS.reworkback = {
               '<td>' + esc(rwbExpected(u) ? fmtDate(rwbExpected(u)) : "—") + '</td>' +
               '<td class="mono">' + (sc ? esc(sc.sn) + (sc.expiry ? ' <span class="hint">exp ' + esc(fmtDate(sc.expiry)) + '</span>' : '') +
                 (sc.manual ? ' <span class="pill p-orange">hand-entered</span>' : '') : '<span class="hint">not scanned</span>') + '</td>' +
-              '<td style="white-space:normal;min-width:200px">' + (!sc ? '' : p ? '<span class="pill p-red">✗ wrong label</span><div class="hint">' + esc(p.message) + '</div>' : '<span class="pill p-green">✓ matches</span>') + '</td></tr>';
+              '<td style="white-space:normal;min-width:200px">' + (!sc ? '' : p ? '<span class="pill p-red no-sym">✗ wrong label</span><div class="hint">' + esc(p.message) + '</div>' : '<span class="pill p-green no-sym">✓ matches</span>') + '</td></tr>';
           }).join("") + '</tbody></table></div>'
         : '') +
       whyBox("rwb-why-box") +
@@ -37089,9 +37180,9 @@ function askCorrectUnit(deviceId){
       '<legend class="hint" style="padding:0 6px">Did the unit really move there?</legend>' +
       '<label class="check" style="margin:0 0 6px"><input type="radio" name="cu-mv" value="no" checked>' +
         '<span><b>No</b> — the record was wrong; it was always there</span></label>' +
-      '<label class="check" style="margin:0"><input type="radio" name="cu-mv" value="yes">' +
+      '<label class="check m-0"><input type="radio" name="cu-mv" value="yes">' +
         '<span><b>Yes</b> — somebody took it there and the app was never told</span></label>' +
-      '<div id="cu-mv-yes" hidden><div class="grid g2" style="margin-top:8px">' +
+      '<div id="cu-mv-yes" hidden><div class="grid g2 mt-8">' +
         '<div class="field"><label class="req" for="cu-mv-when">When it moved</label>' +
           '<input type="datetime-local" id="cu-mv-when" max="' + esc(localDateTimeValue(Date.now())) + '"></div>' +
         '<div class="field"><label class="req" for="cu-mv-by">Moved by</label>' +
@@ -37593,14 +37684,14 @@ function unitDetailTable(units, opts){
           reworkStatePill(d) + '</td>' : '') +
         '</tr>' + (o.after ? o.after(d, ncol) : '');
   };
-  return '<table class="stk-serials' + (o.cls ? ' ' + o.cls : '') + '"><thead><tr><th>Serial</th><th>Product</th>' +
+  return '<div class="x-scroll"><table class="stk-serials' + (o.cls ? ' ' + o.cls : '') + '"><thead><tr><th>Serial</th><th>Product</th>' +
       '<th>Where</th><th>Status</th><th>Expiry</th><th>Reserved for</th>' +
       (notes ? '<th>Notes</th>' : '') + (acts ? '<th></th>' : '') + '</tr></thead>' +
     sections.filter(s => s.units.length).map(s => '<tbody>' +
       (s.head ? '<tr class="su-head"><td colspan="' + ncol + '">' + s.head + '</td></tr>' : '') +
       s.units.slice().sort(byFifo).map(row).join("") + '</tbody>').join("") +
-    '</table>' +
-    (o.note ? '<div class="hint" style="margin-top:4px">' + esc(o.note) + '</div>' : '');
+    '</table></div>' +
+    (o.note ? '<div class="hint mt-4">' + esc(o.note) + '</div>' : '');
 }
 /* ---- THE UNIT LIST (27 Sep 2026, the owner) -------------------------------------------------
    The main table of Stock Overview used to be a count matrix, product/size against every
@@ -37706,7 +37797,7 @@ function opsStockCard(units){
     '<span class="hint">' + (d.sample ? "Sample numbers — the demo has no OPS." : esc(when)) + '</span>' +
     (S.backend ? '<button class="btn btn-sm" id="ops-refresh" style="margin-left:auto">Refresh</button>' : '') + '</div>' +
     '<div class="card-bd">' + body +
-    '<div class="hint" style="margin-top:6px">Not stock: these cannot be sent, reserved or allocated until QA releases them here. ' +
+    '<div class="hint mt-6">Not stock: these cannot be sent, reserved or allocated until QA releases them here. ' +
     'Not sterilized = QC approved, waiting for or in the steriliser. Sterilized = packaging, done, or waiting for QA release. ' +
     'Total = released here + not sterilized + sterilized (on hold / MRB not counted). Released counts the units in the list below.</div>' +
     '</div></div><div style="height:14px"></div>';
@@ -37858,14 +37949,14 @@ function mvText(m){
 function movementHistoryHtml(d){
   const st = MOVES.get(d.id);
   if(!st || st.state === "loading") return '<div class="hint">Loading where this unit has been…</div>';
-  if(st.state === "error") return '<div class="warn" style="margin:0">Could not load this unit’s history: ' + esc(st.error) + '</div>';
+  if(st.state === "error") return '<div class="warn m-0">Could not load this unit’s history: ' + esc(st.error) + '</div>';
   const note = st.external ? "Movement history is not available to partner accounts. This is where the unit is now."
     : !st.tracking ? (S.backend ? "Movement history is not switched on in this environment yet. This is where the unit is now."
                                 : "Movement history needs the server. This is where the unit is now.")
     : "";
   const stays = movementStays(d, st.tracking ? st.list : []);
   return (note ? '<div class="hint" style="margin:0 0 6px">' + esc(note) + '</div>' : '') +
-    '<table class="stk-serials su-hist-t"><thead><tr><th>Where</th><th>From</th><th>Until</th>' +
+    '<div class="x-scroll"><table class="stk-serials su-hist-t"><thead><tr><th>Where</th><th>From</th><th>Until</th>' +
     '<th>What happened</th></tr></thead><tbody>' +
     stays.map((s, i) => '<tr>' +
       '<td>' + (s.moving ? '<span class="pill p-orange">' + esc(s.label) + '</span>' : '<b>' + esc(s.label) + '</b>') + '</td>' +
@@ -37876,7 +37967,7 @@ function movementHistoryHtml(d){
           (m.byName ? ' <span class="hint">· ' + esc(m.byName) + '</span>' : '') + '</div>').join("")
         : '<span class="hint">—</span>') + '</td>' +
       '</tr>').join("") +
-    '</tbody></table>';
+    '</tbody></table></div>';
 }
 function paintHistory(id){
   const d = device(id);
@@ -37926,15 +38017,15 @@ VIEWS.stock = {
     /* ASK FOR IT FROM HERE. This is the screen where somebody SEES a hole - a size that is
        nought at a place that needs it. The same dialog as the one on the requests card,
        because there is one way to ask. */
-    h += '<div class="card"><div class="card-bd"><div class="row" style="margin:0">' +
+    h += '<div class="card"><div class="card-bd"><div class="row m-0">' +
       '<button class="btn btn-sm" data-newreq="1">Request a shipment</button>' +
       '<span class="hint">Somewhere short of something? Ask for it to be sent, and it ' +
       'joins the queue on Home, In Transit and Ship Devices.</span>' +
       '</div></div></div>';
     h += '<div style="height:14px"></div>';
 
-    h += '<div class="card"><div class="card-bd"><div class="grid g4" style="margin:0">' +
-      '<div class="field" style="margin:0"><label for="f-loc">Location</label><select id="f-loc">' +
+    h += '<div class="card"><div class="card-bd"><div class="grid g4 m-0">' +
+      '<div class="field m-0"><label for="f-loc">Location</label><select id="f-loc">' +
         '<option value=""' + (FL.locId === "" ? " selected" : "") + '>All locations</option>' +
         /* In Transit and Delivered sit at the top of the list, above the real places:
            they are where a unit is when it is not anywhere. */
@@ -37942,11 +38033,11 @@ VIEWS.stock = {
           (FL.locId === c.id ? " selected" : "") + '>' + esc(c.name) + '</option>').join("") +
         locationOptions(visibleLocations(), FL.locId) +
         '</select></div>' +
-      '<div class="field" style="margin:0"><label for="f-p">Product</label><select id="f-p">' +
+      '<div class="field m-0"><label for="f-p">Product</label><select id="f-p">' +
         '<option value=""' + (FL.product === "" ? " selected" : "") + '>All products</option>' +
         PRODUCTS.map(p => '<option value="' + p.key + '"' + (FL.product === p.key ? " selected" : "") + '>' +
           esc(p.label) + '</option>').join("") + '</select></div>' +
-      '<div class="field" style="margin:0"><label for="f-s">Device status</label><select id="f-s"' +
+      '<div class="field m-0"><label for="f-s">Device status</label><select id="f-s"' +
         (tile ? ' disabled title="Not applied while a tile is chosen"' : '') + '>' +
         '<option value=""' + (FL.status === "" ? " selected" : "") + '>Live stock only</option>' +
         /* ON_WAY is deliberately NOT offered here: "in transit" is a place, and it lives in
@@ -37954,7 +38045,7 @@ VIEWS.stock = {
         Object.keys(DEV_STATUS).filter(k => k !== "ON_WAY")
           .map(k => '<option value="' + k + '"' + (FL.status === k ? " selected" : "") +
           '>' + esc(DEV_STATUS[k].label) + '</option>').join("") + '</select></div>' +
-      '<div class="field" style="margin:0"><label for="f-r">Reservation</label><select id="f-r"' +
+      '<div class="field m-0"><label for="f-r">Reservation</label><select id="f-r"' +
         (tile ? ' disabled title="Not applied while a tile is chosen"' : '') + '>' +
         [["", "All units"], ["RESERVED", "Reserved for a subject"], ["FREE", "Not reserved"]]
           .map(([v, t]) => '<option value="' + v + '"' + (FL.resv === v ? " selected" : "") + '>' +
@@ -37993,7 +38084,7 @@ VIEWS.stock = {
               movementHistoryHtml(d) + '</td></tr>'
           : ''
       }) + '</div>' +
-      '<div class="row" style="margin-top:12px">' +
+      '<div class="row mt-12">' +
         '<button class="btn" id="csv-units">Export these units (CSV)</button>' +
         '<button class="btn" id="csv">Export the count per location (CSV)</button></div>';
     h += stockReservedCard(cols);
@@ -38092,7 +38183,7 @@ VIEWS.allocations = {
     const may = can("allocateUnits");
     const sites = visibleLocations().filter(l => l.type === "SITE");
     const siteOk = siteId => !ALF.site || siteId === ALF.site;
-    let h = '<div class="card"><div class="card-bd"><div class="grid g3" style="margin:0">' +
+    let h = '<div class="card"><div class="card-bd"><div class="grid g3 m-0">' +
       selField("al-site", "Site", ALF.site, locationOptions(sites, ALF.site, { head:"All sites" })) +
       selField("al-prod", "Product", ALF.product,
         [["", "All products"]].concat(PRODUCTS.map(p => [p.key, p.label]))) +
@@ -38646,12 +38737,12 @@ VIEWS.batches = {
           (b.qa ? '<div class="kv"><b>QA</b> ' + esc(b.qa.byName || b.qa.by) + ' · ' + esc(fmtTs(b.qa.at)) + '</div>' : '') +
           (b.mrb ? '<div class="kv"><b>MRB</b> ' + esc(b.mrb.byName || b.mrb.by) + ' · ' + esc(fmtTs(b.mrb.at)) + '</div>' : '') +
         '</div>' +
-        '<div class="note" style="margin-top:8px">Batch approvals: ' +
+        '<div class="note mt-8">Batch approvals: ' +
           REG_CHECKS.concat((b.units || []).some(u => u.reworkOf) ? [REWORK_CHECK] : [])
             .map(c => esc(c.t) + ((b.checks || {})[c.k] ? " ✓" : " ✗")).join(" · ") + '</div>' +
-        (b.qa && b.qa.note ? '<div class="warn" style="margin-top:8px"><b>Held for MRB:</b> ' +
+        (b.qa && b.qa.note ? '<div class="warn mt-8"><b>Held for MRB:</b> ' +
           esc(b.qa.note) + '</div>' : '') +
-        (b.mrb && b.mrb.note ? '<div class="note" style="margin-top:8px"><b>MRB note:</b> ' +
+        (b.mrb && b.mrb.note ? '<div class="note mt-8"><b>MRB note:</b> ' +
           esc(b.mrb.note) + '</div>' : '') +
         batchUnitRows(b, editable) +
         (editable ? whyBox("mrb-why-" + b.batchId) : "") +
@@ -38804,7 +38895,7 @@ function reworkQaSection(){
       '<td>' + (r.expiration ? esc(fmtDate(r.oldExpiration) + " → " + fmtDate(r.expiration)) : '<span class="hint">unchanged</span>') + '</td>' +
       '<td class="mono">' + esc(lab.sn || "—") + (lab.expiry ? ' <span class="hint">exp ' + esc(fmtDate(lab.expiry)) + '</span>' : '') +
         (lab.manual ? ' <span class="pill p-orange">hand-entered</span>' : '') +
-        (re ? '<br><span class="pill p-green">✓ re-checked by you</span>' : '') + '</td></tr>';
+        (re ? '<br><span class="pill p-green no-sym">✓ re-checked by you</span>' : '') + '</td></tr>';
   };
   const group = g => {
     const f = g.rows[0];
@@ -38999,7 +39090,7 @@ async function refreshBatches(authoritative){
 function opsScanOverridesHtml(b){
   const ov = (b.units || []).filter(u => u.ops && u.ops.override);
   if(!ov.length) return "";
-  return '<div class="warn" style="margin-top:8px"><b>OPS was overridden at the scan</b> for ' + ov.length +
+  return '<div class="warn mt-8"><b>OPS was overridden at the scan</b> for ' + ov.length +
     ' unit(s):<br>' + ov.map(u => '<span class="mono">' + esc(u.sn) + '</span> — ' +
       esc((u.ops.findings || []).filter(f => (u.ops.override.codes || []).includes(f.code)).map(f => f.text).join("; ")) +
       ' · by ' + esc(u.ops.override.byName || u.ops.override.by) + ': “' + esc(u.ops.override.reason) + '”').join("<br>") +
@@ -39009,16 +39100,16 @@ function showOpsStop(prefix, e){
   const box = $("#" + prefix + "-ops"); if(!box) return false;
   if(!Array.isArray(e.units)) { box.innerHTML = ""; return false; }
   const mine = e.code === "OPS_BLOCKED";
-  box.innerHTML = '<div class="warn" style="margin-top:8px"><b>OPS stops ' + e.units.length + ' unit(s):</b><br>' +
+  box.innerHTML = '<div class="warn mt-8"><b>OPS stops ' + e.units.length + ' unit(s):</b><br>' +
     e.units.map(x => '<span class="mono">' + esc(x.sn) + '</span> — ' +
       esc((x.findings || []).map(f => f.text).join("; "))).join("<br>") +
     (mine
-      ? '<div class="field" style="margin-top:8px"><label class="req" for="' + prefix + '-ops-reason">' +
+      ? '<div class="field mt-8"><label class="req" for="' + prefix + '-ops-reason">' +
           'Reason to override OPS (recorded with your name)</label><textarea id="' + prefix + '-ops-reason" rows="2"></textarea></div>'
       : e.code === "OPS_BLOCKED_HARD"
-        ? '<p style="margin-top:6px">This changed in OPS after the scan and cannot be overridden. ' +
+        ? '<p class="mt-6">This changed in OPS after the scan and cannot be overridden. ' +
           'Hold the batch for MRB and reject the unit, or wait until OPS releases it.</p>'
-        : '<p style="margin-top:6px">Only an App Admin, a Manager or QA may override this.</p>') +
+        : '<p class="mt-6">Only an App Admin, a Manager or QA may override this.</p>') +
     '</div>';
   return mine;
 }
@@ -39118,11 +39209,11 @@ function confirmDispose(batchId){
       '<div class="kv"><b>Released into stock</b> ' + rel.length + '</div>' +
       '<div class="kv"><b>Rejected</b> ' + rej.length + '</div>' +
     '</div>' +
-    (rel.length ? '<div class="okbox" style="margin-top:8px"><b>Released:</b> ' +
+    (rel.length ? '<div class="okbox mt-8"><b>Released:</b> ' +
       esc(rel.map(u => u.sn).join(", ")) + '</div>' : '') +
-    (rej.length ? '<div class="warn" style="margin-top:8px"><b>Rejected — these never become stock:</b> ' +
+    (rej.length ? '<div class="warn mt-8"><b>Rejected — these never become stock:</b> ' +
       esc(rej.map(u => u.sn).join(", ")) + '</div>' : '') +
-    '<div class="field" style="margin-top:8px"><label for="mrb-note">MRB note (optional)</label>' +
+    '<div class="field mt-8"><label for="mrb-note">MRB note (optional)</label>' +
       '<textarea id="mrb-note" rows="2" placeholder="Board reference, decision summary"></textarea></div>' +
     opsScanOverridesHtml({ units: rel }) +
     '<div id="mrb-ops"></div>' +
@@ -39195,7 +39286,7 @@ VIEWS.control = {
           '<td>' + (chatOpenItems(p).length || "—") + '</td></tr>';
       }).join("") +
       '</tbody></table></div>' +
-      '<div class="hint" style="margin-top:8px">To move somebody back into the study, change ' +
+      '<div class="hint mt-8">To move somebody back into the study, change ' +
       'the allocation at stage 8 — the same place it was decided.</div>' +
       '</div></div>';
   }
@@ -39374,7 +39465,7 @@ function siteTable(sites){
       '<th>To first study subject</th><th>Study subjects / month</th>' +
       '<th>Study</th><th>Compassionate</th><th>All subjects</th>' +
     '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
-    '<div class="hint" style="margin-top:6px">The counter and the rate are measured from ' +
+    '<div class="hint mt-6">The counter and the rate are measured from ' +
       'the site opening date, and count <b>study</b> subjects — compassionate cases are ' +
       'shown beside them and counted out, as they are in every other study figure. A site ' +
       'with no opening date gets no figures rather than wrong ones.</div>' +
@@ -39418,7 +39509,7 @@ function implantChart(rep){
       '<span><i class="ic-study"></i> study implants — the average is built from these</span>' +
       (anyComp ? '<span><i class="ic-comp"></i> compassionate use — charted, not counted</span>' : "") +
     '</div>' +
-    '<div class="hint" style="margin-top:6px">Every month from the first implant on record ' +
+    '<div class="hint mt-6">Every month from the first implant on record ' +
     'to this one, including months in which nothing was implanted — those are real months ' +
     'and the average is divided by them.' +
     (r.undated ? ' ' + r.undated + ' implant' + (r.undated === 1 ? "" : "s") +
@@ -39865,14 +39956,14 @@ function psQuestion(it, a, dis, p){
      An older summary's free text still shows, read as it was written. */
   if(it.tasks && p){
     const legacy = String(a[PSF.specifyKey(it)] || "").trim();
-    if(legacy) h += '<div style="margin-top:6px">' + psText(PSF.specifyKey(it), legacy, dis, 3, "Action items written before tasks existed") + '</div>';
+    if(legacy) h += '<div class="mt-6">' + psText(PSF.specifyKey(it), legacy, dis, 3, "Action items written before tasks existed") + '</div>';
     /* A closed summary always offers it: a task found later goes to OPS at once. */
     if(a[it.k] === "Yes" || summaryTasks(p).length || summaryOf(p).status === "CLOSED") h += summaryTasksHtml(p);
     return h + '</div>';
   }
   if(it.specify && (a[it.k] === it.specify || String(a[PSF.specifyKey(it)] || "").trim())){
     const lbl = it.specifyLabel === "results" ? "Results" : it.specifyLabel ? it.specifyLabel : "If “" + it.specify + "”, specify";
-    h += '<div style="margin-top:6px">' + psText(PSF.specifyKey(it), a[PSF.specifyKey(it)], dis,
+    h += '<div class="mt-6">' + psText(PSF.specifyKey(it), a[PSF.specifyKey(it)], dis,
       (it.k === "feedback" || it.k === "actionItems") ? 4 : 2, lbl) + '</div>';
   }
   return h + '</div>';
@@ -39911,7 +40002,7 @@ function opsTaskStatusHtml(live, t){
 function summaryTasksHtml(p){
   const list = summaryTasks(p);
   const canAdd = mayOpenSummaryTask() && list.length < PSF.TASK_MAX;
-  return '<div class="ps-tasks" style="margin-top:8px">' +
+  return '<div class="ps-tasks mt-8">' +
     (list.length
       ? '<div class="tbl-wrap"><table><thead><tr><th>Task</th><th>Department</th><th>Opened by</th><th>Status</th><th></th></tr></thead><tbody>' +
         list.map(t => '<tr><td><b>' + esc(t.title) + '</b>' + (t.detail ? '<div class="hint" style="white-space:pre-wrap">' + esc(t.detail) + '</div>' : '') +
@@ -39926,7 +40017,7 @@ function summaryTasksHtml(p){
               ? '<button class="btn btn-sm" data-pst-ops="' + esc(p.id) + '|' + esc(t.id) + '" title="Change it in OPS">Edit</button>' : '') + '</td></tr>').join("") +
         '</tbody></table></div>'
       : '<div class="hint">No task opened yet. Each action item is a task for one department; its manager in OPS gives it an owner, a priority and a due date.</div>') +
-    (canAdd ? '<div class="row" style="margin-top:8px"><button class="btn btn-sm btn-primary" data-pst-add="1">+ Open a task</button></div>' : '') +
+    (canAdd ? '<div class="row mt-8"><button class="btn btn-sm btn-primary" data-pst-add="1">+ Open a task</button></div>' : '') +
     whyBox("pst-why") + '</div>';
 }
 function summaryTasksSentText(p){
@@ -40145,7 +40236,7 @@ function actionItemsQaSection(){
       PSF.TASK_BUCKETS.map(b => chip("b", b.k, b.label, f.buckets.includes(b.k), count(b.k))).join("") + '</div>' +
     '<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"><b class="hint" style="align-self:center">Department:</b>' +
       PSF.TASK_DEPTS.map(d => chip("d", d.k, d.label, f.depts.includes(d.k), null)).join("") +
-      '<input id="aiq-q" type="search" placeholder="Search subject, site, task, owner…" value="' + esc(f.q || "") + '" style="max-width:260px;margin-left:auto"></div>' +
+      '<input aria-label="Search action items" id="aiq-q" type="search" placeholder="Search subject, site, task, owner…" value="' + esc(f.q || "") + '" style="max-width:260px;margin-left:auto"></div>' +
     (shown.length
       ? '<div class="tbl-wrap"><table><thead><tr><th>Subject</th><th style="min-width:240px">Task</th><th>Department</th><th>Owner</th><th>Priority</th><th>Due</th><th style="min-width:160px">Status</th><th></th></tr></thead><tbody>' +
         shown.map(r => {
@@ -40162,7 +40253,7 @@ function actionItemsQaSection(){
             '<td>' + (sent && mayEdit ? '<button class="btn btn-sm" data-pst-ops="' + esc(r.patientId) + '|' + esc(t.id) + '">Edit</button>' : '') + '</td></tr>';
         }).join("") + '</tbody></table></div>'
       : '<div class="empty">' + (all.length ? 'Nothing to show with these choices.' : 'No action item has been opened from a procedure summary yet.') + '</div>') +
-    '<div class="hint" style="margin-top:6px">' + shown.length + ' of ' + all.length + ' shown.</div>' +
+    '<div class="hint mt-6">' + shown.length + ' of ' + all.length + ' shown.</div>' +
   '</div></div>';
 }
 document.addEventListener("click", e => {
@@ -40231,12 +40322,12 @@ function summaryFormHtml(p){
   /* Closed by a file: the file IS the summary, and there is no form to show or change. */
   if(s.closedVia === "UPLOAD"){
     return head + status + summaryFilesHtml(p) +
-      '<div class="card" style="margin-top:12px"><div class="card-hd"><h2>Tasks from this procedure</h2></div><div class="card-bd">' +
+      '<div class="card mt-12"><div class="card-hd"><h2>Tasks from this procedure</h2></div><div class="card-bd">' +
       summaryTasksHtml(p) + '</div></div>' +
       '<div class="row" style="margin-top:14px"><button class="btn" id="ps-back">Back to the list</button></div>';
   }
   const body = PSF.SECTIONS.map(sec =>
-    '<div class="card" style="margin-top:12px"><div class="card-hd"><h2>' + esc(sec.n + ". " + sec.title) + '</h2></div>' +
+    '<div class="card mt-12"><div class="card-hd"><h2>' + esc(sec.n + ". " + sec.title) + '</h2></div>' +
     '<div class="card-bd">' + sec.items.map(it => psQuestion(it, a, dis, p)).join("") + '</div></div>').join("");
   const btns = '<div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap">' +
     '<button class="btn" id="ps-back">Back to the list</button>' +
@@ -40475,7 +40566,7 @@ function implantedWithoutSummary(){
 }
 function summaryFilesHtml(p){
   const ups = summaryUploads(p);
-  return '<div class="card" style="margin-top:12px"><div class="card-hd"><h2>Uploaded summary files</h2></div><div class="card-bd">' +
+  return '<div class="card mt-12"><div class="card-hd"><h2>Uploaded summary files</h2></div><div class="card-bd">' +
     (ups.length
       ? '<div class="tbl-wrap"><table><thead><tr><th>File</th><th>Uploaded by</th><th>When</th><th></th></tr></thead><tbody>' +
         ups.map(f => '<tr><td><b>' + esc(f.original || f.filename) + '</b>' +
@@ -40486,11 +40577,11 @@ function summaryFilesHtml(p){
             (f.ext === "pdf" ? "Open" : "Download") + '</a>' : '') + '</td></tr>').join("") +
         '</tbody></table></div>'
       : '<div class="hint">No file uploaded.</div>') +
-    (summaryUploadOk(p) ? '<div class="row" style="margin-top:10px"><button class="btn" data-ps-upload="' + esc(p.id) + '">' +
+    (summaryUploadOk(p) ? '<div class="row mt-10"><button class="btn" data-ps-upload="' + esc(p.id) + '">' +
       (summaryOf(p) && summaryOf(p).status === "OPEN" ? "Upload the summary as a file instead" : "Upload a summary file") +
       '</button></div><div class="hint">PDF, Word (.doc, .docx) or a saved email (.eml, .msg), up to 4 MB.' +
       (summaryOf(p) && summaryOf(p).status === "OPEN" ? ' Uploading closes this summary, with you as Filled by.' : '') + '</div>'
-      : summaryUploadable(p) ? '<div class="hint" style="margin-top:8px">A procedure on or after ' + esc(fmtDate(PSF.ONLINE_ONLY_FROM)) +
+      : summaryUploadable(p) ? '<div class="hint mt-8">A procedure on or after ' + esc(fmtDate(PSF.ONLINE_ONLY_FROM)) +
         ' has its summary filled in online; it is not uploaded as a file.</div>' : '') +
     '</div></div>';
 }
@@ -40760,11 +40851,11 @@ function ivcDropTable(ivc){
       ? '<div class="tbl-wrap"><table><thead><tr><th>Subject</th><th>Protocol</th><th>Before</th><th>After</th><th>IVC pressure</th></tr></thead><tbody>' +
         ivc.rows.map(r => '<tr><td><b>' + esc(r.code) + '</b></td><td>' + (r.compassionate ? "Compassionate use" : "Study") + '</td>' +
           '<td>' + esc(String(r.pre)) + ' <span class="hint">' + esc(r.preFrom) + '</span></td><td>' + esc(String(r.post)) + '</td>' +
-          '<td>' + (r.drop ? '<span class="pill p-green">↓ Dropped (' + esc(String(Math.round((r.pre - r.post) * 10) / 10)) + ')</span>'
+          '<td>' + (r.drop ? '<span class="pill p-green no-sym">↓ Dropped (' + esc(String(Math.round((r.pre - r.post) * 10) / 10)) + ')</span>'
                            : '<span class="pill p-grey">No drop</span>') + '</td></tr>').join("") +
         '</tbody></table></div>'
       : '<div class="hint">No procedure report has both IVC peaks recorded yet.</div>') +
-    (ivc.missing.length ? '<div class="hint" style="margin-top:6px">Not counted, both peaks not recorded: ' +
+    (ivc.missing.length ? '<div class="hint mt-6">Not counted, both peaks not recorded: ' +
       esc(ivc.missing.join(", ")) + '</div>' : '') +
     '</div></div>';
 }
@@ -40899,7 +40990,7 @@ VIEWS.followup = {
           '<td>' + editReportBtn(p) + '</td></tr>';
       }).join("") +
       '</tbody></table></div>' +
-      '<div class="hint" style="margin-top:8px">Serial numbers are the units confirmed as ' +
+      '<div class="hint mt-8">Serial numbers are the units confirmed as ' +
       'used at the foot of the procedure report — the ones that left stock. Reports written ' +
       'before that confirmation existed fall back to the units verified at the table, so a ' +
       'blank there means the unit was never checked off, not that no device was used.</div>' +
@@ -41167,20 +41258,20 @@ VIEWS.shiplog = {
           '</span><span class="l">Without a filed invoice</span></div>' +
         '</div>' +
         (SHIPARCHIVE && SHIPARCHIVE.error
-          ? '<div class="warn" style="margin-top:8px"><b>The archive could not be read.</b> ' +
+          ? '<div class="warn mt-8"><b>The archive could not be read.</b> ' +
             esc(SHIPARCHIVE.error) + ' Every row below therefore reads as unfiled — which ' +
             'is this screen not knowing, not the documents being missing.</div>'
           : '') +
       '</div></div>';
     }
 
-    h += '<div class="card"><div class="card-bd"><div class="grid g3" style="margin:0">' +
-      '<div class="field" style="margin:0"><label for="sl-q">Search</label>' +
+    h += '<div class="card"><div class="card-bd"><div class="grid g3 m-0">' +
+      '<div class="field m-0"><label for="sl-q">Search</label>' +
         '<input type="text" id="sl-q" value="' + esc(SHIPLOG.q) + '" ' +
         'placeholder="invoice no, AWB, courier, serial"></div>' +
-      '<div class="field" style="margin:0"><label for="sl-from">Sent on or after</label>' +
+      '<div class="field m-0"><label for="sl-from">Sent on or after</label>' +
         '<input type="date" id="sl-from" value="' + esc(SHIPLOG.from) + '"></div>' +
-      '<div class="field" style="margin:0"><label for="sl-to">Sent on or before</label>' +
+      '<div class="field m-0"><label for="sl-to">Sent on or before</label>' +
         '<input type="date" id="sl-to" value="' + esc(SHIPLOG.to) + '"></div>' +
     '</div><div class="grid ' + (external ? "g3" : "g4") + '" style="margin:10px 0 0">' +
       selField("sl-folder","Archive folder", SHIPLOG.folder,
@@ -41235,7 +41326,7 @@ VIEWS.shiplog = {
 
     if(!external){
       const libUrl = (S.cfg || {}).shipmentsFolderUrl || "";
-      h += '<div class="card" style="margin-top:12px"><div class="card-bd">' +
+      h += '<div class="card mt-12"><div class="card-bd">' +
         '<b>The archive itself</b>' +
         /* Files in the folders that no row above claimed. Normally none - the file name
            carries the invoice number, so a filed document belongs to a shipment. One
@@ -41409,12 +41500,12 @@ VIEWS.sitereport = {
     const left    = rows.filter(r => r.leftInRange).length;
     const here    = rows.filter(r => !r.left).length;
 
-    let h = '<div class="card"><div class="card-bd"><div class="grid g3" style="margin:0">' +
-      '<div class="field" style="margin:0"><label for="sr-site">Site / location</label><select id="sr-site">' +
+    let h = '<div class="card"><div class="card-bd"><div class="grid g3 m-0">' +
+      '<div class="field m-0"><label for="sr-site">Site / location</label><select id="sr-site">' +
         locationOptions(locs, SR.siteId) + '</select></div>' +
-      '<div class="field" style="margin:0"><label for="sr-from">From date</label>' +
+      '<div class="field m-0"><label for="sr-from">From date</label>' +
         '<input type="date" id="sr-from" value="' + esc(SR.from) + '"></div>' +
-      '<div class="field" style="margin:0"><label for="sr-to">To date</label>' +
+      '<div class="field m-0"><label for="sr-to">To date</label>' +
         '<input type="date" id="sr-to" value="' + esc(SR.to) + '"></div>' +
     '</div></div></div>';
 
@@ -41425,7 +41516,7 @@ VIEWS.sitereport = {
     h += '<div class="grid g4" style="margin:12px 0">' +
       [["Received in this period", arrived, ""], ["Left the site", left, ""],
        ["Still on site", here, ""], ["Compromised", bad, bad ? "p-red" : ""]].map(m =>
-        '<div class="card" style="margin:0"><div class="card-bd">' +
+        '<div class="card m-0"><div class="card-bd">' +
           '<div class="hint" style="margin:0 0 3px">' + esc(m[0]) + '</div>' +
           '<div style="font-size:24px;font-weight:700' + (m[2] === "p-red" && m[1] ? ";color:var(--bad-fg)" : "") +
             '">' + m[1] + '</div></div></div>').join("") +
@@ -41452,11 +41543,11 @@ VIEWS.sitereport = {
       '</tr></thead><tbody>' +
       rows.map(r => '<tr>' +
         '<td>' + esc(fmtTs(r.ts)) + (r.arrivedInRange ? "" :
-          ' <span class="hint" style="margin:0">before this period</span>') + '</td>' +
+          ' <span class="hint m-0">before this period</span>') + '</td>' +
         '<td>' + esc(r.product) + '</td>' +
         '<td class="mono">' + esc(r.ref) + '</td>' +
         '<td class="mono">' + (r.sn ? esc(r.sn) + (r.inferred ? ' <span title="Matched to this unit by REF and time — the arrival was recorded before serials were written into the log">*</span>' : "")
-                                    : '<span class="hint" style="margin:0">not recorded</span>') + '</td>' +
+                                    : '<span class="hint m-0">not recorded</span>') + '</td>' +
         '<td>' + esc(r.receivedBy) + '</td>' +
         '<td>' + (r.compromised ? '<span class="pill p-red">Compromised</span>'
                   : r.retro ? '<span class="pill p-orange" title="Recorded after the fact by an App Admin. Nothing was scanned and the arrival checks were not run in the app.">Not verified — retroactive</span>'
@@ -41467,7 +41558,7 @@ VIEWS.sitereport = {
         '<td>' + esc(r.detail) + '</td>' +
       '</tr>').join("") + '</tbody></table></div>';
 
-    h += '<div class="hint" style="margin-top:8px">' + srDayCount() + ' days in range. ' +
+    h += '<div class="hint mt-8">' + srDayCount() + ' days in range. ' +
       'A unit appears here if it arrived in this period, left in it, or both — so a unit ' +
       'received earlier and implanted this month is on the list, with its arrival date ' +
       'marked as earlier.' +
@@ -41527,7 +41618,7 @@ function siteReportPDF(){
     '</tbody></table>' +
     '<h2>Units in and out</h2>' +
     (rows.length
-      ? '<table class="pr-tbl"><thead><tr><th>Date received</th><th>Product</th><th>REF</th>' +
+      ? '<div class="x-scroll"><table class="pr-tbl"><thead><tr><th>Date received</th><th>Product</th><th>REF</th>' +
         '<th>Serial</th><th>Received by</th><th>Condition</th><th>Date left</th>' +
         '<th>Where it went</th><th>Details</th></tr></thead><tbody>' +
         rows.map(r => '<tr><td>' + esc(fmtTs(r.ts)) +
@@ -41540,7 +41631,7 @@ function siteReportPDF(){
           '<td>' + (r.left ? esc(fmtTs(r.left.ts)) : "—") + '</td>' +
           '<td>' + esc(srLeftText(r)) + '</td>' +
           '<td>' + esc(r.detail) + '</td></tr>').join("") +
-        '</tbody></table>' +
+        '</tbody></table></div>' +
         /* On the printed sheet the asterisk has to explain itself: nobody holding a
            page can hover a footnote, and this one qualifies a serial number. */
         (inferred ? '<p class="pr-empty">* ' + inferred + ' serial(s) were matched to ' +
@@ -41704,7 +41795,7 @@ async function openReportViewer(p){
       (mayFile ? ' It is written from the record as it stands now.' :
                  ' It is written when somebody with permission saves or locks the record.') +
       '</div>' +
-      (mayFile ? '<div class="row" style="margin-top:10px">' +
+      (mayFile ? '<div class="row mt-10">' +
         '<button class="btn btn-primary" id="rv-file">File it now</button>' +
         '<span class="hint">Produces the document and puts it in the subject folder.</span>' +
         '</div>' : ""));
@@ -42006,8 +42097,8 @@ function chatItemHtml(p, it, mode){
   (it.replies || []).forEach(r => {
     const ef = form === "edit:" + r.id;
     h += '<div class="chat-reply">' + chatSig(r) +
-      (ef ? '<textarea data-chatf="text" rows="2">' + esc(r.text) + '</textarea>' +
-            '<div class="row" style="margin-top:4px"><button class="btn btn-sm btn-primary" data-chat="edit" data-item="' + esc(it.id) + '" data-reply="' + esc(r.id) + '">Save</button>' +
+      (ef ? '<textarea data-chatf="text" rows="2" aria-label="Edit message">' + esc(r.text) + '</textarea>' +
+            '<div class="row mt-4"><button class="btn btn-sm btn-primary" data-chat="edit" data-item="' + esc(it.id) + '" data-reply="' + esc(r.id) + '">Save</button>' +
             '<button class="btn btn-sm" data-chat="cancel" data-item="' + esc(it.id) + '">Cancel</button></div>'
           : '<div class="chat-text">' + esc(r.text) + '</div>' + subjectThumbs(p, r.files) +
             (r.editedAt ? '<div class="hint">edited ' + esc(fmtTs(r.editedAt)) + '</div>' : '') +
@@ -42028,7 +42119,7 @@ function chatItemHtml(p, it, mode){
   }
   if(!may) return h + '</div>';
   if(form === "reply"){
-    h += '<div class="chat-form"><textarea data-chatf="text" rows="2" placeholder="Your reply"></textarea>' +
+    h += '<div class="chat-form"><textarea aria-label="Your reply" data-chatf="text" rows="2" placeholder="Your reply"></textarea>' +
       chatTagPicker("reply-" + it.id, it.tags) + subjectThumbs(p, CHAT_PENDING["reply:" + it.id], 'data-chatunpend="reply:' + esc(it.id) + '" data-n') +
       '<div class="row"><button class="btn btn-sm btn-primary" data-chat="reply" data-item="' + esc(it.id) + '">Send reply</button>' +
       '<button class="btn btn-sm" data-chat="img" data-for="reply:' + esc(it.id) + '" data-item="' + esc(it.id) + '">' + icon("camera") + ' Add images</button>' +
@@ -42039,9 +42130,9 @@ function chatItemHtml(p, it, mode){
       '<button class="btn btn-sm" data-chat="cancel" data-item="' + esc(it.id) + '">Cancel</button></div></div>';
   }else if(form === "remind"){
     h += '<div class="chat-form grid g3">' +
-      '<div class="field"><label>For</label><select data-chatf="for"><option value="">— choose —</option>' +
+      '<div class="field"><label>For</label><select aria-label="For whom" data-chatf="for"><option value="">— choose —</option>' +
         chatPeople().map(u => '<option value="' + esc(u.email) + '">' + esc(u.name || u.email) + '</option>').join("") + '</select></div>' +
-      '<div class="field"><label>On</label><input type="date" data-chatf="date" min="' + esc(localDay()) + '"></div>' +
+      '<div class="field"><label>On</label><input aria-label="Remind me on" type="date" data-chatf="date" min="' + esc(localDay()) + '"></div>' +
       '<div class="field"><label>Note (optional)</label><input type="text" data-chatf="text" maxlength="500"></div></div>' +
       '<div class="row"><button class="btn btn-sm btn-primary" data-chat="remind" data-item="' + esc(it.id) + '">Set reminder</button>' +
       '<button class="btn btn-sm" data-chat="cancel" data-item="' + esc(it.id) + '">Cancel</button></div>';
@@ -42069,7 +42160,7 @@ function chatPanelInner(p, mode){
   if(mode === "open"){
     return (open.length ? open.map(it => chatItemHtml(p, it, "open")).join("")
                         : '<div class="hint">No open questions or tasks.</div>') +
-      '<div class="row" style="margin-top:8px"><button class="btn btn-sm" data-chat="full">Open full chat' +
+      '<div class="row mt-8"><button class="btn btn-sm" data-chat="full">Open full chat' +
         (all.length > open.length ? ' (' + (all.length - open.length) + ' solved)' : '') + '</button></div>';
   }
   const solved = all.length - open.length;
@@ -42079,7 +42170,7 @@ function chatPanelInner(p, mode){
     h += '<div class="chat-form chat-new">' +
       '<div class="row" style="gap:6px;margin:0 0 6px"><select data-chatf="kind" style="max-width:150px">' +
         '<option value="QUESTION">Question</option><option value="COMMENT">Comment</option></select>' +
-        '<label class="check" style="margin:0"><input type="checkbox" data-chatf="critical"><span>Critical</span></label></div>' +
+        '<label class="check m-0"><input type="checkbox" data-chatf="critical"><span>Critical</span></label></div>' +
       '<textarea data-chatf="text" rows="2" placeholder="Ask a question or add a comment about this subject"></textarea>' +
       chatTagPicker("new") + subjectThumbs(p, CHAT_PENDING["new:" + p.id], 'data-chatunpend="new:' + esc(p.id) + '" data-n') +
       '<div class="row"><button class="btn btn-sm btn-primary" data-chat="post">Post</button>' +
@@ -42091,7 +42182,7 @@ function chatPanelInner(p, mode){
   }
   h += (shown.length ? shown.map(it => chatItemHtml(p, it, "full")).join("")
                      : '<div class="hint">' + (all.length ? 'No open questions or tasks.' : 'Nothing yet.') + '</div>');
-  if(solved) h += '<div class="row" style="margin-top:6px"><button class="btn btn-sm btn-link" data-chat="solved">' +
+  if(solved) h += '<div class="row mt-6"><button class="btn btn-sm btn-link" data-chat="solved">' +
     (CHATUI.showSolved ? 'Hide solved (' + solved + ')' : 'Show solved (' + solved + ')') + '</button></div>';
   return h;
 }
@@ -43059,7 +43150,7 @@ VIEWS.admin = {
               '<div class="hint">Needed the first time. To correct only a number, leave ' +
               'this empty and press Save.</div></div>' +
           '</div>' +
-          '<div class="row" style="margin-top:4px">' +
+          '<div class="row mt-4">' +
             '<button class="btn btn-primary" id="ap-go">Save</button>' +
             '<span class="hint">Uploading the same kind again <b>replaces</b> what is on ' +
             'file — that is how an expired permit is renewed. Nothing here deletes.</span>' +
@@ -43090,7 +43181,7 @@ VIEWS.admin = {
               '<td>' + esc(fmtDate(String(r.modified || "").slice(0, 10))) + '</td>' +
               '<td><button class="btn btn-sm" data-ap-open="' + esc(r.path) + '">Open</button></td>' +
             '</tr>').join("") + '</tbody></table></div>' +
-            '<div class="hint" style="margin-top:6px">Filed under <b>' +
+            '<div class="hint mt-6">Filed under <b>' +
             esc((SHIPAPPROVALS && SHIPAPPROVALS.root) || "the archive") + '</b>. A file ' +
             'marked <i>not recognised</i> is in the folder but is attached to nothing — ' +
             'upload it through the form above so it is named correctly.</div>';
@@ -43185,7 +43276,7 @@ VIEWS.admin = {
         '<div class="card" style="margin-top:14px"><h3 style="margin:0 0 8px">What each one gives</h3>' +
           '<dl class="acc-desc">' + ACCESS_COLS.map(c =>
             '<dt>' + esc(c.label) + '</dt><dd>' + c.desc + '</dd>').join("") + '</dl>' +
-          '<div class="hint" style="margin-top:8px">The last three are not for partner accounts.</div></div>';
+          '<div class="hint mt-8">The last three are not for partner accounts.</div></div>';
     }
 
     if(ADMTAB === "notify" && admTabOpen("notify")){
@@ -43461,7 +43552,7 @@ function userForm(u){
         '<option value="INTERNAL"' + (isExt ? "" : " selected") + '>Internal — an Innoventric employee</option>' +
         '<option value="EXTERNAL"' + (isExt ? " selected" : "") + '>External — a partner company (no company mailbox)</option>' +
       '</select></div>' +
-      '<div class="hint" style="margin-top:8px">An <b>external</b> user signs in as a guest with ' +
+      '<div class="hint mt-8">An <b>external</b> user signs in as a guest with ' +
       'their own email address and a one-time passcode — no Innoventric mailbox is created. They ' +
       'must be a <b>WH Admin</b>, may hold <b>no additional role</b>, and must be given a ' +
       '<b>location</b>. They do the <b>full warehouse job</b> — shipping, receiving, QA ' +
@@ -43524,7 +43615,7 @@ function userForm(u){
               '><span>' + esc(c) + '</span></label>').join("") + '</div>'
         : '<div class="hint">No location has a country set yet, so there is nothing to ' +
           'assign. Set the country on a location first.</div>') +
-      '<div class="hint" style="margin-top:8px">Only meaningful for a <b>WH Admin</b>. They ' +
+      '<div class="hint mt-8">Only meaningful for a <b>WH Admin</b>. They ' +
       'will see every location in the countries ticked here, and order emails for those ' +
       'countries go to them. <b>Tick nothing</b> and they keep their single warehouse and ' +
       'go on receiving every order email, as before.</div>' +
@@ -44379,15 +44470,51 @@ function wsScrollSoon(sel){
 }
 /* One hover box for every step and phase (a native title is slow and can't be styled). */
 function hideWsTip(){ const t = document.getElementById("ws-tip"); if(t) t.classList.remove("show"); }
-document.addEventListener("mouseover", e => {
-  const el = e.target && e.target.closest && e.target.closest("[data-wstip-t]");
+function showWsTip(el){
   let t = document.getElementById("ws-tip");
-  if(!el){ if(t) t.classList.remove("show"); return; }
   if(!t){ t = document.createElement("div"); t.id = "ws-tip"; t.setAttribute("role", "tooltip"); document.body.appendChild(t); }
   const row = (k, v) => v ? '<div class="r"><span>' + k + '</span><span>' + esc(v) + '</span></div>' : '';
   t.innerHTML = '<div class="t">' + esc(el.dataset.wstipT) + '</div>' + row("Status", el.dataset.wstipS) +
     row("Ticked", el.dataset.wstipC) + row("Assigned to", el.dataset.wstipW);
   t.classList.add("show");
+  return t;
+}
+/* Put the box beside an element rather than the mouse - for a long press and for the keyboard. */
+function placeWsTipBy(el){
+  const t = document.getElementById("ws-tip"); if(!t) return;
+  const r = el.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight;
+  let x = r.left, y = r.bottom + 8;
+  if(x + w > innerWidth - 8) x = innerWidth - w - 8;
+  if(y + h > innerHeight - 8) y = r.top - h - 8;
+  t.style.left = Math.max(4, x) + "px"; t.style.top = Math.max(4, y) + "px";
+}
+document.addEventListener("mouseover", e => {
+  const el = e.target && e.target.closest && e.target.closest("[data-wstip-t]");
+  if(!el){ hideWsTip(); return; }
+  showWsTip(el);
+});
+/* A PHONE HAS NO HOVER (3 Dec 2026, the owner): a normal tap still opens the step; holding the
+   finger on it for half a second shows the same box, and that press does not open anything.
+   The keyboard gets it on focus. */
+let WS_PRESS = null, WS_LONG_AT = 0;
+document.addEventListener("touchstart", e => {
+  const el = e.target && e.target.closest && e.target.closest("[data-wstip-t]");
+  clearTimeout(WS_PRESS && WS_PRESS.timer); WS_PRESS = null;
+  if(!el){ hideWsTip(); return; }
+  WS_PRESS = { el, timer: setTimeout(() => { WS_LONG_AT = Date.now(); showWsTip(el); placeWsTipBy(el); }, 500) };
+}, { passive: true });
+["touchend", "touchmove", "touchcancel"].forEach(n => document.addEventListener(n, () => {
+  if(WS_PRESS){ clearTimeout(WS_PRESS.timer); WS_PRESS = null; }
+}, { passive: true }));
+document.addEventListener("contextmenu", e => {
+  if(e.target && e.target.closest && e.target.closest("[data-wstip-t]") && Date.now() - WS_LONG_AT < 1500) e.preventDefault();
+});
+document.addEventListener("focusin", e => {
+  const el = e.target && e.target.closest && e.target.closest("[data-wstip-t]");
+  if(el){ showWsTip(el); placeWsTipBy(el); }
+});
+document.addEventListener("focusout", e => {
+  if(e.target && e.target.closest && e.target.closest("[data-wstip-t]")) hideWsTip();
 });
 document.addEventListener("mousemove", e => {
   const t = document.getElementById("ws-tip");
@@ -44404,6 +44531,8 @@ document.addEventListener("click", e => {
   const b = e.target && e.target.closest && e.target.closest("[data-wsstep]");
   if(!b) return;
   e.preventDefault(); e.stopPropagation();
+  /* The click that ends a long press only showed the details (above). */
+  if(Date.now() - WS_LONG_AT < 800) return;
   const [id, k, key] = b.dataset.wsstep.split("|");
   wsOpenStep(id, k, key || "");
 }, true);
@@ -44462,7 +44591,7 @@ function wsStatusWidget(){
   const mayEdit = can("managePatients"), mayDel = can("deletePatients");
   const cpmName = p => { const e = taskCpm(p.siteId); return e ? (assigneeLabel(e) || e) : ""; };
   const table = shown.length
-    ? '<div class="tbl-wrap" style="margin-top:8px"><table class="wso-table"><thead><tr>' +
+    ? '<div class="tbl-wrap mt-8"><table class="wso-table"><thead><tr>' +
         '<th>Subject</th><th>Site</th>' + (WSO.phase
           ? '<th class="wso-prog-h">Progress <span class="wss-h">— ' + esc((WS_TABS.find(x => x.k === WSO.phase) || {}).label || "") + ' steps</span></th>'
           : '<th class="wso-prog-h">Progress <span class="wss-h">— phases</span></th>') +
@@ -44729,11 +44858,11 @@ VIEWS.travel = {
           '<input type="radio" name="tp-plan" data-tpplan="' + k + '"' + (t.plan && t.plan.value === k ? ' checked' : '') + dis + '>' +
           '<span>' + esc(A.TRAVEL_PLANS[k]) + '</span></label>').join("") + '</div>' +
         ((t.plan && t.plan.value === "other") || TRAVEL_UI.other
-          ? '<div class="row" style="margin-top:6px"><input type="text" id="tp-other" maxlength="300" style="flex:1" placeholder="What happens to the unused units" value="' +
+          ? '<div class="row mt-6"><input type="text" id="tp-other" maxlength="300" style="flex:1" placeholder="What happens to the unused units" value="' +
               esc((t.plan && t.plan.text) || "") + '"' + dis + '><button class="btn btn-sm" id="tp-other-save"' + dis + '>Save</button></div>' : '') +
         (t.plan ? '<div>' + sig(t.plan) + '</div>' : '') +
         '<div class="hint">The procedure report asks again at the end, under Products used — this is the plan the team leaves with.</div>' +
-      (t.unitAlerts.length ? '<div class="hint" style="margin-top:8px">Told about missing units: ' +
+      (t.unitAlerts.length ? '<div class="hint mt-8">Told about missing units: ' +
         t.unitAlerts.map(a => (a.kind === "DAY3" ? "3 days before" : "at Ready") + ', ' + esc(fmtTs(a.at))).join(" · ") + '</div>' : '') +
       '</div></div>';
     if(t.history.length){
@@ -44769,10 +44898,22 @@ VIEWS.travel = {
     });
     const os = $("#tp-other-save"); if(os) os.onclick = () => travelAct(p, { type:"PLAN", value:"other", text:($("#tp-other") || {}).value || "" }, os);
     const rd = $("#tp-ready"); if(rd) rd.onclick = () => travelAct(p, { type:"READY" }, rd);
+    /* The app's own dialog, not the browser's prompt() (3 Dec 2026, UI/UX audit): a reason is
+       required (3+ characters, as anatStages asks) and the button waits for it. */
     const ur = $("#tp-unready"); if(ur) ur.onclick = () => {
-      const why = prompt("Why is Ready to travel taken back?");
-      if(why === null) return;
-      travelAct(p, { type:"UNREADY", reason:why }, ur);
+      modal("Take back Ready to travel",
+        '<div class="field"><label for="tp-unready-why">Why is Ready to travel taken back? (required)</label>' +
+        '<textarea id="tp-unready-why" rows="2" maxlength="300"></textarea></div>',
+        '<div class="row"><button class="btn" data-close="1">Cancel</button>' +
+        '<button class="btn btn-primary" id="tp-unready-go" disabled>Take it back</button></div>');
+      const why = $("#tp-unready-why"), go = $("#tp-unready-go");
+      why.oninput = () => { go.disabled = why.value.trim().length < 3; };
+      go.onclick = () => {
+        const reason = why.value.trim();
+        if(reason.length < 3) return;
+        closeModal();
+        travelAct(p, { type:"UNREADY", reason }, ur);
+      };
     };
   }
 };
@@ -44826,11 +44967,11 @@ VIEWS.office = {
       (owner ? '<div><b>Responsible:</b> ' + esc(owner) + ' <span class="hint">— came from and returns to the office (stage 9). ' +
           'Reminded 1 day after the procedure, then every 2 days, until every item is answered.</span></div>'
         : '<div class="warn">Nobody is marked as coming from and returning to the office. Choose them in stage 9 (Randomization &amp; Scheduling), with the team — they get the reminders.</div>') +
-      (r.remindAt ? '<div class="note" style="margin-top:8px">Reminders postponed to <b>' + esc(fmtDate(r.remindAt.date)) + '</b> by ' + esc(r.remindAt.byName) +
+      (r.remindAt ? '<div class="note mt-8">Reminders postponed to <b>' + esc(fmtDate(r.remindAt.date)) + '</b> by ' + esc(r.remindAt.byName) +
           (may ? ' <button class="btn btn-sm" id="ro-clear">Remind as usual</button>' : '') + '</div>' : '') +
-      (may && !pr.complete ? '<div class="row" style="margin-top:8px"><span>Remind me later:</span><input type="date" id="ro-date" style="max-width:190px" min="' + esc(localDay()) + '">' +
+      (may && !pr.complete ? '<div class="row mt-8"><span>Remind me later:</span><input type="date" id="ro-date" style="max-width:190px" min="' + esc(localDay()) + '">' +
           '<button class="btn btn-sm" id="ro-later">Remind me on this date</button></div>' : '') +
-      (r.reminders.length ? '<div class="hint" style="margin-top:6px">Reminders sent: ' + r.reminders.map(x => esc(fmtDate(x.day))).join(", ") + '</div>' : '') +
+      (r.reminders.length ? '<div class="hint mt-6">Reminders sent: ' + r.reminders.map(x => esc(fmtDate(x.day))).join(", ") + '</div>' : '') +
       '</div></div>';
     A.RETURN_OFFICE.forEach((g, gi) => {
       h += '<div class="card" id="ro-sec-' + g.k + '"><div class="card-hd"><h2><span class="stage-n">' + (gi + 1) + '</span>' + esc(g.title) + '</h2></div><div class="card-bd">' +
@@ -44968,7 +45109,7 @@ VIEWS.testmails = {
     const all = TMS.list || [];
     const list = TMS.mine ? all.filter(m => m.by === myEmailLc()) : all;
     return '<div class="card"><div class="card-hd"><h2>' + list.length + ' email(s)</h2>' +
-      '<label class="check" style="margin:0"><input type="checkbox" id="tms-mine"' + (TMS.mine ? ' checked' : '') + '><span>Only the ones I caused</span></label>' +
+      '<label class="check m-0"><input type="checkbox" id="tms-mine"' + (TMS.mine ? ' checked' : '') + '><span>Only the ones I caused</span></label>' +
       '<button class="btn btn-sm" id="tms-refresh">Refresh</button></div><div class="card-bd">' +
       (list.length ? '<div class="tbl-wrap"><table><thead><tr><th>When</th><th>Subject</th><th>To</th><th>Caused by</th><th>Files</th></tr></thead><tbody>' +
         list.map(m => '<tr class="row-click" data-tmopen="' + m.id + '"><td>' + esc(fmtTs(m.at)) + '</td><td><b>' + esc(m.subject) + '</b></td>' +
