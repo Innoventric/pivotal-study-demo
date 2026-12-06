@@ -562,6 +562,13 @@ nav{flex:1; overflow-y:auto; padding:12px 8px;}
 .mode-bar{background:#fff8e6; border-bottom:1px solid #f0dfae; color:var(--warn-fg);
           padding:6px 20px; font-size:var(--fs-sm); display:flex; gap:8px; align-items:center;}
 .mode-bar.served{background:#eef8f2; border-bottom-color:#c6e6d3; color:var(--ok-fg);}
+/* ACT AS (6 Dec 2026): an App Admin seeing the app as somebody else, view only. Stays on a phone. */
+.mode-bar.acting{background:var(--info-bg); border-bottom-color:var(--info-fg); color:var(--info-fg); flex-wrap:wrap;}
+.actas-list{max-height:360px; overflow-y:auto; border:1px solid var(--line); border-radius:var(--r-sm);}
+.actas-list button{display:flex; flex-direction:column; align-items:flex-start; gap:2px; width:100%; text-align:left;
+  background:var(--card); border:0; border-bottom:1px solid var(--line-2); padding:8px 12px; cursor:pointer; color:var(--ink);}
+.actas-list button:hover, .actas-list button:focus{background:var(--brand-wash);}
+.actas-list small{color:var(--muted); font-size:var(--fs-xs);}
 /* The public demo says what it is before anything else, on every screen including sign-in.
    Shown only when window.PIVOTAL_DEMO is set, so the live app never renders it. In the
    flow rather than fixed, so the sticky rails and the sidebar keep their top:0. */
@@ -16164,6 +16171,10 @@ function hasRole(r){ return myRoles().includes(r); }
    deliberately been withheld, and a page that loads and then fails on every call is
    worse than a page that was never in the menu. Rendering, not permission. */
 function isExternalUser(){ return !!(S.me && S.me.external); }
+/* ACT AS (6 Dec 2026): an App Admin is seeing the app as the person in S.me, VIEW ONLY. The
+   server sends actingAs on /api/me and refuses every write while it is on; this is what the
+   page reads to say so, to send nothing, and to leave the admin's own copy on this device alone. */
+function actingAs(){ return !!(S.me && S.me.actingAs); }
 /* The extra roles of ANY user record, not just the signed-in one. Accepts both shapes:
    the array the local store holds and the comma-separated string SharePoint returns. */
 function userExtraRoles(u){
@@ -17050,6 +17061,8 @@ let _storeFull = false;
    on the next reload. Reported from the field on the second patient of the day, which is
    exactly when enough images had accumulated to fill the quota. */
 function saveDB(db){
+  /* ACT AS: what is on screen is somebody else's view; this device's copy stays the admin's. */
+  if(S.me && S.me.actingAs) return true;
   try{
     localStorage.setItem(STORE_KEY, JSON.stringify(db || S.db, dropThumbs));
     _storeFull = false;
@@ -17113,7 +17126,16 @@ function busyDone(el){
   if(!el) return;
   el.disabled = false; el.classList.remove("is-busy"); el.removeAttribute("aria-busy");
 }
+let _actAsToldAt = 0;
 async function api(method, path, body, o){
+  /* ACT AS is view only. The server refuses the write anyway (actAsGuard); refusing it here
+     too means nothing is half-done on screen and the reason is said once, plainly. */
+  if(S.me && S.me.actingAs && String(method).toUpperCase() !== "GET" && path !== "/api/act-as"){
+    const msg = "View only — you are seeing the app as " + S.me.name + ". Stop acting as them to make changes.";
+    if(Date.now() - _actAsToldAt > 3000){ _actAsToldAt = Date.now(); toast(msg, "warn"); }
+    const e = new Error(msg); e.code = "ACT_AS_READ_ONLY"; e.status = 403; e.serverMessage = msg;
+    throw e;
+  }
   const opt = { method, credentials:"same-origin", headers:{} };
   if(body !== undefined){ opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
   /* keepalive: the request outlives the page (the tab is being closed). Browsers cap such a
@@ -17886,7 +17908,7 @@ const MONTHS3 = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","No
    entry as long as nothing else is queued after it - which is the same coalescing the
    autosave has always done, and why the latest text is what arrives. */
 function offEnqueue(op){
-  if(!S.backend || !S.me) return null;
+  if(!S.backend || !S.me || S.me.actingAs) return null;
   const whole = op.kind === "casefile" || op.kind === "patient";
   if(whole && op.pid){
     const lane = OFF.ops.filter(o => o.pid === op.pid);
@@ -17987,7 +18009,7 @@ function offFlushSoon(ms){
    twice. A tab that cannot take the lock does nothing: the holder is sending its entries
    too. Where the browser has no Web Locks, it is one tab's queue, as before. */
 async function offFlush(){
-  if(OFF.flushing || !S.backend || !S.me || !OFF.ops.length) return;
+  if(OFF.flushing || !S.backend || !S.me || !OFF.ops.length || S.me.actingAs) return;
   if(typeof navigator !== "undefined" && navigator.locks && navigator.locks.request){
     return navigator.locks.request("pivotal-offline-flush", { ifAvailable:true }, async lock => {
       if(!lock) return;
@@ -18009,7 +18031,7 @@ async function offReloadOps(){
   OFF.seq = OFF.ops.reduce((m, o) => Math.max(m, o.seq), OFF.seq);
 }
 async function offFlushNow(){
-  if(OFF.flushing || !S.backend || !S.me || !OFF.ops.length) return;
+  if(OFF.flushing || !S.backend || !S.me || !OFF.ops.length || S.me.actingAs) return;
   if(typeof navigator !== "undefined" && navigator.onLine === false){ OFF.down = true; paintOffline(); return; }
   OFF.flushing = true;
   paintOffline();
@@ -18619,7 +18641,7 @@ let _cfPollAt = 0;          // when a viewer last asked whether the file had com
 
 /* Who may hold a report. Mirrors canHoldCaseFile() in server.js, which is the authority:
    this copy only decides what to render. */
-function cfCanEdit(){ return can("managePatients") || can("editAnatomical"); }
+function cfCanEdit(){ return !(S.me && S.me.actingAs) && (can("managePatients") || can("editAnatomical")); }
 /* Is the open file somebody else's right now? Read from CF_HOLD rather than from the
    patient record: the record is a snapshot from whenever it was last fetched, and this
    question has to be answered from the freshest thing we have. */
@@ -19258,7 +19280,7 @@ function pendingUploads(){
 /* Serialised on purpose: trySync() writes rec.synced and calls commit(), so two
    concurrent passes over the same queue would race on the same records. */
 async function flushQueue(){
-  if(_flushing || !S.backend) return;
+  if(_flushing || !S.backend || (S.me && S.me.actingAs)) return;
   const pend = pendingUploads();
   if(!pend.length){ _flushFails = 0; return; }
   _flushing = true;
@@ -22626,6 +22648,22 @@ async function boot(){
      as the person who took it, rather than on the standalone sample data. */
   if(!S.backend && await offBootOffline()) return;
 
+  if(me && me.actingAs){
+    /* ACT AS: the person's view and nothing else. No expiry run, no rescue of this device's
+       unsaved work, no queue sent - all of those are the admin's, and wait for them. */
+    S.me = me;
+    try{
+      const fresh = await loadRemoteStore();
+      fresh.unsaved = {}; fresh.backupQueue = [];
+      S.db = fresh;
+      S.db.batches = await loadBatches();
+      S.db.reworkReleases = await loadReworkReleases();
+      S.db.labelChanges = await loadLabelChanges();
+      S.db.approvals = await loadApprovalRequests();
+    }catch(e){ toast("Could not load what " + me.name + " sees: " + (e.message || "unknown error"), "bad"); }
+    enterApp();
+    return;
+  }
   if(me){
     S.me = me;
     // Signed in against a live backend: replace the local/seed data with the shared
@@ -22976,6 +23014,16 @@ function paintModeBar(){
   for(const [id, f] of Object.entries(S.patientSaveFailed || {})){
     if(f && !stuck.some(x => x.id === id)) stuck.push({ id, code: f.code, why: f.why });
   }
+  if(actingAs()){
+    const extra = myRoles().slice(1);
+    bar.className = "mode-bar acting";
+    bar.innerHTML = '<span><b>Viewing as ' + esc(S.me.name) + '</b> (' +
+      esc([S.me.role].concat(extra).map(r => (ROLES[r] || {}).label || r).join(" + ")) + ') — view only. ' +
+      'You see what they see; nothing can be changed.</span>' +
+      '<button class="btn btn-sm ml-auto" id="actas-stop">Stop acting as</button>';
+    $("#actas-stop").onclick = stopActAs;
+    return;
+  }
   if(stuck.length){
     bar.className = "mode-bar stuck";
     bar.innerHTML = '<b>' + stuck.length + ' report(s) on this device have NOT reached the ' +
@@ -23013,7 +23061,7 @@ function enterAppRest(){
   paintOffline();
   /* Started with no network: no What’s New marker can be written, and the report is the
      job in hand. */
-  if(!S.offlineBoot) maybeShowWhatsNew();
+  if(!S.offlineBoot && !(S.me && S.me.actingAs)) maybeShowWhatsNew();
 }
 
 function renderNav(){
@@ -23201,6 +23249,9 @@ function renderUserMenu(){
     '<div class="hint mb-4">Scope: ' + esc(scope) + '</div>' +
     '<button class="btn btn-sm btn-block" id="mysig">Your signature</button>' +
     '<button class="btn btn-sm btn-block" id="whatsnew">What’s new</button>' +
+    /* ACT AS (6 Dec 2026): App Admin only. While acting, the way back is here as well as on the strip. */
+    (actingAs() ? '<button class="btn btn-sm btn-block" id="actas-stop2">Stop acting as ' + esc(S.me.name) + '</button>'
+      : (S.backend && hasRole("ADMIN") && !isExternalUser() ? '<button class="btn btn-sm btn-block" id="actas">ACT AS</button>' : "")) +
     '<button class="btn btn-sm btn-block" id="signout">Sign out</button>';
   /* What's new here is the ARCHIVE: every release, newest first. What opens on its
      own after sign-in is only what this person has not read - the two are deliberately
@@ -23208,6 +23259,52 @@ function renderUserMenu(){
   $("#mysig").onclick = () => { closeUserMenu(); openSignatureDialog(); };
   $("#whatsnew").onclick = () => { closeUserMenu(); openWhatsNew(WHATS_NEW.releases, true); };
   $("#signout").onclick = signOut;
+  if($("#actas")) $("#actas").onclick = () => { closeUserMenu(); openActAs(); };
+  if($("#actas-stop2")) $("#actas-stop2").onclick = () => { closeUserMenu(); stopActAs(); };
+}
+/* ACT AS (6 Dec 2026, the owner): an App Admin picks a user and sees the app as they would - view
+   only. The server does the seeing (it answers as that person) and the refusing (no write
+   while acting); see ACT AS in server.js. Starting and stopping are both in the audit log. */
+function openActAs(){
+  const mine = String(S.me.email || "").toLowerCase();
+  const people = (S.db.users || [])
+    .filter(u => u && u.email && String(u.email).toLowerCase() !== mine)
+    .sort((a, b) => String(a.name || a.email).localeCompare(String(b.name || b.email)));
+  const row = u => {
+    const roles = [u.role].concat(u.extraRoles || []).filter(Boolean);
+    return '<button type="button" data-email="' + esc(u.email) + '"><b>' + esc(u.name || u.email) + '</b>' +
+      '<small>' + esc(roles.map(r => (ROLES[r] || {}).label || r).join(" + ")) +
+      (u.locationId ? " · " + esc(locName(u.locationId)) : "") +
+      (u.accessType === "EXTERNAL" || u.external ? " · external" : "") + " · " + esc(u.email) + '</small></button>';
+  };
+  modal("ACT AS",
+    '<p class="hint mt-0">See the app exactly as this person sees it. <b>View only</b> — you can move between ' +
+      'screens, nothing can be changed in their name. It ends when you press Stop, after two hours, or when you sign out.</p>' +
+    '<div class="field"><label for="actas-q">Find a user</label>' +
+      '<input id="actas-q" type="search" autocomplete="off" placeholder="Name, role, site or email"></div>' +
+    '<div class="actas-list" id="actas-list">' + (people.map(row).join("") || '<div class="empty">No other users.</div>') + '</div>',
+    '<div class="row"><button class="btn" data-close="1">Cancel</button></div>');
+  const q = $("#actas-q");
+  q.oninput = () => {
+    const t = q.value.trim().toLowerCase();
+    $$("#actas-list button").forEach(b => { b.hidden = !!t && b.textContent.toLowerCase().indexOf(t) < 0; });
+  };
+  q.focus();
+  $$("#actas-list button").forEach(b => b.onclick = async () => {
+    $$("#actas-list button").forEach(x => { x.disabled = true; });
+    try{
+      await api("POST", "/api/act-as", { email: b.dataset.email });
+      window.location.reload();
+    }catch(e){
+      toast(e.message || "Could not start.", "bad");
+      $$("#actas-list button").forEach(x => { x.disabled = false; });
+    }
+  });
+}
+async function stopActAs(){
+  try{ await api("DELETE", "/api/act-as"); }
+  catch(e){ toast(e.message || "Could not stop - try again.", "bad"); return; }
+  window.location.reload();
 }
 function openUserMenu(){
   $("#user-pop").hidden = false; $("#user-btn").setAttribute("aria-expanded", "true");
