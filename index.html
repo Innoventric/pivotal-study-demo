@@ -19083,15 +19083,21 @@ function loadDrafts(){
 function logAction(action, opts){
   opts = opts || {};
   const locationId = opts.locationId || (S.me && S.me.locationId) || null;
+  /* A change the app makes on its own - an automatic assignment - is the System's, not
+     the person whose action set it off (10 Dec 2026, the owner: YJP's stage 1 read as Michael
+     Mikhelson giving it to Yuval Livne). That person is still named, as the trigger, in
+     the comments; the server writes the same (POST /api/audit, system:true). */
+  const sys = !!opts.system;
+  const by = (S.me && S.me.name) || "unknown";
   S.db.logs.unshift({
     id:uid("log"), timestamp:nowISO(), action, locationId,
-    userName: (S.me && S.me.name) || "unknown",
+    userName: sys ? "System" : by,
     /* Every role held, not just the primary one. Somebody who acted using a second
        role would otherwise be recorded under a role that does not grant what they just
        did, and an audit line that cannot explain its own action is worse than none. */
-    role: (S.me && myRoles().join("+")) || "unknown",
+    role: sys ? "SYSTEM" : ((S.me && myRoles().join("+")) || "unknown"),
     stateChanges: opts.stateChanges || "",
-    comments: opts.comments || "",
+    comments: sys ? [opts.comments || "", "Triggered by " + by].filter(Boolean).join(" · ") : (opts.comments || ""),
     highPriority: !!opts.highPriority
   });
   commit();
@@ -19099,6 +19105,7 @@ function logAction(action, opts){
   if(S.backend){
     const body = { action, stateChanges:opts.stateChanges || "", comments:opts.comments || "",
       locationId, highPriority:!!opts.highPriority };
+    if(sys) body.system = true;
     /* With no network the line waits in the queue instead of disappearing, and says when
        it really happened. */
     const queue = () => offEnqueue({ kind:"audit", method:"POST", path:"/api/audit",
@@ -19139,9 +19146,9 @@ function announceAssignment(p, stage, prevEmail, nextEmail, opts){
     const u = userByEmail(nextEmail);
     notify("You have " + what + " for subject " + p.patientCode + due + ".",
            [], [nextEmail], p.siteId);
-    logAction("Task assigned to " + (u ? u.name : nextEmail), { locationId:p.siteId,
+    logAction((opts && opts.auto ? "Task assigned automatically to " : "Task assigned to ") + (u ? u.name : nextEmail), { locationId:p.siteId,
       stateChanges: stage.k + " → " + nextEmail + (a.dueDate ? " (due " + a.dueDate + ")" : ""),
-      comments:"Subject " + p.patientCode + " · " + what });
+      comments:"Subject " + p.patientCode + " · " + what, system: !!(opts && opts.auto) });
   }
   if(prevEmail && prevEmail !== nextEmail){
     notify(what + " for subject " + p.patientCode + " is no longer assigned to you.",
@@ -19482,6 +19489,12 @@ document.addEventListener("keydown", e => {
    record ever reaches it. */
 const WHATS_NEW = {
   releases: [
+  { version: "3.25.1", date: "10 December 2026", groups: [
+    { h:"Who did what", items:[
+      "A stage the app gives out on its own is now written in the activity history as given by the <b>System</b>, with the name of the person whose action set it off. Before, it read as if that person had given the task.",
+      "The daily alert about a stuck subject now says who it was sent to and why — the person the stage is assigned to, the site's Responsible CPM — and that it does not change who the stage is assigned to."
+    ]}
+  ]},
   { version: "3.25.0", date: "6 December 2026", groups: [
     { h:"ACT AS (App Admin only)", items:[
       "An App Admin can see the app exactly as another user sees it: open the account menu at the top right, press <b>ACT AS</b> and choose the user.",
@@ -29088,7 +29101,7 @@ function autoAssignStage(p, next, opts){
   if(!email) return "";
   a.assignedTo = email;
   a.autoAssignedAt = nowISO();
-  announceAssignment(p, next, "", email, opts);
+  announceAssignment(p, next, "", email, Object.assign({}, opts, { auto:true }));
   return email;
 }
 
