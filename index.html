@@ -17126,6 +17126,28 @@ function busyDone(el){
   if(!el) return;
   el.disabled = false; el.classList.remove("is-busy"); el.removeAttribute("aria-busy");
 }
+/* THE SIGN-IN HAS ENDED (10 Dec 2026, the owner). A sign-in lasts 8 hours; a tab left open past
+   that went on letting people work - every save refused behind a red strip that is easy to
+   miss, and the activity lines dropped. Now the first refusal for that reason covers the
+   page with one message and one button. Nothing is lost by it: an unsaved subject stays
+   marked and is sent again after signing in (rescueUnsaved), and refused activity lines
+   wait in the queue (keepRefusedLine). Not a modal(): no Close, no backdrop, and no other
+   dialog can replace it. */
+function sessionEnded(){
+  if(S.sessionEnded || !S.backend || !S.me) return;
+  S.sessionEnded = true;
+  try{ commit(); }catch(e){}
+  const el = document.createElement("div");
+  el.id = "session-ended";
+  el.className = "modal-bg";
+  el.innerHTML = '<div class="modal" role="alertdialog" aria-modal="true" aria-label="Your sign-in has ended">' +
+    '<div class="card-hd"><h2>Your sign-in has ended</h2></div>' +
+    '<div class="card-bd"><p>Nothing you change now can be saved. What you entered is kept on this device, ' +
+    'and it is sent after you sign in again.</p></div>' +
+    '<div class="card-ft"><div class="row"><button class="btn btn-primary" id="se-signin">Sign in again</button></div></div></div>';
+  document.body.appendChild(el);
+  document.getElementById("se-signin").onclick = () => { try{ commit(); }catch(e){} window.location.href = "/auth/login"; };
+}
 let _actAsToldAt = 0;
 async function api(method, path, body, o){
   /* ACT AS is view only. The server refuses the write anyway (actAsGuard); refusing it here
@@ -17158,6 +17180,7 @@ async function api(method, path, body, o){
   busyDone(busy);
   if(OFF.down) offNetBack();
   const j = await r.json().catch(() => null);
+  if(r.status === 401 && path !== "/api/me") sessionEnded();
   if(!r.ok){
     const raw = (j && j.error && j.error.message) || ("HTTP " + r.status);
     const e = new Error(friendlyApiMessage(r.status, j && j.error && j.error.code, raw));
@@ -17952,9 +17975,15 @@ function offQueueDevice(p, kind, d, body, label){
 }
 /* An audit line or a notification written with no network says so, and when. The server
    stamps its own time on arrival, as it always has - that is the time it was SENT. */
-function offStamp(text){
+function offStamp(text, why){
   return (text ? text + " · " : "") + "Recorded on the device at " + offWhen() +
-    " with no network, and sent when it returned";
+    (why === "signin" ? " while the sign-in had ended, and sent after signing in again"
+                      : " with no network, and sent when it returned");
+}
+/* Which refusals of a log line or a notice are worth keeping for later: no network, an
+   ended sign-in, a server fault. Anything else is the server saying no to the line itself. */
+function keepRefusedLine(e){
+  return !!e && (e.code === "OFFLINE" || e.status === 401 || e.code === "NO_SESSION" || e.status >= 500);
 }
 async function offDrop(o){
   OFF.ops = OFF.ops.filter(x => x !== o && x.seq !== o.seq);
@@ -19102,17 +19131,23 @@ function logAction(action, opts){
   });
   commit();
   // Persist to the shared, append-only audit log. The server stamps who and when.
-  if(S.backend){
+  /* localOnly: the server writes this line itself from the saved record (who a stage is
+     assigned to, 10 Dec 2026), so the browser keeps its own copy and sends nothing - a
+     second line, or one the server refused and lost, is what this replaces. */
+  if(S.backend && !opts.localOnly){
     const body = { action, stateChanges:opts.stateChanges || "", comments:opts.comments || "",
       locationId, highPriority:!!opts.highPriority };
     if(sys) body.system = true;
     /* With no network the line waits in the queue instead of disappearing, and says when
        it really happened. */
-    const queue = () => offEnqueue({ kind:"audit", method:"POST", path:"/api/audit",
+    const queue = why => offEnqueue({ kind:"audit", method:"POST", path:"/api/audit",
       label:"Activity log: " + String(action).slice(0, 80),
-      body:Object.assign({}, body, { comments:offStamp(body.comments) }) });
+      body:Object.assign({}, body, { comments:offStamp(body.comments, why) }) });
+    /* A line the server did not take because the sign-in had ended, or because the server
+       failed, waits in the queue like a line written with no network (10 Dec 2026). It used
+       to be dropped without a word - "every action is recorded" had a hole in it. */
     if(netDown()) queue();
-    else api("POST", "/api/audit", body).catch(e => { if(e.code === "OFFLINE") queue(); });
+    else api("POST", "/api/audit", body).catch(e => { if(keepRefusedLine(e)) queue(e.status === 401 ? "signin" : ""); });
   }
 }
 function notify(text, forRoles, forUserIds, locationId){
@@ -19125,7 +19160,7 @@ function notify(text, forRoles, forUserIds, locationId){
       label:"Notification: " + String(text).slice(0, 80),
       body:Object.assign({}, body, { text:text + " (recorded " + offWhen() + " with no network)" }) });
     if(netDown()) queue();
-    else api("POST", "/api/notifications", body).catch(e => { if(e.code === "OFFLINE") queue(); });
+    else api("POST", "/api/notifications", body).catch(e => { if(keepRefusedLine(e)) queue(); });
   }
 }
 /* A product-order request has just been raised. Notify the admins and warehouse
@@ -19148,7 +19183,7 @@ function announceAssignment(p, stage, prevEmail, nextEmail, opts){
            [], [nextEmail], p.siteId);
     logAction((opts && opts.auto ? "Task assigned automatically to " : "Task assigned to ") + (u ? u.name : nextEmail), { locationId:p.siteId,
       stateChanges: stage.k + " → " + nextEmail + (a.dueDate ? " (due " + a.dueDate + ")" : ""),
-      comments:"Subject " + p.patientCode + " · " + what, system: !!(opts && opts.auto) });
+      comments:"Subject " + p.patientCode + " · " + what, system: !!(opts && opts.auto), localOnly:true });
   }
   if(prevEmail && prevEmail !== nextEmail){
     notify(what + " for subject " + p.patientCode + " is no longer assigned to you.",
@@ -19347,7 +19382,8 @@ function applyExpiry(){
              ["ADMIN","WH_ADMIN"], [], d.locationId);
     }
   }
-  if(n){ logAction(`${n} device(s) auto-expired`, { stateChanges:"→ Expired", highPriority:true }); }
+  /* The app did this, not the person whose page happened to load (10 Dec 2026, the owner). */
+  if(n){ logAction(`${n} device(s) auto-expired`, { stateChanges:"→ Expired", highPriority:true, system:true }); }
 }
 
 /* ========================================================================= */
@@ -19489,6 +19525,18 @@ document.addEventListener("keydown", e => {
    record ever reaches it. */
 const WHATS_NEW = {
   releases: [
+  { version: "3.26.0", date: "13 December 2026", groups: [
+    { h:"Who a stage is assigned to", items:[
+      "The stage card shows the person a stage is assigned to with a <b>Change</b> button. Nothing changes until you press <b>Save</b> in the window it opens. Leaving a stage with nobody assigned needs its own tick.",
+      "Every change of assignee is written in the activity history by the server: from whom, to whom, by whom. A change the app makes on its own reads <b>System</b>, with the person whose action set it off. Removing an assignee is marked high priority.",
+      "A stage you assign by hand, or clear by hand, is never assigned automatically again.",
+      "Opening a subject reads that subject again from the server, so the screen shows what is stored, not an older copy in your browser.",
+      "An expired product and the automatic owner of the Product Order stage are now also written as changes made by the System."
+    ]},
+    { h:"When your sign-in ends", items:[
+      "The page stops and asks you to sign in again. What you entered stays on this device and is sent after you sign in, and no activity-history line is lost on the way."
+    ]}
+  ]},
   { version: "3.25.1", date: "10 December 2026", groups: [
     { h:"Who did what", items:[
       "A stage the app gives out on its own is now written in the activity history as given by the <b>System</b>, with the name of the person whose action set it off. Before, it read as if that person had given the task.",
@@ -23394,6 +23442,13 @@ function render(){
   /* `fresh` (16 Nov 2026): a view whose data other people change - QA and Manager Approvals's requests -
      loads again on every ENTRY, not once a session. The re-render after the load is the
      same view, so it does not load again. */
+  /* Entering a subject's screen re-reads that subject from the server (10 Dec 2026): the
+     copy loaded when the page opened may be days old. See refreshSubject. */
+  const shownSubject = (S.view === "screening" ? SCR.patientId : "") ||
+                       ((S.view === "travel" || S.view === "office") ? wsId : "");
+  if(shownSubject && (changedView || shownSubject !== LAST_SUBJECT)) refreshSubject(shownSubject);
+  LAST_SUBJECT = shownSubject;
+
   if(v.load && (!LOADED_VIEWS.has(S.view) || (v.fresh && changedView))){
     const forView = S.view;
     LOADED_VIEWS.add(forView);
@@ -23405,6 +23460,34 @@ function render(){
   LAST_VIEW = S.view;
   paintBackBtn();
   window.scrollTo(0, keepY);
+}
+
+/* THE SUBJECT ON SCREEN IS THE SUBJECT AS STORED (10 Dec 2026, the owner). Every subject is read
+   once, when the page opens, and nothing re-read it after: a tab left open for days showed
+   a stage's assignee, and its status, as they were then. Entering a subject's screen now
+   asks the server for that subject and takes the stored copy whole - but only when this
+   browser holds nothing of its own for it (an unsaved or refused edit, a save in the air,
+   anything queued), because then the local copy is the newer one (see mergePatient). A
+   person already typing is not redrawn under; the next save carries the fresh record. */
+let LAST_SUBJECT = "";
+async function refreshSubject(id){
+  if(!S.backend || !id || (S.me && S.me.external)) return;
+  const mine = () => {
+    const p = patient(id);
+    return !p || (S.db.unsaved && S.db.unsaved[id]) || _pPending === id || _pSaving ||
+           (S.patientSaveFailed && S.patientSaveFailed[id]) || queueFor(p);
+  };
+  if(mine()) return;
+  let fresh;
+  try{ fresh = await api("GET", "/api/patients/" + encodeURIComponent(id)); }
+  catch(e){ return; }                       // offline or refused: the screen keeps what it has
+  const p = patient(id);
+  if(!fresh || !p || fresh._etag === p._etag || mine()) return;
+  mergePatient(fresh, { authoritative: true });
+  commit();
+  const a = document.activeElement;
+  const typing = a && a !== document.body && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
+  if(!typing && !$("#modal-root .modal")) renderKeepingPlace();
 }
 
 /* ========================================================================= */
@@ -24702,6 +24785,15 @@ function stuckWithCell(p){
 }
 /* The same write the stage card makes when its "Assigned to" changes: the field, the
    automatic marker dropped, both people told, the line in the log, the save. */
+/* WHO DOES A STAGE IS CHANGED HERE AND ONLY HERE (10 Dec 2026, the owner: no assignee may be
+   removed or changed without meaning to). The stage card used to change it the moment its
+   list moved - one wrong click, or an arrow key, and the task had a new owner; and the
+   list's first entry, "nobody yet", removed the owner. Now a dialog with Save: nothing
+   changes until Save; leaving a stage with nobody needs its own tick. Any choice made here
+   is a person's, so the automatic assignment never touches the stage again
+   (autoAssignChanged), clearing included. The server writes the activity line from the
+   saved record (assigneeSaveAudit), so it cannot be lost on the way. */
+const TA_NONE = "__nobody__";
 function askTaskAssignee(p, s){
   const a = (p.anat || {})[s.k];
   if(!a) return;
@@ -24709,27 +24801,41 @@ function askTaskAssignee(p, s){
   const pick = (S.db.users || []).filter(u => u.email && (s.kind !== "eval" || EVAL_ASSIGNABLE.includes(u.role)))
     .sort((x, y) => String(x.name || "").localeCompare(String(y.name || "")));
   const now = String(a.assignedTo || "");
+  /* Somebody no longer in the list stays the choice shown, so Save cannot move the task to
+     whoever happens to be first. */
+  const orphan = now && !pick.some(u => u.email === now);
   modal("Stage " + s.n + " of " + p.patientCode + " — who does it",
     '<div class="field"><label for="ta-who">' + esc(s.n + ". " + s.label) + '</label><select id="ta-who">' +
+      (now ? "" : '<option value="" selected disabled>— choose a person —</option>') +
+      (orphan ? '<option value="' + esc(now) + '" selected>' + esc(now) + ' (not a current user)</option>' : "") +
       pick.map(u => '<option value="' + esc(u.email) + '"' + (u.email === now ? " selected" : "") + '>' + esc(u.name || u.email) +
-        '</option>').join("") + '</select>' +
-      '<div class="hint">' + (now ? "Now: " + esc(assigneeLabel(now)) : "Nobody was given it, so it is the site’s CPM’s task.") +
-      ' Both people are told.</div></div>',
+        '</option>').join("") +
+      (now ? '<option value="' + TA_NONE + '">— Nobody (remove the assignee) —</option>' : "") +
+      '</select>' +
+      '<div class="hint">' + (now ? "Now: " + esc(assigneeLabel(now)) + "." : "Nobody was given it, so it is the site’s CPM’s task.") +
+      ' Nothing changes until you press Save. Both people are told.</div></div>' +
+    '<label class="check" id="ta-none-row" hidden><input type="checkbox" id="ta-none-ok">' +
+      '<span>Yes, leave this stage with nobody assigned</span></label>',
     '<div class="row"><button class="btn" data-close="1">Cancel</button>' +
     '<button class="btn btn-primary" id="ta-save">Save</button></div>');
+  const sel = $("#ta-who");
+  sel.onchange = () => { $("#ta-none-row").hidden = sel.value !== TA_NONE; };
   $("#ta-save").onclick = () => {
-    const to = $("#ta-who").value;
+    const v = sel.value;
+    if(!v) return toast("Choose who does this stage.", "bad");
+    if(v === TA_NONE && !$("#ta-none-ok").checked) return toast("Tick the box to leave this stage with nobody assigned.", "bad");
+    const to = v === TA_NONE ? "" : v;
     closeModal();
-    if(!to || to === now) return;
+    if(to === now) return;
     a.assignedTo = to;
     if(a.autoAssignedAt){ delete a.autoAssignedAt; }
     a.autoAssignChanged = true;
     announceAssignment(p, s, now, to);
     p.status = recomputeWorkflow(p);
-    logAction("Task reassigned", { locationId:p.siteId,
-      stateChanges: s.k + ".assignedTo = " + to + " (was " + (now || "nobody") + ")",
+    logAction(to ? "Task reassigned" : "Assignee removed", { locationId:p.siteId, localOnly:true,
+      stateChanges: s.k + ".assignedTo = " + (to || "nobody") + " (was " + (now || "nobody") + ")",
       comments:"Subject " + p.patientCode });
-    commit(); schedulePatientSave(p); toast("Saved.", "good"); render();
+    commit(); schedulePatientSave(p); toast("Saved.", "good"); renderKeepingPlace();
   };
 }
 document.addEventListener("click", e => {
@@ -28557,7 +28663,8 @@ VIEWS.screening = {
            working on something that is no longer theirs. */
         if(field === "assignedTo" && String(a.assignedTo || "") !== prevAssignee){
           /* A name chosen by hand is no longer the automatic one (2 Oct 2026). */
-          if(a.autoAssignedAt){ delete a.autoAssignedAt; a.autoAssignChanged = true; }
+          if(a.autoAssignedAt){ delete a.autoAssignedAt; }
+          a.autoAssignChanged = true;               // any hand choice, clearing included (10 Dec 2026)
           announceAssignment(p, stage, prevAssignee, String(a.assignedTo || ""));
         }
         /* No pacemaker means PM insertion is not something anyone has to do. */
@@ -30032,13 +30139,12 @@ function anatStageHtml(p, s, ctReady){
   const assignSelect =
     '<div class="field"><label for="an-' + s.k + '-assignedTo">' +
       (s.needsApproval ? "Printed by" : "Assigned to") + '</label>' +
-      '<select id="an-' + s.k + '-assignedTo" data-anat="' + s.k + '|assignedTo"' + assignDis + '>' +
-        '<option value=""' + (assignedNow ? "" : " selected") + '>— nobody yet —</option>' +
-        (orphan ? '<option value="' + esc(assignedNow) + '" selected>' +
-                  esc(assignedNow) + ' (not a current user)</option>' : "") +
-        pickable.map(u => '<option value="' + esc(u.email) + '"' +
-          (u.email === assignedNow ? " selected" : "") + '>' + esc(u.name) + '</option>').join("") +
-      '</select>' +
+      /* A name and a Change button, not a live list (10 Dec 2026): see askTaskAssignee. */
+      '<div class="row" id="an-' + s.k + '-assignedTo">' +
+        '<span>' + (assignedNow ? esc(assigneeLabel(assignedNow)) + (orphan ? " (not a current user)" : "")
+                                : "— nobody yet —") + '</span>' +
+        (assignDis ? "" : ' <button class="btn btn-sm" data-task-reassign="' + esc(p.id + "|" + s.k) + '">Change</button>') +
+      '</div>' +
       /* Stages 8-10 are given to the patient's CPM as they open (2 Oct 2026). Said here, so
          an empty field is understood, and an automatic name is known to be one. */
       (AUTO_ASSIGN_STAGES.includes(s.k) ? autoAssignHint(p, s, a, assignedNow) : '') +
@@ -30856,7 +30962,12 @@ function openOrderDialog(p){
        CPM (2 Oct 2026) without a task mail - there is nothing left for them to do. */
     if(!String(o.assignedTo || "").trim()){
       const cpm = patientCpm(p, "order");
-      if(cpm){ o.assignedTo = cpm; o.autoAssignedAt = stamp; }
+      if(cpm){
+        o.assignedTo = cpm; o.autoAssignedAt = stamp;
+        /* It used to leave no line at all; an automatic change is the System's (10 Dec 2026). */
+        logAction("Task assigned automatically to " + assigneeLabel(cpm), { locationId:p.siteId, system:true, localOnly:true,
+          stateChanges:"order → " + cpm, comments:"Subject " + p.patientCode + " · stage 10. Product Order" });
+      }
     }
     const proposed = proposeAllocation(p);
     closeModal();
