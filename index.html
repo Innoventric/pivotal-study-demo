@@ -38221,7 +38221,8 @@ function stockTiles(pool, packedIds){
 let OPS_STOCK = { at:0, data:null, loading:false };
 const OPS_STOCK_SAMPLE = { on:true, reachable:true, sample:true, asOf:"",
   sizes:{ S:{ notSterilized:3, sterilized:2, held:0 }, M:{ notSterilized:1, sterilized:4, held:1 },
-          L:{ notSterilized:2, sterilized:1, held:0 }, XL:{ notSterilized:0, sterilized:1, held:0 } } };
+          L:{ notSterilized:2, sterilized:1, held:0 }, XL:{ notSterilized:0, sterilized:1, held:0 } },
+  ds:{ Short:{ inProduction:4, sterilization:2, held:0 }, Long:{ inProduction:3, sterilization:0, held:1 } } };
 function ensureOpsStock(force){
   if(isExternalUser()) return;
   if(!S.backend){ OPS_STOCK = { at:Date.now(), data:OPS_STOCK_SAMPLE, loading:false }; return; }
@@ -38235,7 +38236,7 @@ function ensureOpsStock(force){
 function opsStockShown(){
   const d = OPS_STOCK.data;
   if(!d || !d.on || isExternalUser()) return false;
-  if(FL.tile || FL.status || FL.product === "DS") return false;
+  if(FL.tile || FL.status) return false;
   if(FL.locId){ const l = loc(FL.locId); if(!l || l.type !== "HQ") return false; }
   return true;
 }
@@ -38258,6 +38259,31 @@ function opsStrip(size, list){
     '<span>Released <b>' + released + '</b></span>' +
     '<span class="ops-total">Total <b>' + (released + g.notSterilized + g.sterilized) + '</b></span></span>';
 }
+/* DELIVERY SYSTEMS (13 Dec 2026, the owner: "for DS too, the total without counting, and what is
+   in production right now"). OPS counts finished DS still on its line (opsLink.dsGroups):
+   in production (kitting, assembly, QC) and at sterilization; held shown apart, not in the
+   total. In stock = the units of this section in the list. An OPS before this change sends
+   no DS figures: then the sizes read 0 production and the total is the stock alone. */
+function opsDs(){
+  const d = OPS_STOCK.data || {};
+  return d.reachable ? (d.ds || {}) : ((d.stale && d.stale.ds) || null);
+}
+function dsStrip(size, list){
+  if(!opsStockShown()) return "";
+  const all = opsDs();
+  const stock = (list || []).length;
+  if(!all) return '<span class="ops-strip"><span class="ops-tag">In production · OPS</span><span>OPS not reachable</span>' +
+    '<span class="ops-sep"></span><span class="ops-total">In stock <b>' + stock + '</b></span></span>';
+  const g = all[size] || { inProduction:0, sterilization:0, held:0 };
+  return '<span class="ops-strip" title="Delivery systems OPS is still making. Not stock: they cannot be sent or reserved.">' +
+    '<span class="ops-tag">In production · OPS</span>' +
+    '<span>Assembly / QC <b>' + g.inProduction + '</b></span>' +
+    '<span>Sterilization <b>' + g.sterilization + '</b></span>' +
+    (g.held ? '<span>On hold / MRB <b>' + g.held + '</b></span>' : '') +
+    '<span class="ops-sep"></span>' +
+    '<span>In stock <b>' + stock + '</b></span>' +
+    '<span class="ops-total">Total <b>' + (stock + g.inProduction + g.sterilization) + '</b></span></span>';
+}
 /* All four sizes at once, under the tiles - also the only place a size shows that has
    nothing released here yet (the list has no section for it). */
 function opsStockCard(units){
@@ -38269,23 +38295,37 @@ function opsStockCard(units){
   if(!all){
     body = '<div class="hint">' + esc(when) + '</div>';
   }else{
+    const showImp = FL.product !== "DS", showDs = FL.product !== "UNICA";
+    const dsAll = opsDs() || {};
+    const dsRows = DS_SIZES.map(size => {
+      const g = dsAll[size] || { inProduction:0, sterilization:0, held:0 };
+      const st = units.filter(x => x.productType === "DS" && x.size === size).length;
+      return '<tr><td><b>Delivery System ' + esc(size) + '</b></td><td>' + g.inProduction + '</td><td>' + g.sterilization + '</td>' +
+        '<td>' + (g.held || '<span class="hint">0</span>') + '</td><td>' + st + '</td><td><b>' + (st + g.inProduction + g.sterilization) + '</b></td></tr>';
+    }).join("");
+    const dsTable = '<div class="tbl-wrap' + (showImp ? ' mt-6' : '') + '"><table><thead><tr><th>Delivery system</th><th>Assembly / QC (OPS)</th>' +
+      '<th>Sterilization (OPS)</th><th>On hold / MRB (OPS)</th><th>In stock (here)</th><th>Total</th></tr></thead>' +
+      '<tbody>' + dsRows + '</tbody></table></div>';
     const rows = UNICA_SIZES.map(size => {
       const g = all[size] || { notSterilized:0, sterilized:0, held:0 };
       const rel = units.filter(x => x.productType === "UNICA" && x.size === size).length;
       return '<tr><td><b>Unica ' + esc(size) + '</b></td><td>' + g.notSterilized + '</td><td>' + g.sterilized + '</td>' +
         '<td>' + (g.held || '<span class="hint">0</span>') + '</td><td>' + rel + '</td><td><b>' + (rel + g.notSterilized + g.sterilized) + '</b></td></tr>';
     }).join("");
-    body = '<div class="tbl-wrap"><table><thead><tr><th>Implant</th><th>Not sterilized (OPS)</th>' +
+    body = (showImp ? '<div class="tbl-wrap"><table><thead><tr><th>Implant</th><th>Not sterilized (OPS)</th>' +
       '<th>Sterilized, awaiting release (OPS)</th><th>On hold / MRB (OPS)</th><th>Released (here)</th><th>Total</th></tr></thead>' +
-      '<tbody>' + rows + '</tbody></table></div>';
+      '<tbody>' + rows + '</tbody></table></div>' : '') + (showDs ? dsTable : '');
   }
-  return '<div class="card" style="border-style:dashed"><div class="card-hd"><h2>Implants not released yet — from OPS</h2>' +
+  const title = FL.product === "DS" ? "Delivery systems in production — from OPS"
+    : FL.product === "UNICA" ? "Implants not released yet — from OPS" : "Not released yet — from OPS";
+  return '<div class="card" style="border-style:dashed"><div class="card-hd"><h2>' + title + '</h2>' +
     '<span class="hint">' + (d.sample ? "Sample numbers — the demo has no OPS." : esc(when)) + '</span>' +
     (S.backend ? '<button class="btn btn-sm ml-auto" id="ops-refresh">Refresh</button>' : '') + '</div>' +
     '<div class="card-bd">' + body +
     '<div class="hint mt-6">Not stock: these cannot be sent, reserved or allocated until QA releases them here. ' +
     'Not sterilized = QC approved, waiting for or in the steriliser. Sterilized = packaging, done, or waiting for QA release. ' +
-    'Total = released here + not sterilized + sterilized (on hold / MRB not counted). Released counts the units in the list below.</div>' +
+    'Total = released here + not sterilized + sterilized (on hold / MRB not counted). Released counts the units in the list below. ' +
+    'Delivery systems: Assembly / QC = kitting, assembly and QC in OPS; Total = in stock here + assembly / QC + sterilization.</div>' +
     '</div></div><div style="height:14px"></div>';
 }
 
@@ -38323,7 +38363,8 @@ function stockSections(units){
   for(const p of prods) for(const size of p.sizes){
     const list = units.filter(d => d.productType === p.key && d.size === size);
     list.forEach(d => seen.add(d.id));
-    if(list.length) out.push({ head:head(p.label + " " + size, list, p.key === "UNICA" ? opsStrip(size, list) : ""), units:list });
+    if(list.length) out.push({ head:head(p.label + " " + size, list,
+      p.key === "UNICA" ? opsStrip(size, list) : p.key === "DS" ? dsStrip(size, list) : ""), units:list });
   }
   const rest = units.filter(d => !seen.has(d.id));
   if(rest.length) out.push({ head:head("Other", rest), units:rest });
