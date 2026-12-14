@@ -19525,6 +19525,13 @@ document.addEventListener("keydown", e => {
    record ever reaches it. */
 const WHATS_NEW = {
   releases: [
+  { version: "3.27.0", date: "14 December 2026", groups: [
+    { h:"Delivery systems on Stock Overview", items:[
+      "Each Delivery System section now has a dashed strip, the way the implants have one: how many are in assembly or QC and at sterilization in OPS, how many are in stock here, and the <b>Total</b>. No more counting the rows.",
+      "Units on hold or on MRB in OPS are shown apart and are not in the total. Delivery systems OPS has approved for release are counted once they are registered here, as stock.",
+      "The OPS card above the list has a Delivery systems table too, and follows the Product filter."
+    ]}
+  ]},
   { version: "3.26.0", date: "13 December 2026", groups: [
     { h:"Who a stage is assigned to", items:[
       "The stage card shows the person a stage is assigned to with a <b>Change</b> button. Nothing changes until you press <b>Save</b> in the window it opens. Leaving a stage with nobody assigned needs its own tick.",
