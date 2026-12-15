@@ -109,6 +109,8 @@ button{font-family:inherit; font-size:inherit;}
 .btn-danger{background:#fff; border-color:var(--bad-line); color:var(--bad-fg);}
 .btn-danger:hover{background:var(--bad-bg);}
 .btn-sm{padding:4px 12px; font-size:var(--fs-sm);}
+/* An icon with no size of its own was squeezed to nothing beside its label (Subjects in Screening, Site details). */
+:where(.btn) > svg{flex:none; width:16px; height:16px;}
 .btn-lg{padding:12px 20px; font-size:var(--fs-lg);}
 .btn:disabled{opacity:.45; cursor:not-allowed;}
 /* Waiting for the server after a press (3 Dec 2026): see busyFromPress. */
@@ -347,7 +349,12 @@ body.ws-mode .nav-card-d{font-size:var(--fs-xs);}
 .tm-meta{padding:8px 16px; border-bottom:1px solid var(--line); font-size:var(--fs-sm); display:grid; gap:2px; word-break:break-word;}
 .tm-body{flex:1; border:0; width:100%; background:#fff;}
 @media (max-width:820px){
-  .ws-prog{grid-template-columns:repeat(2,minmax(0,1fr));}
+  /* 15 Dec 2026, the owner: on a phone the five phase cards were squeezed to one letter each. They
+     become a strip you swipe sideways, every card wide enough to read; the open one is scrolled in. */
+  .ws-prog{display:flex; overflow-x:auto; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch;
+    scrollbar-width:thin; padding-bottom:6px;}
+  .ws-prog > .ws-ph{flex:0 0 min(220px, 72vw); scroll-snap-align:start;}
+  .ws-ph-t b{white-space:normal;}
   .tm-v{inset:8px;}
 }
 .chat-sig{font-size:var(--fs-xs); color:var(--muted);}
@@ -475,6 +482,10 @@ tbody tr:hover{background:var(--surface-2);}
 @media (max-width:560px){ .pill,.hint,small,label,.btn-eye.lbl,.stk-chip,.lbl-sm,.sub-label,.tl-t,.ws-mini-t,th{font-size:var(--fs-sm);} }
 /* COMPONENTS that used to be typed inline (style guide). */
 .group-box{border:1px solid var(--line); border-radius:var(--r-md); padding:12px; margin:4px 0 12px;}
+/* A fieldset grows to fit its widest child unless told otherwise, so a table inside one pushed the whole
+   page sideways on a phone (Send Devices Out, Packages: 1022px on a 375px screen) instead of scrolling
+   in its own box. */
+fieldset{min-width:0;}
 .group-box > legend{padding:0 6px;}
 .btn-ghost{background:transparent; border-color:transparent; color:var(--muted);}
 .btn-ghost:hover{background:var(--surface-2); border-color:var(--line); color:var(--ink);}
@@ -1021,6 +1032,46 @@ body.tv .dash{gap:clamp(14px, 2vw, 34px);}
      and the row is one button tall. */
   .tbl-wrap td.row{display:table-cell;}
   .tbl-wrap td.row > .btn{margin:0 4px 0 0;}
+  /* A long label ran off the screen ("Save only - information missing, NOT submitted", "Production
+     confirmation · send 0 unit(s)"). Outside a table a button may take two lines. */
+  .btn{white-space:normal; max-width:100%;}
+  .tbl-wrap:not(.tc-wrap) .btn{white-space:nowrap;}
+}
+/* TABLES AS CARDS ON A PHONE (15 Dec 2026, the owner: "make sure all the information can be seen, smartly").
+   Every list in the app was 2-5 times wider than a phone (Subjects in Screening: 1472px on 375px), so a
+   row showed one or two columns and the rest sat off to the side. Below 560px a list table becomes a
+   stack of cards: one card per row, every value under its column's name. tableCards() writes the names
+   (data-label) and marks the table; a table whose header holds a control, or that spans rows, stays a
+   table that scrolls sideways. A value too wide to sit beside its name goes underneath it (.tc-wide). */
+.tc-probe{position:absolute; left:-9999px; top:0; visibility:hidden; font-size:var(--fs-xs); font-weight:600;
+  text-transform:uppercase; letter-spacing:.3px; line-height:1.35; overflow-wrap:anywhere;}
+@media(max-width:560px){
+  .tbl-wrap.tc-wrap{overflow:visible; border:0; background:none; border-radius:0;}
+  table.tbl-cards{min-width:0 !important; width:100% !important;}
+  table.tbl-cards > thead{display:none;}
+  table.tbl-cards > tbody > tr, table.tbl-cards > tfoot > tr{display:block; background:var(--card); border:1px solid var(--line);
+    border-radius:var(--r-md); padding:8px 12px; margin:0 0 8px;}
+  table.tbl-cards > tbody > tr > td, table.tbl-cards > tfoot > tr > td{display:block !important; position:relative !important;
+    left:auto; padding:4px 0 4px 40% !important; border:0 !important; white-space:normal !important; text-align:left !important;
+    width:auto !important; min-width:0 !important; max-width:none !important; font-size:var(--fs-sm); background:none;}
+  table.tbl-cards > tbody > tr > td::before, table.tbl-cards > tfoot > tr > td::before{content:attr(data-label); position:absolute;
+    left:0; top:4px; width:calc(40% - 8px); font-size:var(--fs-xs); font-weight:600; color:var(--muted); text-transform:uppercase;
+    letter-spacing:.3px; line-height:1.35; overflow-wrap:anywhere;}
+  table.tbl-cards > tbody > tr > td:not([data-label]), table.tbl-cards > tbody > tr > td.tc-wide,
+  table.tbl-cards > tfoot > tr > td:not([data-label]), table.tbl-cards > tfoot > tr > td.tc-wide{padding-left:0 !important;}
+  table.tbl-cards > tbody > tr > td:not([data-label])::before, table.tbl-cards > tfoot > tr > td:not([data-label])::before{content:none;}
+  table.tbl-cards > tbody > tr > td.tc-wide::before, table.tbl-cards > tfoot > tr > td.tc-wide::before{position:static; display:block;
+    width:auto; margin-bottom:2px;}
+  table.tbl-cards > tbody > tr > td.tc-empty, table.tbl-cards > tfoot > tr > td.tc-empty{display:none !important;}
+  /* the row's own name heads the card */
+  table.tbl-cards > tbody > tr > td.tc-first{padding:0 0 6px !important; margin-bottom:4px; border-bottom:1px solid var(--line-2) !important;
+    font-size:var(--fs-md);}
+  table.tbl-cards > tbody > tr > td.tc-first::before{content:none;}
+  table.tbl-cards > tbody > tr > td:not([data-label]):last-child:not(.tc-first){padding-top:8px !important;}
+  table.tbl-cards > tbody > tr.tc-cont{margin-top:-8px; border-top:1px dashed var(--line); border-radius:0 0 var(--r-md) var(--r-md);}
+  table.tbl-cards .wso-prog, table.tbl-cards .wso-prog-h, table.tbl-cards .wss{min-width:0;}
+  table.tbl-cards .wso-now{max-width:none;}
+  table.tbl-cards .row{flex-wrap:wrap;}
 }
 .log-tile{text-align:left; cursor:pointer; margin:0; font:inherit; color:inherit; width:100%;}
 .log-tile:hover{border-color:var(--brand-md);}
@@ -44725,9 +44776,15 @@ function wsMeasure(){
   const pr = $(".ws-prog"), v = $("#view");
   if(pr && v) v.style.setProperty("--wsh", pr.offsetHeight + "px");
 }
+/* On a narrow screen the phases scroll sideways: bring the open one into view. */
+function wsShowOpenPhase(){
+  const pr = $(".ws-prog"); if(!pr || pr.scrollWidth <= pr.clientWidth + 1) return;
+  const on = pr.querySelector(".ws-ph.on") || pr.querySelector(".ws-ph.s-active, .ws-ph.s-stop");
+  if(on) pr.scrollLeft = Math.max(0, on.offsetLeft - pr.offsetLeft - 8);
+}
 window.addEventListener("resize", () => { if($(".ws-prog")) wsMeasure(); });
 function wsWire(){
-  wsMeasure();
+  wsMeasure(); wsShowOpenPhase();
   const b = $("#ws-back"); if(b) b.onclick = () => { WS.active = false; go("overview"); };
   $$("[data-wstab]").forEach(x => x.onclick = () => wsOpen(WS.id, x.dataset.wstab));
 }
@@ -45667,6 +45724,84 @@ VIEWS.testmails = {
   for(let d = 0; d <= 90; d++) h += '<option value="' + d + '">';
   dl.innerHTML = h;
 })();
+
+/* ---- TABLES AS CARDS ON A PHONE (15 Dec 2026) - see the CSS of the same name ---- */
+const TC_PHONE = window.matchMedia("(max-width:560px)");
+function tableCardsOk(t){
+  if(t.dataset.tc) return t.dataset.tc === "1";
+  const head = t.tHead;
+  const ok = !!head && head.rows.length === 1 && head.rows[0].cells.length >= 3 && !t.closest(".pr-doc, .no-cards") &&
+    !t.classList.contains("no-cards") && !head.querySelector("input, select, button, textarea");
+  t.dataset.tc = ok ? "1" : "0";
+  return ok;
+}
+function tableCards(){
+  for(const t of document.querySelectorAll("#app table, .modal-bg table")){
+    if(!tableCardsOk(t)) continue;
+    if(!t.classList.contains("tbl-cards")){
+      t.classList.add("tbl-cards");
+      if(t.parentElement && t.parentElement.classList.contains("tbl-wrap")) t.parentElement.classList.add("tc-wrap");
+    }
+    const names = [];
+    for(const th of t.tHead.rows[0].cells){
+      const n = (th.innerText || th.textContent || "").replace(/\s+/g, " ").trim();
+      for(let k = 0; k < (th.colSpan || 1); k++) names.push(n);
+    }
+    const firstNamed = !!names[0];
+    for(const sec of [...t.tBodies, t.tFoot].filter(Boolean)){
+      /* A cell that spans rows (one subject over its units) fills the same columns in the rows below,
+         so the columns are counted on a grid; a row that starts under such a cell continues the card above. */
+      const taken = [];
+      [...sec.rows].forEach((tr, r) => {
+        const busy = taken[r] || [];
+        tr.classList.toggle("tc-cont", busy.some(Boolean));
+        let col = 0;
+        [...tr.cells].forEach((td, i) => {
+          while(busy[col]) col++;
+          const span = td.colSpan || 1, down = td.rowSpan || 1;
+          if(!td.dataset.tcDone){
+            td.dataset.tcDone = "1";
+            if(span === 1 && names[col]) td.setAttribute("data-label", names[col]);
+            if(i === 0 && col === 0 && span === 1 && firstNamed && tr.cells.length > 2 && sec !== t.tFoot) td.classList.add("tc-first");
+          }
+          for(let d = 1; d < down; d++) for(let k = 0; k < span; k++) (taken[r + d] = taken[r + d] || [])[col + k] = true;
+          const empty = !td.textContent.trim() && !td.querySelector("input, select, textarea, button, img, svg, a, canvas, i, span[class]");
+          td.classList.toggle("tc-empty", empty);
+          col += span;
+        });
+      });
+    }
+  }
+  if(!TC_PHONE.matches) return;
+  /* A column name long enough to take two lines must not run into the next row's name: the row is made
+     as tall as its name, measured once per name and width in a hidden copy of the label. */
+  const probe = TC_PROBE || (TC_PROBE = Object.assign(document.createElement("div"), { className:"tc-probe" }));
+  if(!probe.isConnected) document.body.appendChild(probe);
+  for(const td of document.querySelectorAll("table.tbl-cards > tbody > tr > td[data-label], table.tbl-cards > tfoot > tr > td[data-label]")){
+    if(td.classList.contains("tc-wide")) continue;
+    const w = Math.round(td.getBoundingClientRect().width * 0.4 - 8), key = td.dataset.label + "|" + w;
+    if(w > 0 && td.dataset.tcH !== key){
+      if(!(key in TC_H)){ probe.style.width = w + "px"; probe.textContent = td.dataset.label; TC_H[key] = probe.offsetHeight; }
+      td.dataset.tcH = key;
+      td.style.minHeight = TC_H[key] > 20 ? (TC_H[key] + 8) + "px" : "";
+    }
+    /* the phase circles and bars need the card's whole width, or their names run into each other */
+    if(td.scrollWidth > td.clientWidth + 2 || td.querySelector(".wss, .wso-prog, .ws-mini, .wsp")) td.classList.add("tc-wide");
+  }
+}
+let TC_PENDING = false, TC_PROBE = null;
+const TC_H = {};
+function tableCardsSoon(){
+  if(TC_PENDING) return;
+  TC_PENDING = true;
+  setTimeout(() => { TC_PENDING = false; try{ tableCards(); }catch(e){ console.warn("tableCards", e); } }, 0);
+}
+new MutationObserver(tableCardsSoon).observe(document.body, { childList:true, subtree:true });
+TC_PHONE.addEventListener("change", () => {
+  document.querySelectorAll("td.tc-wide").forEach(td => td.classList.remove("tc-wide"));
+  document.querySelectorAll("td[data-tc-h]").forEach(td => { td.style.minHeight = ""; delete td.dataset.tcH; });
+  tableCardsSoon();
+});
 
 boot().then(() => setTimeout(flushQueue, 3000));
 </script>
