@@ -12026,8 +12026,11 @@ function scoringGaps(a){
     var name = i ? "option B" : "option A";
     if(!String(sizes[i] || "").trim()) out.push("Scoring: the size of " + name);
     var row = scores[i] || {};
-    var missing = SCORING_CRITERIA.filter(function(c){ return !String(row[c.k] || "").trim(); }).length;
-    if(missing) out.push("Scoring: " + missing + " criteria not scored for " + name);
+    /* 17 Dec 2026, the owner: "1 criteria not scored" sent people hunting through a wide table -
+       the message names the criteria, unless none has been scored at all. */
+    var missing = SCORING_CRITERIA.filter(function(c){ return !String(row[c.k] || "").trim(); });
+    if(missing.length === SCORING_CRITERIA.length) out.push("Scoring: no criteria scored yet for " + name);
+    else if(missing.length) out.push("Score for " + name + ": " + missing.map(function(c){ return c.label; }).join(" / "));
   });
   /* THE CONCLUSION IS TWO DECISIONS (v3.19.0, 17 Nov 2026, the owner): the anatomical decision AND
      the implant size - the size is asked whatever the decision, unless the anatomy is unsuitable
@@ -28987,6 +28990,36 @@ VIEWS.screening = {
         }
       };
       el.addEventListener("change", h);
+      /* WHILE TYPING (17 Dec 2026, the owner: "Why" stayed on the list of what is missing after it was
+         filled in, because a text field only counted once you left it). The value is taken as you
+         type and the list under the stage follows; saving, the audit and the rest still happen on
+         leaving the field. When the last missing item is filled, the stage is saved and redrawn after
+         a short pause so the confirmation button appears, with the cursor where it was. */
+      if(el.matches("textarea, input[type=text], input:not([type])")){
+        let pause = null;
+        el.addEventListener("input", () => {
+          const [key, field] = el.dataset.anat.split("|");
+          const stage = ANAT_STAGES.find(x => x.k === key);
+          if(!stage || !anatUnlocked(p, key)) return;
+          p.anat[key][field] = el.value;
+          clearTimeout(pause);
+          const box = document.querySelector('[data-missing="' + key + '"]');
+          if(!box) return;
+          const left = stageMissing(p, stage);
+          if(left.length){
+            box.innerHTML = box.innerHTML.replace(/(need: |Still empty: )[\s\S]*$/, "$1") + esc(left.join(", ")) + ".";
+            return;
+          }
+          pause = setTimeout(() => {
+            if(document.activeElement !== el) return;
+            const id = el.id, at = el.selectionStart;
+            h();
+            renderKeepingPlace();
+            const again = id && document.getElementById(id);
+            if(again && again.setSelectionRange) try{ again.setSelectionRange(at, at); }catch(e){}
+          }, 700);
+        });
+      }
     });
 
     /* ---- the borderline comparison ----
@@ -30748,7 +30781,7 @@ function anatStageHtml(p, s, ctReady){
   const datedByOrder = s.kind === "sched" && isStudyArm(studyArmOf(p)) &&
                        !(p.anat.order && p.anat.order.requestedBy);
   if(missing.length && a.status !== "Not required" && s.kind !== "order" && !datedByOrder){
-    inner += '<div class="' + (a.status === "Completed" ? "warn" : "hint") + ' mt-4">' +
+    inner += '<div class="' + (a.status === "Completed" ? "warn" : "hint") + ' mt-4" data-missing="' + s.k + '">' +
       (a.status === "Completed"
         ? '<b>This stage cannot count as completed yet.</b> Still empty: '
         : 'To complete this stage you will need: ') + esc(missing.join(", ")) + '.</div>';
