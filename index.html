@@ -356,6 +356,15 @@ body.ws-mode .nav-card-d{font-size:var(--fs-xs);}
   .ws-prog > .ws-ph{flex:0 0 min(220px, 72vw); scroll-snap-align:start;}
   .ws-ph-t b{white-space:normal;}
   .tm-v{inset:8px;}
+  /* 17 Dec 2026, the owner (a phone video: "you can't see anything, the cards take the whole screen"):
+     the ten screening stages wrapped into five rows of two cards, and with the phases they stayed
+     pinned over two thirds of the screen. Now one row you swipe, like the phases, with the current
+     stage scrolled in (wsShowOpenPhase); the phase cards keep one line under the title. */
+  .scr-rail{flex-wrap:nowrap; scroll-snap-type:x proximity; -webkit-overflow-scrolling:touch; margin-bottom:8px;}
+  .scr-rail .rail-i{flex:0 0 auto; min-width:0; max-width:180px; padding:4px 8px; scroll-snap-align:start;}
+  .ws-ph{padding:8px;}
+  .ws-ph-t small{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .ws-ph-t small.ws-ph-2, .ws-ph-steps{display:none;}
 }
 .chat-sig{font-size:var(--fs-xs); color:var(--muted);}
 .chat-reply{margin:6px 0 0 12px; padding:4px 0 0 8px; border-left:2px solid var(--line-2);}
@@ -19738,6 +19747,16 @@ document.addEventListener("keydown", e => {
    record ever reaches it. */
 const WHATS_NEW = {
   releases: [
+  { version: "3.28.1", date: "17 December 2026", groups: [
+    { h:"The subject page on a phone", items:[
+      "The ten screening stages are one row you swipe sideways, with the current stage in view. Before, they filled most of the screen and the stage itself scrolled in a narrow strip below.",
+      "The five phases above them are lower, with one line under each title.",
+      "Pressing a stage in the row lands on it with its title visible, below the row."
+    ]},
+    { h:"Subject chat", items:[
+      "Tags and reminders offer only Innoventric users. Partner accounts were listed although a tag on them was dropped and a reminder refused."
+    ]}
+  ]},
   { version: "3.28.0", date: "17 December 2026", groups: [
     { h:"A closed screening stage stays closed", items:[
       "A stage marked Completed or Not required is now read-only. To change anything in it, press <b>Reopen</b> (or <b>Bring it back</b>) and give the reason; it is written in the activity history, and the stage needs Done again.",
@@ -42946,7 +42965,9 @@ function chatOfP(p){ return SC.chatOf(p, chatClosedP(p)); }
 function chatSiteCpm(p){ return String(taskCpm(p.siteId) || "").toLowerCase(); }
 function chatActor(){ return { email: myEmailLc(), name: (S.me && S.me.name) || myEmailLc(), roles: myRoles() }; }
 function chatPeople(){
-  return (S.db.users || []).filter(u => u && u.email && String(u.accessType || "").toUpperCase() !== "EXTERNAL")
+  /* `external` from /api/store (17 Dec 2026): the thin list never carried accessType, so partner
+     accounts were offered for tags and reminders that the server then dropped or refused. */
+  return (S.db.users || []).filter(u => u && u.email && !u.external && String(u.accessType || "").toUpperCase() !== "EXTERNAL")
     .slice().sort((a, b) => String(a.name || a.email).localeCompare(String(b.name || b.email)));
 }
 function chatMayWrite(p){
@@ -45096,9 +45117,16 @@ function wsShowOpenPhase(){
   const on = pr.querySelector(".ws-ph.on") || pr.querySelector(".ws-ph.s-active, .ws-ph.s-stop");
   if(on) pr.scrollLeft = Math.max(0, on.offsetLeft - pr.offsetLeft - 8);
 }
+/* The same for the screening rail, one row on a phone (17 Dec 2026): the open stage, else the
+   first one still to do. */
+function wsShowOpenStage(){
+  const r = $(".scr-rail"); if(!r || r.scrollWidth <= r.clientWidth + 1) return;
+  const on = r.querySelector(".rail-i.on") || r.querySelector(".rail-i:not(.done):not(.locked)");
+  if(on) r.scrollLeft = Math.max(0, on.offsetLeft - r.offsetLeft - 8);
+}
 window.addEventListener("resize", () => { if($(".ws-prog")) wsMeasure(); });
 function wsWire(){
-  wsMeasure(); wsShowOpenPhase();
+  wsMeasure(); wsShowOpenPhase(); wsShowOpenStage();
   const b = $("#ws-back"); if(b) b.onclick = () => { WS.active = false; go("overview"); };
   $$("[data-wstab]").forEach(x => x.onclick = () => wsOpen(WS.id, x.dataset.wstab));
 }
@@ -45573,7 +45601,8 @@ document.addEventListener("click", e => {
   if(!anatUnlocked(p, k) && !stageComplete(p, ANAT_STAGES.find(s => s.k === k))) return toast("That stage is locked until the stages before it are finished.", "warn");
   SCR.open = k;
   renderKeepingPlace();
-  setTimeout(() => { const el = $('[data-acc="' + k + '"]'); if(el) el.scrollIntoView({ block:"start" }); }, 50);
+  /* Land below the pinned phases and rail, not under them (17 Dec 2026: on a phone the title was hidden). */
+  wsScrollSoon('[data-acc="' + k + '"]');
 });
 document.addEventListener("click", e => {
   const b = e.target && e.target.closest && e.target.closest("[data-initedit]");
