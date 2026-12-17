@@ -12024,8 +12024,130 @@ function scoringGaps(a){
      the implant size - the size is asked whatever the decision, unless the anatomy is unsuitable
      (there is no size to choose). It used to be asked only for ELIGIBLE. */
   if(!sc.decision) out.push("Scoring: the anatomical decision");
-  if(sc.decision !== "UNSUITABLE" && !String(sc.chosenSize || "").trim()) out.push("Scoring: the recommended implant size");
+  /* AFTER THE DISCUSSION (17 Dec 2026, the owner): "Internal discussion required" is not a
+     conclusion; the final decision after it is - written by a Manager, App Admin or clinic
+     manager through its own route (scoring.final, server-owned). */
+  if(sc.decision === "DISCUSSION" && !finalDecisionOf(sc)) out.push("Scoring: the final decision after the discussion");
+  if(effectiveDecision(sc) !== "UNSUITABLE" && !String(sc.chosenSize || "").trim()) out.push("Scoring: the recommended implant size");
   return out;
+}
+/* ---- THE FINAL DECISION AFTER AN INTERNAL DISCUSSION (17 Dec 2026, the owner) ----------------
+   Suitable or Not suitable, with a required explanation. Stored as scoring.final
+   {decision, reason, by, byName, at, history[]}, written only by
+   POST /api/patients/:id/discussion-decision. Not suitable then behaves exactly as the
+   decision "Anatomically unsuitable" (the subject is cancelled when the stage is confirmed). */
+var FINAL_DECISIONS = [
+  { k:"SUITABLE",     label:"Suitable" },
+  { k:"NOT_SUITABLE", label:"Not suitable" }
+];
+function finalDecisionOf(sc){
+  var f = sc && sc.final;
+  return f && (f.decision === "SUITABLE" || f.decision === "NOT_SUITABLE") && String(f.reason || "").trim() ? f : null;
+}
+/* The decision that counts: a discussion with a final decision reads as that decision. */
+function effectiveDecision(sc){
+  sc = sc || {};
+  if(sc.decision !== "DISCUSSION") return sc.decision || "";
+  var f = finalDecisionOf(sc);
+  return !f ? "DISCUSSION" : f.decision === "SUITABLE" ? "ELIGIBLE" : "UNSUITABLE";
+}
+/* A scored stage held for the discussion: open, the conclusion says discussion, no final
+   decision yet. Its state reads "Waiting for discussion" and the deciders have a task. */
+function discussionPending(p, s){
+  if(!s || !s.scoring) return false;
+  var a = (p && p.anat && p.anat[s.k]) || {};
+  if(a.status === "Completed" || a.status === "Not required") return false;
+  if(suitabilityOf(a.suitability) === SUIT.UNSUITABLE) return false;
+  return effectiveDecision(a.scoring) === "DISCUSSION";
+}
+/* Pure: apply one decision to the stored stage. Returns {scoring} or {error}. */
+function applyFinalDecision(p, stageKey, decision, reason, actor, at){
+  function err(code, message){ return { error: { code: code, message: message } }; }
+  var s = stageByKey(stageKey);
+  if(!s || !s.scoring) return err("BAD_STAGE", "That stage has no anatomical decision.");
+  var a = (p && p.anat && p.anat[s.k]) || {};
+  if(a.status === "Completed" || a.status === "Not required") return err("STAGE_CLOSED", "The stage is closed. Reopen it first.");
+  var sc = a.scoring || {};
+  if(sc.decision !== "DISCUSSION") return err("NOT_DISCUSSION", "The anatomical decision is not \"Internal discussion required\".");
+  if(decision !== "SUITABLE" && decision !== "NOT_SUITABLE") return err("BAD_DECISION", "Choose Suitable or Not suitable.");
+  var why = String(reason || "").replace(/\s+/g, " ").trim().slice(0, 1000);
+  if(why.length < 5) return err("NO_REASON", "Explain the decision.");
+  var out = JSON.parse(JSON.stringify(sc));
+  var prev = out.final;
+  out.final = { decision: decision, reason: why, by: actor.email, byName: actor.name || actor.email, at: at,
+                history: ((prev && prev.history) || []).concat(prev && prev.decision
+                  ? [{ decision: prev.decision, reason: prev.reason, by: prev.by, byName: prev.byName, at: prev.at }] : []).slice(-20) };
+  return { scoring: out };
+}
+
+/* ---- A CLOSED STAGE IS READ-ONLY UNTIL REOPENED (17 Dec 2026, the owner) ---------------------
+   A stage that is Completed or Not required may not be edited without Reopen (or "Bring it
+   back"), which needs a reason and is on record. These are the fields that are NOT the
+   stage's content and stay free: who it is assigned to (Change, logged by the server), the
+   automatic-assignment markers, the reopen/not-required stamps, and on stage 9 the date
+   (changed only through Update order, its own recorded act) and the team, which is often
+   not known until shortly before the procedure. Stage 10 is changed only by Update order. */
+var CLOSED_FREE = { status:1, assignedTo:1, dueDate:1, autoAssignedAt:1, autoAssignChanged:1, completedBy:1,
+                    completionDate:1, reopenedBy:1, reopenedAt:1, reopenReason:1, notRequiredBy:1,
+                    notRequiredAt:1, pmPassConfirmedBy:1, pmPassConfirmedAt:1, skippedByOverride:1 };
+var CLOSED_FREE_SCHED = { team_proctor:1, team_tech1:1, team_tech2:1, team_clinical:1, team_office:1 };
+function stageClosed(a){ return !!a && (a.status === "Completed" || a.status === "Not required"); }
+function closedContent(a, k){
+  var o = {};
+  Object.keys(a || {}).sort().forEach(function(f){
+    if(CLOSED_FREE[f] || (k === "scheduling" && CLOSED_FREE_SCHED[f])) return;
+    var v = pruneEmpty(a[f]);
+    if(v === undefined) return;
+    o[f] = v;
+  });
+  return stableJson(o);
+}
+/* Nothing typed is nothing: "", null, and objects/arrays holding only those. The page lays out
+   an empty scoring sheet ({sizes:["",""], scores:[{},{}], ...}) when it draws a stage, and that
+   is not an edit. Array positions are kept (option A / B), only all-empty arrays go. */
+function pruneEmpty(v){
+  if(v === undefined || v === null || v === "") return undefined;
+  if(Array.isArray(v)){
+    var arr = v.map(pruneEmpty);
+    while(arr.length && arr[arr.length - 1] === undefined) arr.pop();
+    return arr.length ? arr.map(function(x){ return x === undefined ? null : x; }) : undefined;
+  }
+  if(typeof v === "object"){
+    var o = {}, any = false;
+    Object.keys(v).forEach(function(k){ var x = pruneEmpty(v[k]); if(x !== undefined){ o[k] = x; any = true; } });
+    return any ? o : undefined;
+  }
+  return v;
+}
+/* JSON with every object's keys sorted, so two copies of the same stage that differ only in
+   key order (a reply merged in, the server's own copy) read as the same. */
+function stableJson(v){
+  if(Array.isArray(v)) return "[" + v.map(stableJson).join(",") + "]";
+  if(v && typeof v === "object"){
+    return "{" + Object.keys(v).sort().filter(function(k){ return v[k] !== undefined; })
+      .map(function(k){ return JSON.stringify(k) + ":" + stableJson(v[k]); }).join(",") + "}";
+  }
+  return JSON.stringify(v === undefined ? null : v);
+}
+/* The first stage a save would change while it stays closed, or null. A stage leaving
+   Completed is allowed only with a fresh reopen stamp, or when the STORED stage already lacks
+   something it needs (the page withdraws a signature it can no longer stand behind -
+   reconcileStageStatus, e.g. a file rule added after it was signed). */
+function closedStageEdit(existing, next){
+  var ea = (existing && existing.anat) || {}, na = (next && next.anat) || {};
+  for(var i = 0; i < ANAT_STAGES.length; i++){
+    var s = ANAT_STAGES[i];
+    if(s.k === "order") continue;
+    var was = ea[s.k], now = na[s.k] || {};
+    if(!stageClosed(was)) continue;
+    if(stageClosed(now)){
+      if(now.status === was.status && closedContent(was, s.k) !== closedContent(now, s.k)) return { stage: s, why: "EDIT" };
+      continue;
+    }
+    if(was.status === "Completed" && String(now.reopenedAt || "") === String(was.reopenedAt || "") &&
+       !stageMissing(existing, s).length) return { stage: s, why: "REOPEN" };
+  }
+  return null;
 }
 /* The Digital Model's recommendation (16 Nov 2026). */
 var MODEL_NEED = [
@@ -12301,6 +12423,9 @@ function stageState(p, s){
   if(a.status === "Not required") return "Not required";
   if(a.status === "Completed" && stageMissing(p, s).length === 0) return "Completed";
   if(stageRequired(s).length && stageMissing(p, s).length === 0) return "Pending confirmation";
+  /* Held for the internal discussion until a Manager, App Admin or clinic manager decides
+     (17 Dec 2026, the owner). */
+  if(discussionPending(p, s)) return "Waiting for discussion";
   return stageTouched(p, s) ? "In progress" : "Not started";
 }
 /* A stage counts as settled only if it is Not required, or Completed AND populated.
@@ -12789,7 +12914,8 @@ var TRAVEL_SECTIONS = [
 function travelPrepOf(p){
   var t = (p && p.travelPrep) || {};
   return { ticks: t.ticks || {}, sim: t.sim || null, simMarks: t.simMarks || {}, plan: t.plan || null,
-           ready: t.ready || null, history: t.history || [], unitAlerts: t.unitAlerts || [] };
+           ready: t.ready || null, history: t.history || [], unitAlerts: t.unitAlerts || [],
+           preparer: t.preparer || null };
 }
 function travelItem(key){
   var parts = String(key || "").split("."), list = parts[0] === "folder" ? TRAVEL_FOLDER : parts[0] === "equipment" ? TRAVEL_EQUIPMENT : null;
@@ -12819,6 +12945,8 @@ function travelProgress(p){
   total++;
   if(t.plan && TRAVEL_PLANS[t.plan.value] && (t.plan.value !== "other" || String(t.plan.text || "").trim())) done++;
   else missing.push("What happens to the unused units");
+  /* Who prepares the equipment (17 Dec 2026, the owner): one person, required before Ready. */
+  total++; if(t.preparer && t.preparer.email) done++; else missing.push("Who prepares the equipment");
   return { done: done, total: total, missing: missing, ready: !!t.ready };
 }
 /* One action from the route (or the standalone page). Pure: returns {travelPrep} or {error}. */
@@ -12861,6 +12989,12 @@ function applyTravelAction(p, action, actor, at){
     if(a.value === "other" && text.length < 3) return err("NO_TEXT", "Write what happens to the unused units.");
     t.plan = { value: a.value, text: a.value === "other" ? text : "", by: sign.by, byName: sign.byName, at: at };
     hist({ type: "PLAN", key: a.value, label: TRAVEL_PLANS[a.value] + (t.plan.text ? ": " + t.plan.text : "") });
+  }else if(a.type === "PREPARER"){
+    /* The route checks the email is an internal user and passes the name. */
+    var who = String(a.value || "").trim().toLowerCase();
+    if(!who) return err("NO_PREPARER", "Choose who prepares the equipment.");
+    t.preparer = { email: who, name: String(a.text || who).trim().slice(0, 200), by: sign.by, byName: sign.byName, at: at };
+    hist({ type: "PREPARER", key: who, label: "Prepares the equipment: " + t.preparer.name });
   }else if(a.type === "READY"){
     var pr = travelProgress({ travelPrep: t });
     if(pr.missing.length) return err("NOT_DONE", "Still open: " + pr.missing.join("; ") + ".");
@@ -12881,8 +13015,8 @@ function applyTravelAction(p, action, actor, at){
    After the procedure, back at the office. His "Upon returning to the office" table (CLD-U-099)
    and the list he typed, merged without repeating anything - to be completed when he sends the
    full CLD-U-099. Each item: Done or Not relevant (and a comment). "Remind me later" postpones the
-   reminders for the whole list to a date. The person responsible is the team member marked at
-   stage 9 as coming from and returning to the office (anat.scheduling.team_office); reminders go
+   reminders for the whole list to a date. The person responsible is returnOfficeOwnerOf (since
+   17 Dec 2026: the one named to return the equipment, else who prepared it); reminders go
    to them 1 day after the procedure date and then every 2 days, until every item is answered.
    Stored as p.returnOffice, written only by POST /api/patients/:id/return-office. */
 var RETURN_OFFICE = [
@@ -12910,7 +13044,18 @@ var RETURN_OFFICE = [
 ];
 function returnOfficeOf(p){
   var r = (p && p.returnOffice) || {};
-  return { marks: r.marks || {}, remindAt: r.remindAt || null, history: r.history || [], reminders: r.reminders || [] };
+  return { marks: r.marks || {}, remindAt: r.remindAt || null, history: r.history || [], reminders: r.reminders || [],
+           owner: r.owner || null };
+}
+/* Who gets the reminders (17 Dec 2026, the owner): the person named to return the equipment, else
+   the person who prepared it. The stage 9 "comes from and returns to the office" choice is no
+   longer read - older subjects' reminders stop (the owner). {email, name, from} or null. */
+function returnOfficeOwnerOf(p){
+  var o = returnOfficeOf(p).owner;
+  if(o && o.email) return { email: o.email, name: o.name || o.email, from: "returner" };
+  var t = travelPrepOf(p).preparer;
+  if(t && t.email) return { email: t.email, name: t.name || t.email, from: "preparer" };
+  return null;
 }
 function returnOfficeItem(key){
   var parts = String(key || "").split(".");
@@ -12946,6 +13091,14 @@ function applyReturnOfficeAction(p, action, actor, at, today){
     if(today && d <= today) return err("BAD_DATE", "Choose a date after today.");
     r.remindAt = { date: d, by: actor.email, byName: actor.name || actor.email, at: at };
     hist({ type: "REMIND_LATER", label: "Remind me on " + d });
+  }else if(a.type === "OWNER"){
+    /* Who returns the equipment and handles it at the office (17 Dec 2026, the owner): optional,
+       set at the end of the procedure report or on this tab - one value. Blank clears it. The
+       route checks the email is an internal user and passes the name. */
+    var ow = String(a.value || "").trim().toLowerCase();
+    r.owner = ow ? { email: ow, name: String(a.note || ow).trim().slice(0, 200), by: actor.email,
+                     byName: actor.name || actor.email, at: at } : null;
+    hist({ type: "OWNER", label: ow ? "Returns the equipment: " + r.owner.name : "Nobody named to return the equipment" });
   }else if(a.type === "CLEAR_REMIND"){
     r.remindAt = null;
     hist({ type: "CLEAR_REMIND" });
@@ -13022,7 +13175,10 @@ var api = {
   siteNumberHolder: siteNumberHolder,
   hasParts: hasParts, part1Of: part1Of, part1Done: part1Done, waitsOnTeam: waitsOnTeam,
   SUIT: SUIT, suitabilityOf: suitabilityOf, suitabilityOptions: suitabilityOptions,
-  scoringGaps: scoringGaps, MODEL_NEED: MODEL_NEED, modelNeedLabel: modelNeedLabel,
+  scoringGaps: scoringGaps, FINAL_DECISIONS: FINAL_DECISIONS, finalDecisionOf: finalDecisionOf,
+  effectiveDecision: effectiveDecision, discussionPending: discussionPending, applyFinalDecision: applyFinalDecision,
+  stageClosed: stageClosed, closedStageEdit: closedStageEdit, returnOfficeOwnerOf: returnOfficeOwnerOf,
+  MODEL_NEED: MODEL_NEED, modelNeedLabel: modelNeedLabel,
   PRINT_GATE_STAGES: PRINT_GATE_STAGES, printGateApplies: printGateApplies,
   printGateDecision: printGateDecision, printGatePending: printGatePending
 };
@@ -16418,6 +16574,7 @@ const ANAT_STATE_CLS = {
   "Not started":          "p-grey",
   "In progress":          "p-orange",
   "Pending confirmation": "p-blue",
+  "Waiting for discussion": "p-orange",
   "Completed":            "p-green",
   "Not required":         "p-grey"
 };
@@ -16611,6 +16768,11 @@ function stuckWith(p){
     /* After 2.1 the Digital Model waits on the Anatomical evaluation team (v3.19.0). */
     if(AnatStages.waitsOnTeam(p, s)){
       return { who: "Digital model scoring team", email: "", stage: s, label: s.n + ". " + s.label + " — 2.2 scoring",
+               why: "team", overdue: stageOverdue(p, s) };
+    }
+    /* Held for the internal discussion (17 Dec 2026): the managers' decision. */
+    if(AnatStages.discussionPending(p, s)){
+      return { who: "Managers (final decision)", email: "", stage: s, label: s.n + ". " + s.label + " — waiting for discussion",
                why: "team", overdue: stageOverdue(p, s) };
     }
     /* A stage nobody was given IS the CPM's task (10 Nov 2026, the owner) - shown under
@@ -19576,6 +19738,22 @@ document.addEventListener("keydown", e => {
    record ever reaches it. */
 const WHATS_NEW = {
   releases: [
+  { version: "3.28.0", date: "17 December 2026", groups: [
+    { h:"A closed screening stage stays closed", items:[
+      "A stage marked Completed or Not required is now read-only. To change anything in it, press <b>Reopen</b> (or <b>Bring it back</b>) and give the reason; it is written in the activity history, and the stage needs Done again.",
+      "Files can still be added to a closed stage. Who the stage is assigned to can still be changed."
+    ]},
+    { h:"Internal discussion required", items:[
+      "When the anatomical decision is <b>Internal discussion required</b>, the stage waits for a final decision: <b>Suitable</b> or <b>Not suitable</b>, with an explanation. A Manager, an App Admin or a clinic manager records it.",
+      "Until then the stage reads <b>Waiting for discussion</b>, and those who decide have a task on Home and a line in their daily mail. Not suitable works as Anatomically unsuitable: the subject is cancelled when the stage is confirmed.",
+      "A stage with anything filled in now reads <b>In progress</b> everywhere, also in the rail beside the stages."
+    ]},
+    { h:"Who prepares and who returns the equipment", items:[
+      "Travel preparation starts with <b>Who prepares the equipment</b>; it is needed before Ready to travel.",
+      "<b>Who returns the equipment and handles it at the office</b> is optional, at the end of the procedure part of the report and on Return to office (the same answer in both). The Return to office reminders go to that person, or to whoever prepared the equipment.",
+      "Randomization & Scheduling no longer asks who comes from and returns to the office."
+    ]}
+  ]},
   { version: "3.27.0", date: "14 December 2026", groups: [
     { h:"Delivery systems on Stock Overview", items:[
       "Each Delivery System section now has a dashed strip, the way the implants have one: how many are in assembly or QC and at sterilization in OPS, how many are in stock here, and the <b>Total</b>. No more counting the rows.",
@@ -23620,6 +23798,19 @@ function todoItems(){
     sub: "2.1 confirmed by " + (p.anat.model3d.part1.byName || p.anat.model3d.part1.by) + " · " +
          fmtTs(p.anat.model3d.part1.at),
     onOpen: () => { SCR.patientId = p.id; go("screening"); } });
+  /* Final decisions after an internal discussion (17 Dec 2026, the owner): a task for every
+     Manager, App Admin and clinic manager until one of them decides. */
+  if(mayDecideDiscussion()){
+    for(const p of activePatients().filter(p => inPatientScope(p.siteId) && !SM.isOnHold(p))){
+      for(const s of ANAT_STAGES.filter(s => AnatStages.discussionPending(p, s))){
+        const sc = p.anat[s.k].scoring || {};
+        out.push({ ic:"alert", tone:"t-red", view:"screening", patientId:p.id,
+          title: p.patientCode + " — final decision after the discussion (stage " + s.n + ")",
+          sub: s.label + (sc.discussBetween ? " · to decide: " + sc.discussBetween : "") + " · progress is held until you decide",
+          onOpen: () => { SCR.patientId = p.id; SCR.open = s.k; go("screening"); setTimeout(() => askFinalDecision(p, s.k), 0); } });
+      }
+    }
+  }
   const pg = mayDecidePrintGate() ? activePatients().filter(p => inPatientScope(p.siteId) && AnatStages.printGatePending(p)) : [];
   for(const p of pg) out.push({ ic:"alert", tone:"t-red", view:"screening", patientId:p.id,
     title: p.patientCode + " — clinical feasibility to decide",
@@ -28910,9 +29101,11 @@ VIEWS.screening = {
         const sc = a.scoring || {};
         if(!sc.decision) return showWhy("stg-why-" + stage.k,
           "The borderline comparison needs a conclusion before this stage can be confirmed.");
-        if(sc.decision === "DISCUSSION") return showWhy("stg-why-" + stage.k,
-          "This is held for internal discussion. Change the decision once it is resolved.");
-        if(sc.decision !== "UNSUITABLE" && !sc.chosenSize) return showWhy("stg-why-" + stage.k,
+        /* After a discussion the final decision is the one that counts (17 Dec 2026). */
+        const effDec = AnatStages.effectiveDecision(sc);
+        if(effDec === "DISCUSSION") return showWhy("stg-why-" + stage.k,
+          "Waiting for discussion: a Manager, App Admin or clinic manager records the final decision first.");
+        if(effDec !== "UNSUITABLE" && !sc.chosenSize) return showWhy("stg-why-" + stage.k,
           "Choose the recommended implant size.");
       }
       modal("Confirm stage " + stage.n,
@@ -28944,13 +29137,18 @@ VIEWS.screening = {
            disqualify dialog since 2 Oct 2026, so it carries a reason somebody wrote and is
            filed as a screen failure, not a fixed sentence. Cancel the dialog and the stage
            stays as it was: the conclusion and the cancellation are one act. */
-        if(stage.scoring && suitabilityOf(a.suitability) !== SUIT.UNSUITABLE && sc.decision === "UNSUITABLE"){
+        /* "Not suitable" after a discussion is the same act (17 Dec 2026, the owner), with the
+           final decision's explanation as the reason. */
+        const fin = AnatStages.finalDecisionOf(sc);
+        if(stage.scoring && suitabilityOf(a.suitability) !== SUIT.UNSUITABLE && AnatStages.effectiveDecision(sc) === "UNSUITABLE"){
           if(!can("disqualifyPatient")){
             return toast("Only a Clinical PM, Manager or App Admin can confirm a conclusion " +
                          "that the subject is unsuitable.", "bad");
           }
           openDisqualifyDialog(p, { category:"ANATOMY", stage:stageName(stage),
-            reason:"Anatomically unsuitable on the " + stage.label.toLowerCase() + ". ",
+            reason: sc.decision === "DISCUSSION" && fin
+              ? "Not suitable after the internal discussion on the " + stage.label.toLowerCase() + ": " + fin.reason
+              : "Anatomically unsuitable on the " + stage.label.toLowerCase() + ". ",
             onConfirm: () => complete() });
           return;
         }
@@ -28968,7 +29166,7 @@ VIEWS.screening = {
         }
         /* A borderline conclusion IS this stage's size decision, so it becomes the
            stage's size and therefore the operative recommendation. */
-        if(stage.scoring && sc.decision === "ELIGIBLE" && sc.chosenSize) a.size = sc.chosenSize;
+        if(stage.scoring && AnatStages.effectiveDecision(sc) === "ELIGIBLE" && sc.chosenSize) a.size = sc.chosenSize;
 
         afterStageChange(p, stage, "Stage confirmed complete", {
           stateChanges: stage.k + " → Completed by " + S.me.name }, { doneMail:true });
@@ -29016,11 +29214,29 @@ VIEWS.screening = {
     $$("[data-stgundona]").forEach(b => b.onclick = () => {
       const stage = ANAT_STAGES.find(x => x.k === b.dataset.stgundona);
       const a = p.anat[stage.k];
-      a.status = "Not started";
-      a.notRequiredBy = ""; a.notRequiredAt = "";
-      a.pmPassConfirmedBy = ""; a.pmPassConfirmedAt = "";
-      afterStageChange(p, stage, "Stage brought back into the workflow", {
-        stateChanges: stage.k + " → Not started" });
+      /* With a reason since 17 Dec 2026 (the owner): a closed stage opens only with one. */
+      modal("Bring stage " + stage.n + " back",
+        '<p><b>' + esc(stage.label) + '</b> was marked not required by <b>' + esc(a.notRequiredBy || "") +
+        '</b>. Bringing it back opens it for work again.</p>' +
+        '<div class="field"><label class="req" for="undona-why">Reason</label>' +
+          '<textarea id="undona-why" rows="3" placeholder="Why this stage is needed after all"></textarea></div>' +
+        whyBox("undona-err"),
+        '<div class="row"><button class="btn btn-primary" id="undona-go">Bring it back</button>' +
+        '<button class="btn" data-close="1">Cancel</button></div>');
+      $("#undona-go").onclick = () => {
+        const why = ($("#undona-why").value || "").trim();
+        if(why.length < 10) return showWhy("undona-err",
+          "Please give a reason — it is what the next reader of this record will see.");
+        const wasBy = a.notRequiredBy;
+        a.status = "Not started";
+        a.notRequiredBy = ""; a.notRequiredAt = "";
+        a.pmPassConfirmedBy = ""; a.pmPassConfirmedAt = "";
+        a.reopenedBy = S.me.name; a.reopenedAt = nowISO(); a.reopenReason = why;
+        closeModal();
+        afterStageChange(p, stage, "Stage brought back into the workflow", {
+          stateChanges: stage.k + ": Not required (" + (wasBy || "?") + ") → Not started; brought back by " + S.me.name,
+          comments: "Subject " + p.patientCode + " · stage " + stage.n + ". " + stage.label + " · reason: " + why });
+      };
     });
 
     $$("[data-stgreopen]").forEach(b => b.onclick = () => {
@@ -30140,7 +30356,13 @@ function anatStageHtml(p, s, ctReady){
   }
   if(!isOpen) return '<div class="card stage" id="scr-st-' + s.k + '">' + head + '</div>';
 
-  const dis = can("editAnatomical") ? "" : " disabled";
+  /* A CLOSED STAGE IS READ-ONLY (17 Dec 2026, the owner): Completed or Not required, nothing in it
+     changes until Reopen (or Bring it back), with a reason, on record. The server refuses it
+     too (caseService STAGE_CLOSED). Files can still be ADDED; the assignee and stage 9's team
+     stay open (disBase). */
+  const disBase = can("editAnatomical") ? "" : " disabled";
+  const stageIsClosed = AnatStages.stageClosed(a);
+  const dis = stageIsClosed ? " disabled" : disBase;
   const dis0 = dis;
   const f = (field, label, type, opts) => {
     opts = opts || {};
@@ -30193,7 +30415,7 @@ function anatStageHtml(p, s, ctReady){
      could not change stage 3's printer once the request had gone). Everybody else keeps
      the rule above. */
   const assignDis = (mayReassignTasks() && !p.fileLocked) ? ""
-    : s.needsApproval ? ((mayRequestPrint && !a.printApproved) ? dis : " disabled") : dis;
+    : s.needsApproval ? ((mayRequestPrint && !a.printApproved) ? disBase : " disabled") : disBase;
   const assignSelect =
     '<div class="field"><label for="an-' + s.k + '-assignedTo">' +
       (s.needsApproval ? "Printed by" : "Assigned to") + '</label>' +
@@ -30448,12 +30670,16 @@ function anatStageHtml(p, s, ctReady){
           const v = String(a["team_" + t.field] || "");
           const names = teamNames(t.k).filter(isTeamUser);   // app users only, 20 Oct 2026
           return '<div class="field"><label for="an-' + s.k + '-team_' + t.field + '">' + esc(t.label) + '</label>' +
-            '<select id="an-' + s.k + '-team_' + t.field + '" data-anat="' + s.k + '|team_' + t.field + '"' + dis + '>' +
+            /* disBase, not dis (17 Dec 2026): the team is often not known when the stage is
+               confirmed, so it stays open after it - the server allows exactly these. */
+            '<select id="an-' + s.k + '-team_' + t.field + '" data-anat="' + s.k + '|team_' + t.field + '"' + disBase + '>' +
             '<option value="">— not yet —</option>' +
             names.concat(v && !names.includes(v) ? [v] : []).map(n => '<option' + (n === v ? " selected" : "") + '>' + esc(n) + '</option>').join("") +
             '</select></div>';
         }).join("") + '</div>' +
-        (wsOn() ? officePicker(p, s, a, dis) : '') +
+        /* "Comes from and returns to the office" left stage 9 on 17 Dec 2026 (the owner): who
+           prepares the equipment is chosen on Travel preparation, who returns it at the end of
+           the procedure report or on Return to office. */
         f("schedNotes","Notes","textarea") +
         (a.completionDate && !ordered
           ? '<div class="warn">A procedure date is recorded but <b>no products have been ordered</b>. ' +
@@ -30512,6 +30738,11 @@ function anatStageHtml(p, s, ctReady){
     inner += '<div class="warn mt-8"><b>Reopened by ' +
       esc(a.reopenedBy || "") + '</b> · ' + esc(fmtTs(a.reopenedAt)) + '<br>' +
       esc(a.reopenReason) + '</div>';
+  }
+  if(stageIsClosed && s.k !== "order" && can("editAnatomical")){
+    inner += '<div class="hint mt-8">This stage is closed and read-only. ' +
+      (a.status === "Not required" ? 'Bring it back' : 'Reopen it, with a reason,') +
+      ' to change anything. Files can still be added.</div>';
   }
   if(state === "Completed"){
     /* Stages 1-7 have no date field since 6 Oct 2026: this line IS the record of who
@@ -31213,13 +31444,93 @@ function scoringBlock(p, s, dis){
     h += '<div class="field"><label class="req">What has to be decided</label>' +
       '<input type="text" data-scdisc="' + s.k + '" placeholder="e.g. M versus L — which, and why"' +
       ' value="' + esc(sc.discussBetween || "") + '"' + dis + '></div>' +
-      '<div class="warn">Progress is held here until this is resolved and the decision changed.</div>';
+      finalDecisionBlock(p, s, sc);
   }else if(sc.decision === "UNSUITABLE"){
     h += '<div class="warn"><b>The subject will be marked cancelled</b> when this stage is ' +
       'confirmed, with this decision as the reason.</div>';
   }
   return h + '</div></div>';
 }
+/* ---- THE FINAL DECISION AFTER AN INTERNAL DISCUSSION (17 Dec 2026, the owner) ----------------
+   Suitable / Not suitable with a required explanation, by a Manager, App Admin or clinic
+   manager (the server is the authority: discussionDeciders). Stored as scoring.final by
+   POST /api/patients/:id/discussion-decision; Not suitable then reads as "Anatomically
+   unsuitable" (anatStages.effectiveDecision). */
+function mayDecideDiscussion(){
+  if(!S.me || isExternalUser()) return false;
+  if(hasRole("ADMIN") || hasRole("MANAGER")) return true;
+  return idsToEmails(AnatStages.clinicManagersOf(S.db.users || [])).includes(myEmailLc());
+}
+function finalDecisionBlock(p, s, sc){
+  const f = AnatStages.finalDecisionOf(sc);
+  const a = p.anat[s.k] || {};
+  const open = !AnatStages.stageClosed(a) && !p.fileLocked && !SM.isOnHold(p);
+  const btn = (label) => open && mayDecideDiscussion()
+    ? '<div class="row mt-8"><button type="button" class="btn btn-sm' + (f ? '' : ' btn-primary') + '" data-findec="' +
+        esc(p.id + "|" + s.k) + '">' + label + '</button></div>' : '';
+  if(f){
+    const ok = f.decision === "SUITABLE";
+    return '<div class="' + (ok ? "okbox" : "warn") + ' mt-8"><b>Final decision after the discussion: ' +
+      (ok ? 'Suitable' : 'Not suitable') + '</b> — ' + esc(f.byName || f.by) + ', ' + esc(fmtTs(f.at)) + '<br>' +
+      esc(f.reason) +
+      (ok ? '' : '<br><b>The subject will be marked cancelled</b> when this stage is confirmed, with this explanation as the reason.') +
+      btn("Change the final decision") + '</div>';
+  }
+  return '<div class="warn mt-8"><b>Waiting for discussion.</b> Progress is held here until a Manager, an App Admin or a ' +
+    'clinic manager records the final decision — Suitable or Not suitable, with an explanation.' +
+    btn("Record the final decision") + '</div>';
+}
+function askFinalDecision(p, k){
+  const s = ANAT_STAGES.find(x => x.k === k);
+  if(!p || !s || !mayDecideDiscussion()) return;
+  const sc = (p.anat[k] && p.anat[k].scoring) || {};
+  const f = AnatStages.finalDecisionOf(sc);
+  modal("Final decision — " + p.patientCode + " · stage " + s.n,
+    (sc.discussBetween ? '<div class="note mb-12">What had to be decided: <b>' + esc(sc.discussBetween) + '</b></div>' : '') +
+    '<div class="field"><label class="req">Final decision</label>' +
+      AnatStages.FINAL_DECISIONS.map(d => '<label class="check"><input type="radio" name="fd-d" value="' + d.k + '"' +
+        (f && f.decision === d.k ? ' checked' : '') + '><span><b>' + esc(d.label) + '</b>' +
+        (d.k === "NOT_SUITABLE" ? ' — the subject is cancelled when the stage is confirmed' : '') + '</span></label>').join("") +
+    '</div>' +
+    '<div class="field"><label class="req" for="fd-why">Explanation</label>' +
+      '<textarea id="fd-why" rows="4" maxlength="1000">' + esc(f ? f.reason : "") + '</textarea></div>' + whyBox("fd-err"),
+    '<div class="row"><button class="btn btn-primary" id="fd-go">Record the decision</button>' +
+      '<button class="btn" data-close="1">Cancel</button></div>');
+  $("#fd-go").onclick = async () => {
+    const d = ($$('input[name="fd-d"]').find(x => x.checked) || {}).value || "";
+    const reason = $("#fd-why").value.replace(/\s+/g, " ").trim();
+    if(!d) return showWhy("fd-err", "Choose Suitable or Not suitable.");
+    if(reason.length < 5) return showWhy("fd-err", "Explain the decision.");
+    const go = $("#fd-go"); go.disabled = true;
+    try{
+      let scoring;
+      if(S.backend){
+        const out = await api("POST", "/api/patients/" + encodeURIComponent(p.id) + "/discussion-decision",
+                              { stage:k, decision:d, reason });
+        if(out.audit) S.db.logs.unshift(out.audit);
+        scoring = out.scoring;
+      }else{
+        const r = AnatStages.applyFinalDecision(p, k, d, reason, { email:myEmailLc(), name:S.me.name }, nowISO());
+        if(r.error) throw new Error(r.error.message);
+        scoring = r.scoring;
+        logAction("Final decision after the discussion: " + (d === "SUITABLE" ? "SUITABLE" : "NOT SUITABLE") + " - " + p.patientCode,
+          { locationId:p.siteId, highPriority:true, comments: reason });
+      }
+      /* Only the final decision is taken from the reply - what this browser typed in the
+         scoring stays its own (the 2 Sep 2026 rule). */
+      p.anat[k].scoring = Object.assign({}, p.anat[k].scoring || {}, { final: scoring.final });
+      commit(); closeModal(); renderKeepingPlace();
+      toast(d === "SUITABLE" ? "Recorded: suitable. The stage can now be confirmed."
+                             : "Recorded: not suitable. Confirming the stage cancels the subject.", "good");
+    }catch(e){ go.disabled = false; showWhy("fd-err", e.message || "The server refused that."); }
+  };
+}
+document.addEventListener("click", e => {
+  const b = e.target && e.target.closest && e.target.closest("[data-findec]");
+  if(!b) return;
+  const [id, k] = b.dataset.findec.split("|");
+  askFinalDecision(patient(id), k);
+});
 
 /* THE DIGITAL MODEL'S RECOMMENDATION (16 Nov 2026, the owner): is a physical model needed? The
    evaluator chooses, with a short why. Completing the stage then asks the Clinical Manager,
@@ -31905,6 +32216,9 @@ VIEWS.clinical = {
       '<h3 class="m-0 mt-12 mb-6">At the end of the procedure <span class="hint" style="font-weight:400">— optional</span></h3>' +
       PD.POST_CHECKS.map((t, i) => cbox(p, "postChecks", t, i)).join("") +
       tf(p,"postNotes","Post-procedure notes","textarea") +
+      /* Who returns the equipment (17 Dec 2026, the owner): optional, the same value as on the
+         Return to office tab; saved at once through its own route, not the report. */
+      equipmentReturnerField(p) +
       /* Last thing in the last stage, and deliberately AFTER the failure fields: the
          failed unit is one of the answers, so the list cannot be settled before them. */
       wsSecEnd() + wsSec("prod") +
@@ -44838,7 +45152,7 @@ function wsPhaseDetail(p, ph){
     if(ph.state === "na") return [ph.sub, ""];
     if(ph.state === "done") return ["Done", ph.total + " of " + ph.total + " answered"];
     if(ph.state === "todo") return ["After the procedure", ""];
-    const who = String(((p.anat || {}).scheduling || {}).team_office || "");
+    const who = returnOfficeOwnerText(p);
     return [who ? "Responsible: " + who : "Nobody responsible yet", ph.done + " of " + ph.total + " answered"];
   }
   const s = summaryOf(p);
@@ -44895,10 +45209,14 @@ function wsSteps(p, k){
       const done = stageComplete(p, st), open = !done && anatUnlocked(p, st.k);
       const nr = done && a.status === "Not required";
       let state = done ? (nr ? "na" : "done") : open ? "now" : "todo";
-      let status = done ? (nr ? "Not required" : "Done") : open ? (a.status && a.status !== "Not started" ? a.status : "Open, not started") : "Locked until the stages before it are finished";
+      /* The derived state, not the stored word (17 Dec 2026): a stage with anything typed in
+         reads In progress. */
+      const derived = stageState(p, st);
+      let status = done ? (nr ? "Not required" : "Done") : open ? (derived !== "Not started" ? derived : "Open, not started") : "Locked until the stages before it are finished";
       let who = done && a.assignedTo ? assigneeLabel(a.assignedTo) : "";
       if(open){
         if(A.waitsOnTeam(p, st)){ state = "wait"; status = "Waiting for 2.2 scoring"; who = "Digital model scoring team"; }
+        else if(A.discussionPending(p, st)){ state = "wait"; status = "Waiting for discussion"; who = "Managers"; }
         else who = a.assignedTo ? assigneeLabel(a.assignedTo) : cpmWho();
         if(held){ state = "wait"; status = "On hold"; }
         else if(now && now.k === st.k && state === "now" && stuck >= SM.STUCK_DAYS){ state = "stuck"; status += " · stuck " + stuck + " days"; }
@@ -44930,8 +45248,8 @@ function wsSteps(p, k){
     const r = A.returnOfficeOf(p);
     const secs = A.RETURN_OFFICE.map(g => ({ key: g.k, label: g.title, n: g.items.length,
       d: g.items.filter(it => { const m = r.marks[g.k + "." + it[0]]; return m && (m.state === "done" || m.state === "na"); }).length }));
-    const owner = String(((p.anat || {}).scheduling || {}).team_office || "");
-    return wsSectionSteps(secs, ph, blank, owner || "Nobody marked yet (stage 9)", ph.state === "na" ? ph.sub : ph.state === "todo" ? "After the procedure" : "");
+    const owner = returnOfficeOwnerText(p);
+    return wsSectionSteps(secs, ph, blank, owner || "Nobody named yet", ph.state === "na" ? ph.sub : ph.state === "todo" ? "After the procedure" : "");
   }
   if(k === "clinical"){
     const sd = (ph.state === "active" || ph.state === "done") ? stageDone(p) : [false, false, false, false];
@@ -45240,8 +45558,10 @@ function wsScreenRail(p){
     return '<button class="rail-i' + (done ? " done" : "") + (SCR.open === st.k ? " on" : "") + (!open && !done ? " locked" : "") +
       '" data-scrrail="' + st.k + '" title="' + esc(st.n + ". " + st.label) + '">' +
       '<span class="rail-n">' + (done ? "&#10003;" : st.n) + '</span>' +
+      /* The derived state (17 Dec 2026, the owner): In progress as soon as anything is typed,
+         Waiting for discussion while the final decision is outstanding. */
       '<span class="rail-t"><b>' + esc(st.label) + '</b><small>' + esc(done ? (a.status === "Not required" ? "not required" : "complete")
-        : !open ? "locked" : (a.status || "not started").toLowerCase()) + '</small></span></button>';
+        : !open ? "locked" : stageState(p, st).toLowerCase()) + '</small></span></button>';
   }).join("") + '</div>';
 }
 document.addEventListener("click", e => {
@@ -45265,16 +45585,58 @@ document.addEventListener("click", e => {
 /* ---- PRE-PROCEDURE, the two first checks (29 Nov 2026, the owner; optional) ---- */
 const PRE_CHECKS = ["Review and check the devices.", "Review and check that hospital equipment is available."];
 
-/* ---- STAGE 9: who comes from and returns to the office (29 Nov 2026, the owner) ----
-   One of the team chosen above. They are responsible for Return to office and get its reminders. */
-function officePicker(p, s, a, dis){
-  const names = [...new Set(TEAM_LISTS.map(t => String(a["team_" + t.field] || "").trim()).filter(Boolean))];
-  const v = String(a.team_office || "");
-  return '<div class="field" style="max-width:420px"><label for="an-' + s.k + '-team_office">Comes from and returns to the office</label>' +
-    '<select id="an-' + s.k + '-team_office" data-anat="' + s.k + '|team_office"' + dis + '>' +
-    '<option value="">' + (names.length ? "— choose one of the team —" : "— choose the team first —") + '</option>' +
-    names.concat(v && !names.includes(v) ? [v] : []).map(n => '<option' + (n === v ? " selected" : "") + '>' + esc(n) + '</option>').join("") +
-    '</select><div class="hint">Responsible for Return to office after the procedure, and gets its reminders.</div></div>';
+/* ---- WHO PREPARES AND WHO RETURNS THE EQUIPMENT (17 Dec 2026, the owner) ---------------------
+   Replaces stage 9's "comes from and returns to the office". The preparer is chosen at the top
+   of Travel preparation (one person, required before Ready to travel); the returner, optional,
+   at the end of the procedure report or on Return to office - one value, saved at once through
+   POST /api/patients/:id/return-office {type:"OWNER"}. Reminders go to the returner, else the
+   preparer (anatStages.returnOfficeOwnerOf). */
+function internalPeople(){
+  return (S.db.users || []).filter(u => u && u.email && !u.external && String(u.accessType || "").toUpperCase() !== "EXTERNAL")
+    .sort((a, b) => String(a.name || a.email).localeCompare(String(b.name || b.email)));
+}
+function peopleOptions(selected, blank){
+  const sel = String(selected || "").toLowerCase();
+  const list = internalPeople();
+  const known = list.some(u => String(u.email).toLowerCase() === sel);
+  return '<option value="">' + esc(blank) + '</option>' +
+    (sel && !known ? '<option value="' + esc(sel) + '" selected>' + esc(sel) + ' (not a current user)</option>' : '') +
+    list.map(u => '<option value="' + esc(String(u.email).toLowerCase()) + '"' +
+      (String(u.email).toLowerCase() === sel ? ' selected' : '') + '>' + esc(u.name || u.email) + '</option>').join("");
+}
+function equipmentReturnerField(p){
+  if(isExternalUser()) return "";
+  const o = AnatStages.returnOfficeOf(p).owner;
+  const prep = AnatStages.travelPrepOf(p).preparer;
+  return '<div class="field mt-12" style="max-width:460px"><label for="ro-owner-' + esc(p.id) + '">Who returns the equipment and handles it at the office ' +
+      '<span class="hint" style="font-weight:400">— optional</span></label>' +
+    '<select id="ro-owner-' + esc(p.id) + '" data-roowner="' + esc(p.id) + '">' +
+      peopleOptions(o && o.email, prep && prep.email ? "— nobody named: " + (prep.name || prep.email) + " (prepared it) is reminded —"
+                                                     : "— nobody named —") + '</select>' +
+    '<div class="hint">Saved at once. Gets the Return to office reminders' +
+      (o && o.byName ? ' · set by ' + esc(o.byName) + ', ' + esc(fmtTs(o.at)) : '') + '.</div></div>';
+}
+document.addEventListener("change", e => {
+  const el = e.target && e.target.closest && e.target.closest("[data-roowner]");
+  if(!el) return;
+  const p = patient(el.dataset.roowner);
+  if(!p) return;
+  const u = internalPeople().find(x => String(x.email).toLowerCase() === el.value);
+  officeAct(p, { type:"OWNER", value: el.value, note: u ? (u.name || u.email) : "" }, el);
+});
+document.addEventListener("change", e => {
+  const el = e.target && e.target.closest && e.target.closest("[data-tpprep]");
+  if(!el) return;
+  const p = patient(el.dataset.tpprep);
+  if(!p || !el.value) return;
+  const u = internalPeople().find(x => String(x.email).toLowerCase() === el.value);
+  travelAct(p, { type:"PREPARER", value: el.value, text: u ? (u.name || u.email) : "" }, el);
+});
+/* The person the Return to office reminders go to, as words for the screens. */
+function returnOfficeOwnerText(p){
+  const o = AnatStages.returnOfficeOwnerOf(p);
+  if(!o) return "";
+  return (o.name || o.email) + (o.from === "preparer" ? " (prepared the equipment)" : "");
 }
 
 /* ---- report sections (inside the existing four stages) -------------------------------- */
@@ -45380,6 +45742,15 @@ VIEWS.travel = {
     if(!procedureBooked(p) && !isPostProcedure(p)){
       h += '<div class="info">The procedure is not scheduled yet. The list can be started now; it matters once a date is set (stage 9).</div>';
     }
+    /* ---- who prepares the equipment (17 Dec 2026, the owner): first, one person, required
+       before Ready to travel. Changing it after Ready means Take it back first. ---- */
+    h += '<div class="card"><div class="card-bd">' +
+      '<div class="field m-0" style="max-width:460px"><label class="req" for="tp-prep">Who prepares the equipment</label>' +
+        '<select id="tp-prep" data-tpprep="' + esc(p.id) + '"' + dis + '>' +
+          peopleOptions(t.preparer && t.preparer.email, "— choose —") + '</select>' +
+        (t.preparer && t.preparer.byName ? '<div class="hint">Set by ' + esc(t.preparer.byName) + ', ' + esc(fmtTs(t.preparer.at)) +
+          '. If nobody is named to return the equipment, this person gets the Return to office reminders.</div>' : '') +
+      '</div></div></div>';
     /* ---- where it stands ---- */
     h += '<div class="card"><div class="card-hd"><h2>' + (pr.ready ? 'Ready to travel' : 'Getting ready to travel') + '</h2>' +
       '<span class="hint">' + pr.done + ' / ' + pr.total + ' done' + (p.procedureDate ? ' · procedure ' + esc(fmtDate(p.procedureDate)) + ' at ' + esc(locName(p.siteId)) : '') + '</span></div>' +
@@ -45551,13 +45922,16 @@ VIEWS.office = {
     const pr = A.returnOfficeProgress(p);
     const may = !isExternalUser();
     const dis = may ? "" : " disabled";
-    const owner = String(((p.anat || {}).scheduling || {}).team_office || "");
+    /* Since 17 Dec 2026 (the owner): the returner, chosen here or at the end of the report, else
+       the person who prepared the equipment. The stage 9 choice is no longer read. */
+    const owner = returnOfficeOwnerText(p);
     const day = String(p.procedureDate || "").slice(0, 10);
     let h = '<div class="card"><div class="card-hd"><h2>' + (pr.complete ? 'Done' : pr.done + ' of ' + pr.total + ' answered') + '</h2>' +
       '<span class="hint">' + (day ? 'Procedure ' + esc(fmtDate(day)) : 'No procedure date yet') + '</span></div><div class="card-bd">' +
-      (owner ? '<div><b>Responsible:</b> ' + esc(owner) + ' <span class="hint">— came from and returns to the office (stage 9). ' +
-          'Reminded 1 day after the procedure, then every 2 days, until every item is answered.</span></div>'
-        : '<div class="warn">Nobody is marked as coming from and returning to the office. Choose them in stage 9 (Randomization &amp; Scheduling), with the team — they get the reminders.</div>') +
+      equipmentReturnerField(p) +
+      (owner ? '<div class="mt-8"><b>Reminded:</b> ' + esc(owner) + ' <span class="hint">— 1 day after the procedure, then every 2 days, ' +
+          'until every item is answered.</span></div>'
+        : '<div class="warn mt-8">Nobody gets the reminders: nobody is named to return the equipment, and nobody is named as preparing it on Travel preparation.</div>') +
       (r.remindAt ? '<div class="note mt-8">Reminders postponed to <b>' + esc(fmtDate(r.remindAt.date)) + '</b> by ' + esc(r.remindAt.byName) +
           (may ? ' <button class="btn btn-sm" id="ro-clear">Remind as usual</button>' : '') + '</div>' : '') +
       (may && !pr.complete ? '<div class="row mt-8"><span>Remind me later:</span><input type="date" id="ro-date" style="max-width:190px" min="' + esc(localDay()) + '">' +
