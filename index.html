@@ -12099,10 +12099,66 @@ function applyFinalDecision(p, stageKey, decision, reason, actor, at){
    automatic-assignment markers, the reopen/not-required stamps, and on stage 9 the date
    (changed only through Update order, its own recorded act) and the team, which is often
    not known until shortly before the procedure. Stage 10 is changed only by Update order. */
-var CLOSED_FREE = { status:1, assignedTo:1, dueDate:1, autoAssignedAt:1, autoAssignChanged:1, completedBy:1,
+var CLOSED_FREE = { status:1, assignedTo:1, assignLog:1, dueDate:1, autoAssignedAt:1, autoAssignChanged:1, completedBy:1,
                     completionDate:1, reopenedBy:1, reopenedAt:1, reopenReason:1, notRequiredBy:1,
                     notRequiredAt:1, pmPassConfirmedBy:1, pmPassConfirmedAt:1, skippedByOverride:1 };
 var CLOSED_FREE_SCHED = { team_proctor:1, team_tech1:1, team_tech2:1, team_clinical:1, team_office:1 };
+/* WHO GAVE A STAGE TO WHOM, AND WHEN (21 Dec 2026, the owner: a stamp like the one after Done,
+   that appears on its own when a stage is assigned and stays). anat[k].assignLog is a list of
+   { to, from, by, byEmail, at, auto, trigger } - the last one is the stamp, the rest the
+   history. SERVER-OWNED: assignStamps() first puts back what is stored (a browser's copy is
+   never believed, and its stale or local copy must not read as an edit to a closed or held
+   stage), then adds an entry for each stage whose assignee the save changed. An automatic
+   assignment (a new autoAssignedAt) is the System's, with the person whose save carried it
+   as the trigger. A name rewritten to the same person's email (migrateAssignees) is not a
+   change. The page runs the same rule on its own copy so the stamp shows at once, and in the
+   standalone demo, where there is no server. */
+function assignLogOf(a){ return a && Array.isArray(a.assignLog) ? a.assignLog : []; }
+function pushAssign(a, entry){ a.assignLog = assignLogOf(a).concat([entry]); }
+function overrideAssignEntry(record, from, to){
+  return { to: to, from: from || "", by: "System", byEmail: "system", at: record.at || "",
+           auto: true, trigger: record.approvedByName || record.byName || "" };
+}
+function sameAssignee(from, to){
+  from = String(from || "").trim(); to = String(to || "").trim();
+  if(from.toLowerCase() === to.toLowerCase()) return true;
+  return !!from && from.indexOf("@") < 0 && !!to;      // an old name rewritten to its email
+}
+function assignStamps(existing, next, actor, at){
+  if(!next || !next.anat || typeof next.anat !== "object") return [];
+  var made = [];
+  var pa = (existing && existing.anat) || {};
+  next.anat = Object.assign({}, next.anat);
+  ANAT_STAGES.forEach(function(s){
+    var b = next.anat[s.k];
+    if(!b || typeof b !== "object") return;
+    var a = pa[s.k] || {};
+    var log = assignLogOf(a).slice();
+    var from = String(a.assignedTo || "").trim(), to = String(b.assignedTo || "").trim();
+    if(!sameAssignee(from, to)){
+      var auto = !!(to && b.autoAssignedAt && b.autoAssignedAt !== a.autoAssignedAt);
+      var who = (actor && (actor.name || actor.email)) || "";
+      var e = auto
+        ? { to: to, from: from, by: "System", byEmail: "system", at: at, auto: true, trigger: who }
+        : { to: to, from: from, by: who, byEmail: (actor && actor.email) || "", at: at, auto: false, trigger: "" };
+      log.push(e);
+      made.push({ k: s.k, entry: e });
+    }
+    var copy = Object.assign({}, b);
+    if(log.length) copy.assignLog = log; else delete copy.assignLog;
+    next.anat[s.k] = copy;
+  });
+  return made;
+}
+/* What the stage card says under the assignee: the last entry. */
+function assignStampText(e, nameOf){
+  if(!e) return "";
+  nameOf = nameOf || function(x){ return x; };
+  if(!e.to) return "Assignee removed by " + (e.by || "somebody");
+  if(e.auto) return "Assigned automatically by the System" + (e.trigger ? " (triggered by " + e.trigger + ")" : "");
+  return "Assigned by " + (e.by || "somebody");
+}
+
 function stageClosed(a){ return !!a && (a.status === "Completed" || a.status === "Not required"); }
 function closedContent(a, k){
   var o = {};
@@ -12305,6 +12361,8 @@ function stageTouched(p, s){
                    gets one since 6 Oct 2026, and each would otherwise read In progress
                    the moment it opened. */
                 autoAssignedAt:1, autoAssignChanged:1,
+                /* Who gave it and when (21 Dec 2026): a stamp on the task, not work in it. */
+                assignLog:1,
                 /* Set aside by a stage override (26 Oct 2026): a marker on the task,
                    not work in it - the stage is still exactly as unfinished as it was. */
                 skippedByOverride:1 };
@@ -12605,6 +12663,7 @@ function applyStageOverride(p, o){
     var a = p.anat[x.k] = p.anat[x.k] || {};
     var prev = String(a.assignedTo || "").trim();
     a.assignedTo = record.cpm;
+    if(prev.toLowerCase() !== record.cpm.toLowerCase()) pushAssign(a, overrideAssignEntry(record, prev, record.cpm));
     a.dueDate = record.dueDate;
     a.skippedByOverride = { stage: s.k, at: record.at };
     reassigned.push({ k: x.k, prev: prev, next: record.cpm });
@@ -12615,6 +12674,7 @@ function applyStageOverride(p, o){
   if(!String(opened.assignedTo || "").trim() && record.cpm){
     opened.assignedTo = record.cpm;
     opened.autoAssignedAt = record.at;
+    pushAssign(opened, overrideAssignEntry(record, "", record.cpm));
     reassigned.push({ k: s.k, prev: "", next: record.cpm });
   }
   p.stageOverrides = stageOverridesOf(p).concat([record]);
@@ -13190,6 +13250,7 @@ var api = {
   scoringGaps: scoringGaps, FINAL_DECISIONS: FINAL_DECISIONS, finalDecisionOf: finalDecisionOf,
   effectiveDecision: effectiveDecision, discussionPending: discussionPending, applyFinalDecision: applyFinalDecision,
   stageClosed: stageClosed, closedStageEdit: closedStageEdit, returnOfficeOwnerOf: returnOfficeOwnerOf,
+  assignLogOf: assignLogOf, assignStamps: assignStamps, assignStampText: assignStampText, sameAssignee: sameAssignee,
   MODEL_NEED: MODEL_NEED, modelNeedLabel: modelNeedLabel,
   PRINT_GATE_STAGES: PRINT_GATE_STAGES, printGateApplies: printGateApplies,
   printGateDecision: printGateDecision, printGatePending: printGatePending
@@ -25101,6 +25162,7 @@ function askTaskAssignee(p, s){
     a.assignedTo = to;
     if(a.autoAssignedAt){ delete a.autoAssignedAt; }
     a.autoAssignChanged = true;
+    noteAssignment(a, now, to, false);
     announceAssignment(p, s, now, to);
     p.status = recomputeWorkflow(p);
     logAction(to ? "Task reassigned" : "Assignee removed", { locationId:p.siteId, localOnly:true,
@@ -29492,9 +29554,47 @@ function taskCpm(siteId){
   const u = user(id);
   return (u && u.email) || id;
 }
+/* WHO GAVE THIS STAGE, AND WHEN (21 Dec 2026, the owner). The server signs the real entry on save
+   (anatStages.assignStamps, caseService); this is the same entry on this browser's copy so the
+   stamp shows at once, and the only one in the standalone demo. The next load brings the
+   server's. */
+function noteAssignment(a, from, to, auto){
+  if(!a || window.AnatStages.sameAssignee(from, to)) return;
+  const me = S.me ? (S.me.name || S.me.email || "") : "";
+  a.assignLog = window.AnatStages.assignLogOf(a).concat([auto
+    ? { to: to || "", from: from || "", by: "System", byEmail: "system", at: nowISO(), auto: true, trigger: me }
+    : { to: to || "", from: from || "", by: me, byEmail: (S.me && S.me.email) || "", at: nowISO(), auto: false, trigger: "" }]);
+}
+function assignStampHtml(p, s, a){
+  const log = window.AnatStages.assignLogOf(a);
+  if(!log.length) return "";
+  const last = log[log.length - 1];
+  return '<div class="hint" data-assign-stamp="' + esc(s.k) + '">' +
+      esc(window.AnatStages.assignStampText(last)) + (last.at ? ' \u00B7 ' + esc(fmtTs(last.at)) : "") +
+      (log.length > 1 ? ' <button type="button" class="btn btn-sm" data-assign-hist="' + esc(p.id + "|" + s.k) + '">History (' + log.length + ')</button>' : "") +
+    '</div>';
+}
+function showAssignHistory(p, s){
+  const log = window.AnatStages.assignLogOf((p.anat || {})[s.k]).slice().reverse();
+  modal("Stage " + s.n + " of " + p.patientCode + " \u2014 who it was given to",
+    '<div class="tl">' + log.map(e =>
+      '<div class="tl-i"><div class="tl-t">' + esc(fmtTs(e.at)) + '</div>' +
+        '<div><b>' + (e.to ? esc(assigneeLabel(e.to)) : "Nobody") + '</b>' +
+          (e.from ? ' <span class="hint">(was ' + esc(assigneeLabel(e.from)) + ')</span>' : "") + '</div>' +
+        '<div class="hint">' + esc(window.AnatStages.assignStampText(e)) + '</div></div>').join("") + '</div>',
+    '<div class="row"><button class="btn" data-close="1">Close</button></div>');
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-assign-hist]");
+  if(!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const [pid, k] = b.dataset.assignHist.split("|");
+  const pt = patient(pid), st = ANAT_STAGES.find(x => x.k === k);
+  if(pt && st) showAssignHistory(pt, st);
+}, true);
 function autoAssignHint(p, s, a, assignedNow){
   let t = "";
-  if(assignedNow && a.autoAssignedAt){
+  if(assignedNow && a.autoAssignedAt && !window.AnatStages.assignLogOf(a).length){
     t = 'Assigned automatically to the site’s Responsible CPM · ' + esc(fmtTs(a.autoAssignedAt)) +
         '. Change it if somebody else takes it.';
   }else if(!assignedNow && (a.status || "Not started") === "Not started"){
@@ -29534,6 +29634,7 @@ function autoAssignStage(p, next, opts){
   if(!email) return "";
   a.assignedTo = email;
   a.autoAssignedAt = nowISO();
+  noteAssignment(a, "", email, true);
   announceAssignment(p, next, "", email, Object.assign({}, opts, { auto:true }));
   return email;
 }
@@ -30477,6 +30578,7 @@ function anatStageHtml(p, s, ctReady){
                                 : "— nobody yet —") + '</span>' +
         (assignDis ? "" : ' <button class="btn btn-sm" data-task-reassign="' + esc(p.id + "|" + s.k) + '">Change</button>') +
       '</div>' +
+      assignStampHtml(p, s, a) +
       /* Stages 8-10 are given to the patient's CPM as they open (2 Oct 2026). Said here, so
          an empty field is understood, and an automatic name is known to be one. */
       (AUTO_ASSIGN_STAGES.includes(s.k) ? autoAssignHint(p, s, a, assignedNow) : '') +
@@ -31305,6 +31407,7 @@ function openOrderDialog(p){
       const cpm = patientCpm(p, "order");
       if(cpm){
         o.assignedTo = cpm; o.autoAssignedAt = stamp;
+        noteAssignment(o, "", cpm, true);
         /* It used to leave no line at all; an automatic change is the System's (10 Dec 2026). */
         logAction("Task assigned automatically to " + assigneeLabel(cpm), { locationId:p.siteId, system:true, localOnly:true,
           stateChanges:"order → " + cpm, comments:"Subject " + p.patientCode + " · stage 10. Product Order" });
@@ -31730,6 +31833,7 @@ function applyPrintGateLocally(p, g){
     if(a && a.status !== "Completed"){
       const prev = String(a.assignedTo || "");
       a.assignedTo = g.printer; a.printApproved = true;
+      if(!window.AnatStages.sameAssignee(prev, g.printer)) noteAssignment(a, prev, g.printer, false);
       a.printApprovedBy = g.byName || g.by; a.printApprovedAt = at;
       if(prev && prev.toLowerCase() !== String(g.printer).toLowerCase()) announceAssignment(p, ANAT_STAGES.find(s => s.k === "printing"), prev, g.printer);
       else if(!prev) announceAssignment(p, ANAT_STAGES.find(s => s.k === "printing"), "", g.printer);
@@ -42848,27 +42952,192 @@ async function exportCaseFilePDF(p){
 }
 
 /* ============================================================= AUDIT LOG = */
+/* AUDIT TRAIL FILTERS (21 Dec 2026, the owner: "filters by category, so information is found
+   quickly"). The screen reads the WHOLE log on every entry (GET /api/audit/all - /api/store
+   holds only the newest 300 lines); standalone reads S.db.logs. A line has no category of its
+   own, so auditCategory() reads it from the wording; the first rule that matches wins, and
+   the order matters ("QA held batch" is a device line, "Subject disqualified" an approval).
+   Subject and device filters search the line's text: a subject by its code (current or
+   folder code), a device by its serial without -R, so the old and the new label both find it. */
+const AUDIT_CATS = [
+  { k:"approvals", label:"Approvals, hold & cancel",
+    re:/^Approval|on hold|released from hold|hold (request|released)|disqualif|resumed after cancellation|brought back after a cancel|^Subject \S+ cancelled|Procedure cancelled|override|Final decision|Act as/i },
+  { k:"users",     label:"Users & administration",
+    re:/^(Added|Edited|Removed) location|Removed access|access verification|Notification recipient|Signed in|^Updated \S+@|^(Ticked|Unticked) |^Signature|Clinic manager|site number/i },
+  { k:"report",    label:"Procedure report & summary",
+    re:/Procedure report|procedure summary|Procedure team|summary task|Products confirmed|products confirmed|All products recorded|Unused unit|unused unit|Replacement device|Unit selected from a list|Product quantity lowered|missing report|Travel preparation|Return to office|^Took over the procedure/i },
+  { k:"files",     label:"Files & offline",
+    re:/^\S+ filed for |^Image filed|^Source image|presentation filed|file uploaded|offline|on this device|from this device/i },
+  { k:"shipments", label:"Shipments & requests",
+    re:/shipment|^Sent |Arrival|Retroactive move|hand-carr|Taken by hand|Delivery|withdraw|invoice|Shipping|Product order|Inventory contradiction|never having left/i },
+  { k:"devices",   label:"Devices & stock",
+    re:/device|\bunits?\b|batch|QA approved|QA held|QA sent|MRB|rework|label|expiry|expired|Admin correction|obsolete|Allocation|reserv|^Put |^Took |^Recorded|stock|^Note (on|removed)/i },
+  { k:"subjects",  label:"Subjects & screening",
+    re:/subject|Registered|screening|stage|Task (re)?assigned|Assignee|Anatomical|Digital Model|Model printing|Suitability|Stuck|Protocol|chat|Print gate|feasib|Scheduling|order/i }
+];
+function auditCategory(l){
+  const t = String((l && l.action) || "");
+  const c = AUDIT_CATS.find(c => c.re.test(t));
+  return c ? c.k : "other";
+}
+function auditText(l){
+  return [l.action, l.stateChanges, l.comments, l.userName].map(x => String(x || "")).join(" \u00B7 ").toLowerCase();
+}
+const AUD = { all:null, failed:false, limit:200,
+  f:{ cat:"", subject:"", sn:"", person:"", loc:"", from:"", to:"", hi:false, q:"" } };
+function audDay(ts){
+  /* The day as the reader's clock has it, to match the date pickers. */
+  const d = new Date(ts); if(isNaN(d)) return "";
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function audRows(){
+  const s = scopedLocIds();
+  const base = AUD.all || S.db.logs;
+  /* The server already scoped what it sent; the local copy (standalone, or before it came)
+     is scoped here as it always was. */
+  return AUD.all ? base : base.filter(l =>
+    !s || (l.locationId && s.includes(l.locationId)) || l.userName === S.me.name);
+}
+function audFilter(rows){
+  const f = AUD.f;
+  const subj = f.subject ? patient(f.subject) : null;
+  const codes = subj ? [subj.patientCode, subj.folderCode].filter(Boolean).map(c => String(c).toLowerCase()) : [];
+  const codeRe = codes.length ? new RegExp("(^|[^a-z0-9-])(" + codes.map(c => c.replace(/[.*+?^$\{}()|[\]\\]/g, "\\$&")).join("|") + ")(?![a-z0-9-]|-cu)", "i") : null;
+  const sn = f.sn.trim() ? (window.DeviceQr && window.DeviceQr.snKey ? window.DeviceQr.snKey(f.sn.trim()) : f.sn.trim().replace(/-R(\.\d+)?$/i, "")).toLowerCase() : "";
+  const q = f.q.trim().toLowerCase();
+  return rows.filter(l => {
+    if(f.cat && auditCategory(l) !== f.cat) return false;
+    if(f.person && (l.userName || "") !== f.person) return false;
+    if(f.loc && (l.locationId || "") !== f.loc) return false;
+    if(f.hi && !l.highPriority) return false;
+    if(f.from || f.to){
+      const d = audDay(l.timestamp);
+      if(f.from && d < f.from) return false;
+      if(f.to && d > f.to) return false;
+    }
+    if(codeRe || sn || q){
+      const t = auditText(l);
+      if(codeRe && !codeRe.test(t)) return false;
+      if(sn && t.indexOf(sn) < 0) return false;
+      if(q && t.indexOf(q) < 0) return false;
+    }
+    return true;
+  });
+}
+function audActive(){
+  const f = AUD.f;
+  return !!(f.cat || f.subject || f.sn || f.person || f.loc || f.from || f.to || f.hi || f.q);
+}
 VIEWS.audit = {
   title:"Audit Trail",
-  sub:"Everything that has happened, newest first — who did it, where, and what changed.",
+  sub:"Everything that has happened, newest first \u2014 who did it, where, and what changed.",
+  fresh:true,
+  async load(){
+    if(!S.backend) return;
+    try{
+      const all = await api("GET", "/api/audit/all");
+      if(Array.isArray(all)){
+        AUD.all = all.slice().sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)));
+        AUD.failed = false;
+      }
+    }catch(e){ AUD.failed = true; }
+  },
   body(){
     const s = scopedLocIds();
-    const rows = S.db.logs.filter(l =>
-      !s || (l.locationId && s.includes(l.locationId)) || l.userName === S.me.name);
-    if(!rows.length) return '<div class="empty">Nothing logged in your scope yet.</div>';
+    const rows = audRows();
+    const f = AUD.f;
+    const counts = {};
+    rows.forEach(l => { const c = auditCategory(l); counts[c] = (counts[c] || 0) + 1; });
+    const hits = audFilter(rows);
+    const shown = hits.slice(0, AUD.limit);
+    const people = Array.from(new Set(rows.map(l => l.userName).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+    const locIds = Array.from(new Set(rows.map(l => l.locationId).filter(Boolean)))
+      .sort((a, b) => String(locName(a)).localeCompare(String(locName(b))));
+    const subjects = (S.db.patients || []).filter(p => inPatientScope(p.siteId))
+      .slice().sort((a, b) => String(a.patientCode).localeCompare(String(b.patientCode)));
+    const opt = (v, label, cur) => '<option value="' + esc(v) + '"' + (v === cur ? " selected" : "") + '>' + esc(label) + '</option>';
+    const chip = (k, label, n) => '<button type="button" class="stat-chip' + (f.cat === k ? " on" : "") + '" data-aud-cat="' + k + '"' +
+      ' aria-pressed="' + (f.cat === k) + '"><span class="n">' + n + '</span><span class="l">' + esc(label) + '</span></button>';
+    const quick = (d, label) => '<button type="button" class="btn btn-sm" data-aud-days="' + d + '">' + label + '</button>';
+
     return (s ? '<div class="info">You see your own actions plus everything at ' +
         esc(s.map(locName).join(", ")) + '.</div>' : "") +
+      (AUD.failed ? '<div class="warn mb-12">The full log could not be read just now, so this shows only the newest lines this page holds. ' +
+        'Open the screen again to retry.</div>' : "") +
+      (S.backend && !AUD.all && !AUD.failed ? '<div class="hint mb-8">Reading the whole log\u2026</div>' : "") +
+      '<div class="card mb-12"><div class="card-bd">' +
+        '<div class="chip-wrap mb-12">' + chip("", "All", rows.length) +
+          AUDIT_CATS.map(c => counts[c.k] ? chip(c.k, c.label, counts[c.k]) : "").join("") +
+          (counts.other ? chip("other", "Other", counts.other) : "") +
+        '</div>' +
+        '<div class="grid g4">' +
+          '<div class="field"><label for="aud-subject">Subject</label><select id="aud-subject">' + opt("", "Any subject", f.subject) +
+            subjects.map(p => opt(p.id, p.patientCode, f.subject)).join("") + '</select></div>' +
+          '<div class="field"><label for="aud-sn">Device serial</label><input type="text" id="aud-sn" value="' + esc(f.sn) +
+            '" placeholder="Type or scan" autocomplete="off"></div>' +
+          '<div class="field"><label for="aud-person">Who</label><select id="aud-person">' + opt("", "Anybody", f.person) +
+            people.map(n => opt(n, n, f.person)).join("") + '</select></div>' +
+          '<div class="field"><label for="aud-loc">Location</label><select id="aud-loc">' + opt("", "Anywhere", f.loc) +
+            locIds.map(id => opt(id, locName(id), f.loc)).join("") + '</select></div>' +
+          '<div class="field"><label for="aud-from">From</label><input type="date" id="aud-from" value="' + esc(f.from) + '"></div>' +
+          '<div class="field"><label for="aud-to">To</label><input type="date" id="aud-to" value="' + esc(f.to) + '"></div>' +
+          '<div class="field"><label for="aud-q">Search the text</label><input type="text" id="aud-q" value="' + esc(f.q) +
+            '" placeholder="Any word" autocomplete="off"></div>' +
+          '<div class="field"><label>&nbsp;</label><label class="check"><input type="checkbox" id="aud-hi"' + (f.hi ? " checked" : "") +
+            '><span>High priority only</span></label></div>' +
+        '</div>' +
+        '<div class="row" style="flex-wrap:wrap;gap:6px">' + quick(0, "Today") + quick(7, "Last 7 days") + quick(30, "Last 30 days") +
+          '<span class="hint" id="aud-count">' + (hits.length === rows.length ? rows.length + " lines"
+            : hits.length + " of " + rows.length + " lines") + '</span>' +
+          (audActive() ? '<button type="button" class="btn btn-sm" id="aud-clear">Clear filters</button>' : "") +
+        '</div>' +
+      '</div></div>' +
+      (!rows.length ? '<div class="empty">Nothing logged in your scope yet.</div>' :
+       !hits.length ? '<div class="empty">No line matches these filters.</div>' :
       '<div class="card"><div class="card-bd"><div class="tl">' +
-      rows.slice(0,220).map(l =>
+      shown.map(l =>
         '<div class="tl-i' + (l.highPriority ? " hi" : "") + '">' +
-          '<div class="tl-t">' + esc(fmtTs(l.timestamp)) + ' · ' + esc(l.userName) +
-            ' · ' + esc((ROLES[l.role] || {label:l.role}).label) +
-            (l.locationId ? ' · ' + esc(locName(l.locationId)) : "") +
-            (l.highPriority ? ' · <b style="color:var(--bad-fg)">HIGH PRIORITY</b>' : "") + '</div>' +
+          '<div class="tl-t">' + esc(fmtTs(l.timestamp)) + ' \u00B7 ' + esc(l.userName) +
+            ' \u00B7 ' + esc((ROLES[l.role] || {label:l.role}).label) +
+            (l.locationId ? ' \u00B7 ' + esc(locName(l.locationId)) : "") +
+            (l.highPriority ? ' \u00B7 <b style="color:var(--bad-fg)">HIGH PRIORITY</b>' : "") + '</div>' +
           '<div><b>' + esc(l.action) + '</b></div>' +
           (l.stateChanges ? '<div class="hint mono">' + esc(l.stateChanges) + '</div>' : "") +
           (l.comments ? '<div class="hint">' + esc(l.comments) + '</div>' : "") +
-        '</div>').join("") + '</div></div></div>';
+        '</div>').join("") + '</div>' +
+        (hits.length > shown.length ? '<div class="row mt-8"><button type="button" class="btn" id="aud-more">Show ' +
+          Math.min(200, hits.length - shown.length) + ' more (' + (hits.length - shown.length) + ' not shown)</button></div>' : "") +
+      '</div></div>');
+  },
+  wire(){
+    const f = AUD.f;
+    const redraw = () => { AUD.limit = 200; renderKeepingPlace(); };
+    $$("[data-aud-cat]").forEach(b => b.onclick = () => { f.cat = b.dataset.audCat; redraw(); });
+    [["aud-subject", "subject"], ["aud-person", "person"], ["aud-loc", "loc"], ["aud-from", "from"], ["aud-to", "to"]]
+      .forEach(([id, k]) => { const el = $("#" + id); if(el) el.onchange = () => { f[k] = el.value; redraw(); }; });
+    const hi = $("#aud-hi"); if(hi) hi.onchange = () => { f.hi = hi.checked; redraw(); };
+    /* Typed filters redraw after a pause, and keep the caret where it was. */
+    [["aud-sn", "sn"], ["aud-q", "q"]].forEach(([id, k]) => {
+      const el = $("#" + id); if(!el) return;
+      let t = null;
+      el.oninput = () => {
+        clearTimeout(t);
+        t = setTimeout(() => {
+          f[k] = el.value; const pos = el.selectionStart;
+          redraw();
+          const again = $("#" + id);
+          if(again){ again.focus(); try{ again.setSelectionRange(pos, pos); }catch(e){} }
+        }, 350);
+      };
+    });
+    $$("[data-aud-days]").forEach(b => b.onclick = () => {
+      const d = new Date(); f.to = audDay(d.toISOString());
+      d.setDate(d.getDate() - Number(b.dataset.audDays)); f.from = audDay(d.toISOString());
+      redraw();
+    });
+    const c = $("#aud-clear");
+    if(c) c.onclick = () => { AUD.f = { cat:"", subject:"", sn:"", person:"", loc:"", from:"", to:"", hi:false, q:"" }; redraw(); };
+    const m = $("#aud-more"); if(m) m.onclick = () => { AUD.limit += 200; renderKeepingPlace(); };
   }
 };
 
