@@ -19811,6 +19811,22 @@ document.addEventListener("keydown", e => {
    record ever reaches it. */
 const WHATS_NEW = {
   releases: [
+  { version: "3.29.0", date: "21 December 2026", groups: [
+    { h:"Finding things in the Audit Trail", items:[
+      "The Audit Trail now holds the whole history, not only the latest lines.",
+      "Filter it by category (Subjects & screening, Procedure report & summary, Devices & stock, Shipments & requests, Approvals, hold & cancel, Users & administration, Files & offline), by subject, by device serial, by who did it, by location, by dates, high priority only, or any word. A serial finds the unit before and after rework.",
+      "The count shows how many lines match; <b>Clear filters</b> starts again."
+    ]},
+    { h:"Who assigned a stage, and when", items:[
+      "Under the name a screening stage is assigned to, the stage now says who assigned it and when, or that the System did. It stays there, as the line after Done does.",
+      "<b>History</b> beside it lists every earlier assignment and removal.",
+      "Stages assigned before this version show what the activity history recorded."
+    ]},
+    { h:"What a stage still needs", items:[
+      "A scoring sheet names the criteria still to score instead of counting them.",
+      "The list of what is missing follows what you type. When the last item is filled in, the confirm button appears without leaving the field."
+    ]}
+  ]},
   { version: "3.28.1", date: "17 December 2026", groups: [
     { h:"The subject page on a phone", items:[
       "The ten screening stages are one row you swipe sideways, with the current stage in view. Before, they filled most of the screen and the stage itself scrolled in a narrow strip below.",
