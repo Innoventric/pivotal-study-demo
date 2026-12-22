@@ -19811,6 +19811,14 @@ document.addEventListener("keydown", e => {
    record ever reaches it. */
 const WHATS_NEW = {
   releases: [
+  { version: "3.30.0", date: "22 December 2026", groups: [
+    { h:"The Audit Trail says what happened", items:[
+      "Each line is a sentence: who did what, in which stage and for which subject, instead of a field name and a code. Older lines read this way too.",
+      "When a field of a screening stage is changed, the line also says what it was before. This starts with changes made from this version on.",
+      "<b>As recorded</b> under a line shows the exact text that was stored. Nothing in the stored history was changed.",
+      "Searching the text finds the words on the screen as well as the stored text."
+    ]}
+  ]},
   { version: "3.29.0", date: "21 December 2026", groups: [
     { h:"Finding things in the Audit Trail", items:[
       "The Audit Trail now holds the whole history, not only the latest lines.",
