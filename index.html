@@ -28991,6 +28991,11 @@ VIEWS.screening = {
 
     /* Every stage field writes straight through, then the status is re-derived. */
     $$("[data-anat]").forEach(el => {
+      /* What the field held before, for the audit line. Kept here because the value is taken
+         into the record while it is being typed, before this change is ever heard. */
+      const held = () => String(el.type === "checkbox" ? el.checked : el.value);
+      const auditCut = s => s.length > 300 ? s.slice(0, 299) + "\u2026" : s;
+      let was = held();
       const h = () => {
         const [key, field] = el.dataset.anat.split("|");
         if(!anatUnlocked(p, key)) return;
@@ -29050,9 +29055,11 @@ VIEWS.screening = {
         if(rec.size){ p.unicaSize = rec.size; p.dsSize = dsForUnica(rec.size); }
         p.status = recomputeWorkflow(p);
         logAction("Anatomical evaluation updated", { locationId:p.siteId,
-          stateChanges: key + "." + field + " = " + String(a[field]).slice(0,60) +
+          stateChanges: key + "." + field + " = " + auditCut(String(a[field])) +
+            (was === String(a[field]) ? "" : was ? " (was: " + auditCut(was) + ")" : " (was empty)") +
             (before.status === p.status ? "" : "; status → " + PT_STATUS[p.status].label),
           comments:"Subject " + p.patientCode });
+        was = held();
         commit();
         schedulePatientSave(p);
         flashSaved();
@@ -42999,6 +43006,185 @@ function auditCategory(l){
 function auditText(l){
   return [l.action, l.stateChanges, l.comments, l.userName].map(x => String(x || "")).join(" \u00B7 ").toLowerCase();
 }
+/* WHAT HAPPENED, IN WORDS (22 Dec 2026, the owner: "model3d.assignedTo = name@..." says nothing to
+   a reader). auditStory() turns a stored line into a headline, a sentence and the details that
+   belong to it, when it is SHOWN. The stored line is never touched - the log is append-only -
+   so lines written long ago read well too, and "As recorded" under a reworded line still shows
+   exactly what was stored. A line no rule knows is shown as it always was, with only the codes
+   in it (a unit status, a subject status, an email) replaced by their names. */
+const AUD_FIELDS = {
+  assignedTo:"Assigned to", dueDate:"Due date", suitability:"Anatomical suitability",
+  challengeReason:"What makes the anatomy challenging", unsuitableReason:"Why the subject is not suitable",
+  size:"Recommended implant size", altSize:"Alternative size", angle:"Recommended implantation angle",
+  simAngle:"Simulator angle", pmPresent:"Pacemaker present", pmLeads:"Number of pacemaker leads",
+  pmCrossingAngle:"Pacemaker crossing angle", modelNeed:"Physical model recommendation",
+  modelNeedWhy:"Why (physical model recommendation)", strategy:"Final implant strategy",
+  estDate:"Estimated completion date", actualDate:"Actual completion date", completionDate:"Completion date",
+  completedBy:"Completed by", eligibleByInnoventric:"Clinical suitability approved by Innoventric",
+  committeeApproval:"Eligibility committee approval", studyArm:"Randomization allocation",
+  schedNotes:"Scheduling notes", hospital:"Hospital", physician:"Physician",
+  shippingDest:"Shipping destination", requestedDate:"Requested delivery date", accessories:"Accessories",
+  approvedBy:"Approved by", qtyUnica:"Number of implants", qtyDs:"Number of delivery systems",
+  simulator:"Simulator travels with the order", leadApron:"Lead apron travels with the order"
+};
+function audFieldName(stage, field){
+  if(field === "completionDate" && stage.k === "scheduling") return "Procedure date";
+  if(field === "completionDate" && stage.k === "approvals") return "Decision date";
+  if(field === "size" && stage.final) return "Final recommended implant size";
+  if(field === "assignedTo" && stage.needsApproval) return "Printed by";
+  if(Object.prototype.hasOwnProperty.call(AUD_FIELDS, field)) return AUD_FIELDS[field];
+  for(const base of ["angle", "pmCrossingAngle"])
+    for(const x of ANGLE_FIELDS)
+      if(angleKey(base, x) === field)
+        return (base === "angle" ? (stage.final ? "Final recommended implantation angle" : "Recommended implantation angle")
+                                 : AUD_FIELDS[base]) + " (" + x.label + ")";
+  const t = TEAM_LISTS.find(t => "team_" + t.field === field);
+  return t ? "Procedure team \u2014 " + t.label : "";
+}
+function audValue(field, v){
+  const s = String(v == null ? "" : v).trim();
+  if(!s) return "";
+  if(s === "true") return "Yes";
+  if(s === "false") return "No";
+  if(field === "assignedTo") return s === "nobody" ? "" : assigneeLabel(s);
+  if(field === "studyArm") return (STUDY_ARMS.find(x => x.k === s) || { label:s }).label;
+  if(field === "modelNeed") return window.AnatStages.modelNeedLabel(s) || s;
+  if(/^\d{4}-\d{2}-\d{2}(T|$)/.test(s)) return fmtDate(s);
+  if(/^(angle|pmCrossingAngle)[A-Z]/.test(field) && /^\d+$/.test(s)) return s + "\u00B0";
+  return s;
+}
+/* The codes that slip into otherwise readable lines. */
+function audPlain(text){
+  return String(text || "")
+    .replace(/[^\s@,;:()|]+@[^\s@,;:()|]+\.[a-z]{2,}/gi, m => assigneeLabel(m))
+    /* A one-word code only beside an arrow: "Sent X for REWORK" is a sentence, not a code. */
+    .replace(/\b[A-Z]+(?:_[A-Z0-9]+)+\b|\b[A-Z]{4,}(?= \u2192)|\u2192 [A-Z]{4,}\b/g, m => {
+      const k = m.replace("\u2192 ", "");
+      return Object.prototype.hasOwnProperty.call(DEV_STATUS, k) ? m.replace(k, () => DEV_STATUS[k].label) : m;
+    })
+    .replace(/^\u2192 /, "Now: ")
+    .replace(/^Procedure summary (OPEN|CLOSED|null|undefined)$/, (m, s) =>
+      s === "OPEN" ? "The procedure summary is open" : s === "CLOSED" ? "The procedure summary is closed" : "There is no procedure summary")
+    .replace(/^submitted = true$/, "The report was submitted")
+    .replace(/^fileLocked = true\b/, "The report was locked");
+}
+function audSubjectStatus(k){ return (PT_STATUS[k] || { label:k }).label; }
+/* "Subject X · stage 2. Label · reason: ..." -> the subject, and whatever is not already said. */
+function audComment(comments){
+  const all = String(comments || "").split(" \u00B7 ");
+  const m = /^(?:Subject|Patient) (.+)$/.exec(all[0]);
+  if(!m) return { code:"", rest:audPlain(comments) };
+  /* An unsuitable finding is written as "... · 2. Label — why". */
+  const rest = all.slice(1).map(x => {
+    const s = /^(?:stage )?\d+\. [^\u2014]*?(?: \u2014 (.*))?$/.exec(x);
+    return s ? (s[1] ? "Reason: " + s[1] : "") : x.replace(/^reason: /, "Reason: ");
+  });
+  return { code:m[1], rest:audPlain(rest.filter(Boolean).join(" \u00B7 ")) };
+}
+function auditStory(l){
+  const action = String(l.action || ""), sc = String(l.stateChanges || "");
+  const who = l.userName || "Somebody", c = audComment(l.comments);
+  const same = { title:audPlain(action), text:audPlain(sc), note:audPlain(l.comments), reworded:false };
+  const done = (title, text, note) => ({ title, text, note:note === undefined ? c.rest : note, reworded:true });
+  const stageOf = k => ANAT_STAGES.find(s => s.k === k);
+  const forSubj = c.code ? " for subject " + c.code : "", ofSubj = c.code ? " of subject " + c.code : "";
+  const statusNow = s => s ? " The subject\u2019s status became \u201C" + s + "\u201D." : "";
+  let m;
+
+  /* A person given a stage, or taken off it - four shapes, old and new. */
+  let k = "", to = null, from = null, due = "";
+  if((m = /^(\w+)\.assignedTo: (.*?) \u2192 (.*)$/.exec(sc))){ k = m[1]; from = m[2]; to = m[3]; }
+  else if((m = /^(\w+)\.assignedTo = (.*?)(?: \(was (.*?)\))?(?:; status \u2192 .*)?$/.exec(sc))){ k = m[1]; to = m[2]; from = m[3] === undefined ? null : m[3]; }
+  else if(/^Task assigned /.test(action) && (m = /^(\w+) \u2192 (\S+)(?: \(due (.*?)\))?$/.exec(sc))){ k = m[1]; to = m[2]; due = m[3] || ""; }
+  if(k && stageOf(k)){
+    const st = "stage " + stageName(stageOf(k)) + ofSubj;
+    const now = audValue("assignedTo", to), was = from === null ? null : audValue("assignedTo", from);
+    if(!now) return done("Assignee removed \u2014 " + stageName(stageOf(k)),
+      who + " removed " + (was || "the person assigned") + " from " + st + ". Nobody is assigned to it now.");
+    const auto = l.role === "SYSTEM" || /^Task assigned automatically/.test(action);
+    return done((was ? "Stage reassigned to " : "Stage assigned to ") + now + " \u2014 " + stageName(stageOf(k)),
+      (auto ? "The System automatically assigned " : who + " assigned ") + st + " to " + now +
+      (was ? ", instead of " + was : was === "" ? "; nobody was assigned before" : "") + "." +
+      (due ? " Due " + fmtDate(due) + "." : ""));
+  }
+
+  /* One field of a stage. */
+  if(action === "Anatomical evaluation updated" && (m = /^(\w+)\.(\w+) = ([^]*)$/.exec(sc))){
+    const stage = stageOf(m[1]), name = stage && audFieldName(stage, m[2]);
+    if(name){
+      let v = m[3], status = "", was = null, x;
+      if((x = /^([^]*); status \u2192 (.*)$/.exec(v))){ v = x[1]; status = x[2]; }
+      if((x = /^([^]*) \(was: ([^]*)\)$/.exec(v))){ v = x[1]; was = audValue(m[2], x[2]); }
+      else if((x = /^([^]*) \(was empty\)$/.exec(v))){ v = x[1]; was = ""; }
+      const now = audValue(m[2], v), q = s => "\u201C" + s + "\u201D", at = " in stage " + stageName(stage) + ofSubj;
+      return done("\u201C" + name + "\u201D" + (now ? (was ? " changed" : " recorded") : " cleared") + " \u2014 " + stageName(stage),
+        who + (now ? (was ? " changed " + q(name) + " from " + q(was) + " to " + q(now) : " set " + q(name) + " to " + q(now))
+                   : " cleared " + q(name) + (was ? " (it was " + q(was) + ")" : "")) + at + "." + statusNow(status));
+    }
+  }
+
+  if(action === "Screening material updated" && (m = /^(\w+) = (not received|received)(?:; status \u2192 (.*))?$/.exec(sc))){
+    const step = SCREENING_STEPS.find(s => s.k === m[1]);
+    if(step) return done(step.label + (m[2] === "received" ? " received" : " marked not received"),
+      who + " marked the screening item \u201C" + step.label + "\u201D as " + m[2] + forSubj + "." + statusNow(m[3]));
+  }
+
+  /* What was done to a whole stage. */
+  if((m = /^(\w+)(?: \u2192 |: | 3\.1 )/.exec(sc)) && stageOf(m[1])){
+    const s = stageName(stageOf(m[1])), st = "stage " + s + ofSubj, rest = sc.slice(m[1].length);
+    let x;
+    if(/^ \u2192 Completed; suitability review opened$/.test(rest)) return done("Stage completed, subject NOT SUITABLE \u2014 " + s,
+      who + " completed " + st + " with the finding that the subject is not suitable. A discussion was opened, and the later stages wait for its decision.");
+    if(/^ \u2192 Completed by /.test(rest)) return done("Stage completed \u2014 " + s, who + " confirmed that " + st + " is finished.");
+    if((x = /^ \u2192 Not required by [^;]*(?:; (.*))?$/.exec(rest))) return done("Stage marked not required \u2014 " + s,
+      who + " marked " + st + " as not required, so the pathway goes on without it." +
+      (x[1] ? " " + who + " " + audPlain(x[1]) + "." : ""));
+    if((x = /^: Not required \((.*?)\) \u2192 Not started; brought back by /.exec(rest))) return done("Stage brought back \u2014 " + s,
+      who + " brought back " + st + ", which had been marked not required" + (x[1] !== "?" ? " by " + x[1] : "") + ". It is open for work again.");
+    if((x = /^: Completed \((.*), (.*?)\) \u2192 In progress; reopened by /.exec(rest))) return done("Stage REOPENED \u2014 " + s,
+      who + " reopened " + st + " for changes. It had been completed" + (x[1] !== "?" ? " by " + x[1] : "") +
+      (x[2] !== "?" ? " on " + x[2] : "") + ".");
+    if((x = /^ 3\.1 requested by .*? for (.*)$/.exec(rest))) return done("Model printing requested \u2014 " + s,
+      who + " asked " + audPlain(x[1]) + " to print the physical model in " + st + ".");
+    if(/^ 3\.1 request withdrawn by /.test(rest)) return done("Model print request WITHDRAWN \u2014 " + s,
+      who + " withdrew the request to print the physical model in " + st + ".");
+  }
+
+  /* The server's own line for a saved subject. */
+  if((m = /^Subject updated: (.*)$/.exec(action)) && sc){
+    const parts = sc.split(" | ").map(p => {
+      const a = /^status (\S+) \u2192 (\S+)$/.exec(p);
+      if(a) return "Subject status: " + (a[1] === "-" ? "none" : audSubjectStatus(a[1])) + " \u2192 " + (a[2] === "-" ? "none" : audSubjectStatus(a[2]));
+      return /^\d+\. /.test(p) ? "Stage " + p : p;
+    });
+    return done("Progress of subject " + m[1], parts.join(". ") + ".", audPlain(l.comments));
+  }
+  if((m = /^Subject registered: (.*)$/.exec(action)) && sc === "created")
+    return done("Subject registered: " + m[1], who + " created the record of subject " + m[1] + ".", audPlain(l.comments));
+
+  /* Users & administration. */
+  if((m = /^Updated (\S+@\S+) as /.exec(action)) && /^role = /.test(sc)){
+    const head = sc.slice(7).split(/([;,\u00B7 ].*)/), roles = head[0].split("+").map(r => (ROLES[r] || { label:r }).label).join(" + ");
+    return done("User updated: " + assigneeLabel(m[1]), who + " saved the user " + assigneeLabel(m[1]) +
+      " with the role " + roles + audPlain(head.slice(1).join("")) + ".", audPlain(l.comments));
+  }
+  if((m = /^(Ticked|Unticked) (.*) for (\S+@\S+)$/.exec(action))){
+    const off = /; taken off (\S+)$/.exec(sc), on = m[1] === "Ticked";
+    return done("\u201C" + m[2] + "\u201D turned " + (on ? "on" : "off") + " for " + assigneeLabel(m[3]),
+      who + " turned " + (on ? "on" : "off") + " \u201C" + m[2] + "\u201D for " + assigneeLabel(m[3]) + " in Roles & notifications." +
+      (off ? " It was taken off " + assigneeLabel(off[1]) + "." : ""), audPlain(l.comments));
+  }
+  same.reworded = same.title !== action || same.text !== sc || same.note !== String(l.comments || "");
+  return same;
+}
+function auditLineHtml(l){
+  const s = auditStory(l);
+  return '<div><b>' + esc(s.title) + '</b></div>' +
+    (s.text ? '<div>' + esc(s.text) + '</div>' : "") +
+    (s.note ? '<div class="hint">' + esc(s.note) + '</div>' : "") +
+    (s.reworded ? '<details class="hint"><summary>As recorded</summary><div class="mono">' +
+      [l.action, l.stateChanges, l.comments].filter(Boolean).map(esc).join("<br>") + '</div></details>' : "");
+}
 const AUD = { all:null, failed:false, limit:200,
   f:{ cat:"", subject:"", sn:"", person:"", loc:"", from:"", to:"", hi:false, q:"" } };
 function audDay(ts){
@@ -43035,7 +43221,11 @@ function audFilter(rows){
       const t = auditText(l);
       if(codeRe && !codeRe.test(t)) return false;
       if(sn && t.indexOf(sn) < 0) return false;
-      if(q && t.indexOf(q) < 0) return false;
+      /* Any word on the screen is found, as well as any word in the stored line. */
+      if(q && t.indexOf(q) < 0){
+        const w = auditStory(l);
+        if([w.title, w.text, w.note].join(" \u00B7 ").toLowerCase().indexOf(q) < 0) return false;
+      }
     }
     return true;
   });
@@ -43117,9 +43307,7 @@ VIEWS.audit = {
             ' \u00B7 ' + esc((ROLES[l.role] || {label:l.role}).label) +
             (l.locationId ? ' \u00B7 ' + esc(locName(l.locationId)) : "") +
             (l.highPriority ? ' \u00B7 <b style="color:var(--bad-fg)">HIGH PRIORITY</b>' : "") + '</div>' +
-          '<div><b>' + esc(l.action) + '</b></div>' +
-          (l.stateChanges ? '<div class="hint mono">' + esc(l.stateChanges) + '</div>' : "") +
-          (l.comments ? '<div class="hint">' + esc(l.comments) + '</div>' : "") +
+          auditLineHtml(l) +
         '</div>').join("") + '</div>' +
         (hits.length > shown.length ? '<div class="row mt-8"><button type="button" class="btn" id="aud-more">Show ' +
           Math.min(200, hits.length - shown.length) + ' more (' + (hits.length - shown.length) + ' not shown)</button></div>' : "") +
