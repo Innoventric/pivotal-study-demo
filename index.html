@@ -259,7 +259,7 @@ body.ws-mode .nav-card-d{font-size:var(--fs-xs);}
 .ws-ph-steps{display:flex; gap:2px; margin-top:6px;}
 .ws-ph-steps i{flex:1; height:6px; border-radius:var(--r-sm); background:var(--line-2); cursor:pointer;}
 .ws-ph-steps i.s-done{background:var(--ok-line);}
-.ws-ph-steps i.s-now, .ws-ph-steps i.s-stuck{background:var(--brand-md);}
+.ws-ph-steps i.s-now{background:var(--brand-md);}
 .ws-ph-steps i.s-wait{background:var(--warn-line);}
 .ws-ph-steps i.s-na{background:repeating-linear-gradient(45deg,var(--line-2) 0 3px,#fff 3px 6px);}
 .ws-ph-steps i:hover{outline:2px solid var(--muted); outline-offset:1px;}
@@ -277,15 +277,12 @@ body.ws-mode .nav-card-d{font-size:var(--fs-xs);}
 .wss-dot.s-done{background:var(--ok-line); border-color:var(--ok-line); color:#fff;}
 .wss-dot.s-now{background:#fff; border-color:var(--brand-md); color:var(--brand-dk);}
 .wss-dot.s-now.cur{background:var(--brand-md); color:#fff; box-shadow:0 0 0 3px var(--brand-wash);}
-.wss-dot.s-stuck{background:var(--brand-md); border-color:var(--brand-md); color:#fff; animation:wssPulse 1.6s infinite;}
 .wss-dot.s-wait{border-color:var(--warn-line); color:var(--warn-fg); background:var(--warn-bg);}
 .wss-dot.s-na{border-style:dashed; background:var(--surface-2);}
-@keyframes wssPulse{0%,100%{box-shadow:0 0 0 3px var(--bad-bg);} 50%{box-shadow:0 0 0 6px var(--brand-wash);}}
 .wss-link{flex:1; height:2px; min-width:4px; background:var(--line-2);}
 .wss-link.done{background:var(--ok-line);}
 .wss-now{font-size:var(--fs-xs); margin-top:4px;}
 .wss-now b{color:var(--brand-dk);}
-.wss-stuck{display:inline-block; background:var(--bad-bg); color:var(--bad-fg); border-radius:var(--r-sm); padding:0 4px; font-size:var(--fs-xs); font-weight:700;}
 #ws-tip{position:fixed; z-index:9999; pointer-events:none; background:#1d2433; color:#fff; border-radius:var(--r-md); padding:8px 12px;
   font-size:var(--fs-xs); max-width:300px; box-shadow:0 8px 24px rgba(0,0,0,.25); display:none;}
 #ws-tip.show{display:block;}
@@ -14285,7 +14282,7 @@ function lastMovedAt(p){
    procedure scheduled? */
 function inScreeningPhase(p){
   if(!p || (p.cancelled && p.cancelled.is) || p.status === "CANCELLED") return false;
-  /* On hold is paused on purpose - not stuck, and no day-3 alert (9 Nov 2026). */
+  /* On hold is paused on purpose - its days without a move are not counted (9 Nov 2026). */
   if(isOnHold(p)) return false;
   if(isPostProcedure(p)) return false;
   var sched = ANAT_STAGES.filter(function(s){ return s.k === "scheduling"; })[0];
@@ -14294,23 +14291,9 @@ function inScreeningPhase(p){
   return p.status === "SUSPECTED" || i < 0 || i < PT_FLOW.indexOf("SCHEDULED");
 }
 
-/* WHY IS THIS SUBJECT STUCK (6 Nov 2026, the owner). From day STUCK_DAYS a subject that has not
-   moved gets a mail every mail day, to the assignee of the stage it waits on and the site's
-   Responsible CPM, until somebody writes a reason or the subject moves. A reason belongs to
-   ONE stuck episode: it is stamped with the subject's lastMovedAt when it was written, and it
-   holds only while that is still when the subject last moved (the owner: "until the subject
-   moves"). p.stuckReasons is server-owned (caseService.save keeps the stored list) and is
-   written only by POST /api/patients/:id/stuck-reason; the old ones stay as history. */
-function stuckReasonNow(p){
-  var list = (p && Array.isArray(p.stuckReasons)) ? p.stuckReasons : [];
-  var moved = lastMovedAt(p);
-  for(var i = list.length - 1; i >= 0; i--){
-    var r = list[i];
-    if(r && r.text && String(r.movedAt || "") === String(moved || "")) return r;
-  }
-  return null;
-}
-
+/* STUCK WAS RETIRED on 23 Dec 2026 (the owner): no day-3 alert, no red tag, no reason to write - only
+   Hold silences a subject. What is left is the plain count of days without a move, which this
+   gives. Reasons written before then stay on the record (p.stuckReasons), read by nothing. */
 /* Every stuck subject, longest-still first. `today` is "YYYY-MM-DD" in Israel time. */
 function stuckSubjects(patients, today, days){
   var limit = days == null ? STUCK_DAYS : days;
@@ -14321,8 +14304,7 @@ function stuckSubjects(patients, today, days){
     var still = daysApart(String(moved).slice(0, 10), today);
     if(still === null || still < limit) return;
     var reg = p.registeredAt ? daysApart(String(p.registeredAt).slice(0, 10), today) : null;
-    out.push({ patient: p, lastMovedAt: moved, daysStill: still, daysSinceRegistration: reg,
-               reason: stuckReasonNow(p) });
+    out.push({ patient: p, lastMovedAt: moved, daysStill: still, daysSinceRegistration: reg });
   });
   return out.sort(function(a, b){ return b.daysStill - a.daysStill; });
 }
@@ -14334,7 +14316,6 @@ var api = {
   lastMovedAt: lastMovedAt,
   inScreeningPhase: inScreeningPhase,
   stuckSubjects: stuckSubjects,
-  stuckReasonNow: stuckReasonNow,
   screeningEnd: screeningEnd,
   screeningDuration: screeningDuration,
   screeningDurationTiles: screeningDurationTiles,
@@ -17632,7 +17613,7 @@ const PATIENT_SERVER_OWNED = ["_itemId", "_etag", "fileLocked", "submitted",
                               "stageOverrides",
                               /* stuck in screening (6 Nov 2026): the server stamps when the
                                  subject last moved and keeps the reasons, written only by
-                                 POST /api/patients/:id/stuck-reason - without both, the
+                                 a route retired in v3.32.0 - without both, the
                                  screen would judge a reason against a stale move date */
                               "lastMovedAt", "stuckReasons",
                               /* hold and cancel (9 Nov 2026): written only by their own
@@ -19811,6 +19792,22 @@ document.addEventListener("keydown", e => {
    record ever reaches it. */
 const WHATS_NEW = {
   releases: [
+  { version: "3.32.0", date: "23 December 2026", groups: [
+    { h:"No more stuck alerts", items:[
+      "The daily email about a stuck subject is no longer sent, the red <b>STUCK</b> tag is gone, and no reason has to be written.",
+      "How many days a subject has not moved still shows, in plain text, in the subject lists, on the subject and in the Sunday summary, from 3 days.",
+      "To pause a subject and take it out of the task mails, use <b>Put on hold</b>. It is then listed under <b>On hold</b> in the Sunday summary."
+    ]}
+  ]},
+  { version: "3.31.1", date: "23 December 2026", groups: [
+    { h:"Deleting a subject", items:[
+      "<b>Delete</b> on the Subjects list works again: it asks why the subject is being deleted, which is required. If the subject cannot be deleted, it says why."
+    ]},
+    { h:"Subjects on hold in the mails", items:[
+      "The Sunday summary has a separate list, <b>On hold</b>, under the open tasks: the subject, the site, the reason, who put it on hold and since when.",
+      "The site’s Responsible CPM also gets this list in the daily personal mail, which is sent when a subject of theirs goes on hold or comes back."
+    ]}
+  ]},
   { version: "3.31.0", date: "23 December 2026", groups: [
     { h:"The courier's delivery form", items:[
       "Products are scanned, no longer typed. A courier who cannot scan ticks <b>I cannot scan</b>, writes what was received and adds a photo.",
@@ -28850,7 +28847,7 @@ VIEWS.screening = {
       h += stopRequestBanner(p);
       if(!SM.isOnHold(p)){
         h += suitabilityBanner(p);
-        h += stuckBanner(p);
+        h += idleLine(p);
       }
       const stopBtns = (mayAskStop(p, "HOLD") ? '<button class="btn btn-sm" data-askhold="' + esc(p.id) + '">Put on hold</button>' : '') +
         (mayAskStop(p, "CANCEL") ? '<button class="btn btn-sm" data-askcancel="' + esc(p.id) + '">Cancel subject</button>' : '') +
@@ -30044,59 +30041,14 @@ function suitabilityBanner(p){
         : '<div class="hint">A Clinical PM, Manager or App Admin decides.</div>') +
     '</div>';
 }
-/* STUCK IN SCREENING (6 Nov 2026, the owner). A subject that has not moved for SM.STUCK_DAYS is
-   mailed about every mail day - to the waiting stage's assignee and the site CPM - until a
-   reason is written here or the subject moves. The rule is studyMeasures.stuckSubjects; the
-   reason holds for this stuck episode only (SM.stuckReasonNow). Any internal user may write
-   one; the server keeps the list (POST /api/patients/:id/stuck-reason). */
-function stuckBanner(p){
+/* DAYS WITHOUT A MOVE (23 Dec 2026, the owner): a quiet count. The stuck alert, its red tag and the
+   reason that silenced it are gone; Put on hold is how a subject is taken out of the mails. */
+function idleLine(p){
   if(!p || p.fileLocked || isExternalUser()) return "";
-  const x = SM.stuckSubjects([p], localDay())[0];
-  if(!x) return "";
-  const r = x.reason;
-  return '<div class="warn"><b>Stuck — day ' + x.daysStill + ' without a move.</b> ' +
-    (r ? 'Reason (' + esc(r.byName || r.by || "") + ', ' + esc(fmtDate(r.day || r.at)) + '): ' + esc(r.text) +
-         '<div class="hint">The daily alert is stopped until the subject moves. The reason is shown in the daily summary.</div>'
-       : 'An alert is mailed every day to the assignee and the site CPM until a reason is written or the subject moves.') +
-    '<div class="row mt-8"><button class="btn btn-sm" data-stuckwhy="' + esc(p.id) + '">' +
-      (r ? 'Update the reason' : 'Why is this subject stuck?') + '</button></div></div>';
+  const n = wsIdleDays(p);
+  return n ? '<div class="hint">' + idleText(n) + '</div>' : "";
 }
-function askStuckReason(p){
-  if(!p) return;
-  const x = SM.stuckSubjects([p], localDay())[0];
-  const now = x && x.reason ? x.reason.text : "";
-  modal("Why is " + p.patientCode + " stuck?",
-    '<p>Day ' + (x ? x.daysStill : "?") + ' without a move. The reason stops the daily alert until the subject moves, ' +
-      'and is shown under the subject in the daily summary to the managers and the CPM.</p>' +
-    '<div class="field"><label class="req" for="stk-why">Reason</label>' +
-      '<textarea id="stk-why" maxlength="500">' + esc(now) + '</textarea></div>' + whyBox("stk-err"),
-    '<div class="row"><button class="btn btn-primary" id="stk-go">Save the reason</button>' +
-      '<button class="btn" data-close="1">Cancel</button></div>');
-  $("#stk-go").onclick = async () => {
-    const reason = $("#stk-why").value.replace(/\s+/g, " ").trim();
-    if(reason.length < 3) return showWhy("stk-err", "Write the reason the subject is stuck.");
-    const go = $("#stk-go"); go.disabled = true;
-    try{
-      if(S.backend){
-        const out = await api("POST", "/api/patients/" + encodeURIComponent(p.id) + "/stuck-reason", { reason });
-        if(out.patient) mergePatient(out.patient);
-        if(out.audit) S.db.logs.unshift(out.audit);
-      }else{
-        /* Standalone: the same record the server writes. */
-        p.stuckReasons = (p.stuckReasons || []).concat([{ text: reason, by: myEmailLc(), byName: S.me.name,
-          at: nowISO(), day: localDay(), movedAt: SM.lastMovedAt(p) || "" }]);
-        logAction("Stuck reason for " + p.patientCode, { locationId: p.siteId || null,
-          stateChanges: "Daily stuck alert stopped until the subject moves", comments: "Reason: " + reason });
-      }
-      commit(); closeModal(); render();
-      toast("Saved. The daily alert for " + p.patientCode + " stops until the subject moves.", "good");
-    }catch(e){ go.disabled = false; showWhy("stk-err", e.message || "The server refused that."); }
-  };
-}
-document.addEventListener("click", e => {
-  const t = e.target && e.target.closest && e.target.closest("[data-stuckwhy]");
-  if(t) askStuckReason(patient(t.dataset.stuckwhy));
-});
+function idleText(n){ return n + " days without a move"; }
 
 function decideSuitable(p){
   const rv = suitabilityReview(p);
@@ -43654,40 +43606,7 @@ VIEWS.patients = {
       go("clinical", { SITEID:p.siteId, PID:p.id });      // pre-fills both steps of the chooser
     });
     $$("[data-edit]").forEach(b => b.onclick = () => patientForm(patient(b.dataset.edit)));
-    $$("[data-del]").forEach(b => b.onclick = () => {
-      const p = patient(b.dataset.del);
-      /* 3 Dec 2026 (the owner): refused once the subject is part of the clinical record, and a
-         reason is required. The server holds the same rule (caseService.remove) and writes
-         the audit line; this only says it before the press. */
-      const blocked = subjectDeleteBlocker(p);
-      if(blocked){
-        return modal("Delete subject", '<p><b>' + esc(p.patientCode) + '</b> cannot be deleted: ' +
-          esc(blocked) + '.</p><div class="info">Use Cancel on the subject instead - it keeps the record.</div>',
-          '<div class="row"><button class="btn" data-close="1">Close</button></div>');
-      }
-      modal("Delete subject", '<p>Delete <b>' + esc(p.patientCode) + '</b> and its procedure report? ' +
-        'This cannot be undone.</p>' +
-        '<div class="field"><label for="d-why">Why is it being deleted? (required)</label>' +
-        '<textarea id="d-why" rows="2" maxlength="400"></textarea></div>',
-        '<div class="row"><button class="btn" data-close="1">Cancel</button>' +
-        '<button class="btn btn-danger" id="d-go" disabled>Delete</button></div>');
-      const why = $("#d-why");
-      why.oninput = () => { $("#d-go").disabled = why.value.trim().length < 5; };
-      $("#d-go").onclick = async () => {
-        const reason = why.value.trim();
-        if(reason.length < 5) return;
-        if(S.backend){
-          const btn = $("#d-go"); btn.disabled = true;
-          try{ await deletePatientRemote(p.id, reason); }
-          catch(e){ btn.disabled = false; return toast(e.message || "Could not delete on the server.", "bad"); }
-        }else{
-          logAction("Subject deleted: " + p.patientCode, { locationId:p.siteId, highPriority:true,
-            comments:"Reason: " + reason });
-        }
-        S.db.patients = S.db.patients.filter(x => x.id !== p.id);
-        commit(); closeModal(); render();
-      };
-    });
+    $$("[data-del]").forEach(b => b.onclick = () => askDeleteSubject(patient(b.dataset.del)));
   }
 };
 /* =========================================================== THE SUBJECT CHAT =
@@ -45105,9 +45024,9 @@ const ACCESS_COLS = [
       "8 Eligibility & Approvals, 9 Randomization & Scheduling), " +
       "with the stage's details and files; and when a procedure report is submitted or a procedure summary is closed. " +
       "App Admins, Managers, QA and the subject's and site's CPM receive it anyway." },
-  { k:"stuckUpdate",   label:"Weekly summary mail",  title:"The Sunday summary email, with the subjects stuck in screening at every site",
-    desc:"The Sunday summary email: the study's figures, the open tasks and the subjects stuck in screening, at <b>every</b> site. " +
-      "App Admins, Managers, QA and Clinical PMs receive it anyway; for a Clinical PM the tick widens the stuck list from their own sites to all sites." },
+  { k:"stuckUpdate",   label:"Weekly summary mail",  title:"The Sunday summary email, with the subjects in screening that have not moved, at every site",
+    desc:"The Sunday summary email: the study's figures, the open tasks, the subjects in screening that have not moved for 3 days and those on hold, at <b>every</b> site. " +
+      "App Admins, Managers, QA and Clinical PMs receive it anyway; for a Clinical PM the tick widens these lists from their own sites to all sites." },
   { k:"clinicManager", label:"Feasibility decision (Clinic manager)", title:"Decides whether a subject is clinically feasible, after the anatomical scoring", internal:true,
     desc:"Once the Digital model scoring (2.2) is done, is emailed and decides whether the subject is clinically feasible " +
       "(Clinically feasible / Not clinically feasible). Nothing is printed before that. Several people may be ticked; any one of them decides. " +
@@ -45568,7 +45487,7 @@ function locForm(l){
         '</option>').join("") + '</select>' +
       '<div class="hint">' + (can("setSiteCpm")
         ? 'Required for a hospital site. Any user may be it. Receives this site\'s alerts, ' +
-          'its screening tasks and its stuck subjects in the Sunday summary mail.'
+          'its screening tasks and its subjects that have not moved in the Sunday summary mail.'
         : (l.cpmUserId
             ? 'Set by a Manager or an App Admin.'
             : 'This site has none yet - saving makes <b>you</b> its Responsible CPM. ' +
@@ -45963,8 +45882,8 @@ function wsOpenAtNow(id){
    A phase chip on Subjects shows that phase's own steps as numbered circles; hovering any step
    (table or subject header) says its name, status and who it is assigned to; clicking a step opens
    the subject at that step. Read only - every state comes from the same rules the tabs use.
-   state: done | na | now | stuck | wait | todo. cur = the step the phase is at. */
-function wsStuckDays(p){
+   state: done | na | now | wait | todo. cur = the step the phase is at. */
+function wsIdleDays(p){
   const x = SM.stuckSubjects([p], localDay())[0];
   return x ? x.daysStill : 0;
 }
@@ -45974,7 +45893,7 @@ function wsSteps(p, k){
   const A = AnatStages;
   const cpmWho = () => { const e = taskCpm(p.siteId); return e ? assigneeLabel(e) + " (site CPM)" : "No CPM for this site"; };
   if(k === "screening"){
-    const now = wsScreenNow(p), held = ph.state === "stop", stuck = wsStuckDays(p);
+    const now = wsScreenNow(p), held = ph.state === "stop", idle = wsIdleDays(p);
     const ctReady = !!(p.screening && p.screening.ct && p.screening.ct.done);
     const out = ANAT_STAGES.map(st => {
       const a = (p.anat || {})[st.k] || {};
@@ -45985,15 +45904,16 @@ function wsSteps(p, k){
          reads In progress. */
       const derived = stageState(p, st);
       let status = done ? (nr ? "Not required" : "Done") : open ? (derived !== "Not started" ? derived : "Open, not started") : "Locked until the stages before it are finished";
+      let idleHere = 0;
       let who = done && a.assignedTo ? assigneeLabel(a.assignedTo) : "";
       if(open){
         if(A.waitsOnTeam(p, st)){ state = "wait"; status = "Waiting for 2.2 scoring"; who = "Digital model scoring team"; }
         else if(A.discussionPending(p, st)){ state = "wait"; status = "Waiting for discussion"; who = "Managers"; }
         else who = a.assignedTo ? assigneeLabel(a.assignedTo) : cpmWho();
         if(held){ state = "wait"; status = "On hold"; }
-        else if(now && now.k === st.k && state === "now" && stuck >= SM.STUCK_DAYS){ state = "stuck"; status += " · stuck " + stuck + " days"; }
+        else if(now && now.k === st.k && state === "now" && idle){ idleHere = idle; status += " · " + idleText(idle); }
       }
-      return { key: st.k, num: st.n, label: st.label, state, status, who, cur: !!(now && now.k === st.k), stuck: state === "stuck" ? stuck : 0 };
+      return { key: st.k, num: st.n, label: st.label, state, status, who, cur: !!(now && now.k === st.k), idle: idleHere };
     });
     if(!out.some(s => s.cur) && ph.state !== "done"){
       /* Nothing open: the feasibility decision, or the screening material not in yet. */
@@ -46077,7 +45997,7 @@ function wsStepper(p, k){
   const nDone = steps.filter(s => s.state === "done" || s.state === "na").length;
   const line = cur
     ? (cur.state === "wait" ? "Waiting: " : "Now: ") + '<b>' + esc(wsStepTitle(k, cur)) + '</b>' +
-      (cur.stuck ? ' <span class="wss-stuck">STUCK ' + cur.stuck + 'd</span>' : '')
+      (cur.idle ? ' <span class="hint">· ' + idleText(cur.idle) + ' ·</span>' : '')
     : '<span class="hint">' + esc((wsPhases(p).find(x => x.k === k) || {}).sub || "") + '</span>';
   return '<div class="wss">' + dots + '</div><div class="wss-now">' + line + ' <span class="hint">' + nDone + ' of ' + steps.length + ' done</span></div>';
 }
@@ -46089,9 +46009,9 @@ function wsPhaseStepper(p){
   const ph = wsPhases(p), curK = wsCurPhase(p);
   const curPh = ph.find(x => x.k === curK);
   const curStep = curPh ? wsSteps(p, curK).find(s => s.cur) : null;
-  const stuck = curStep && curStep.stuck ? curStep.stuck : 0;
+  const idle = curStep && curStep.idle ? curStep.idle : 0;
   const dotState = x => x.state === "done" ? "done" : x.state === "na" ? "na" : x.state === "stop" ? "wait"
-    : x.state === "active" ? (x.k === curK && stuck ? "stuck" : "now") : "todo";
+    : x.state === "active" ? "now" : "todo";
   const dots = ph.map((x, i) => {
     const st = dotState(x), cur = x.k === curK && (x.state === "active" || x.state === "stop");
     return '<span class="wsp-i"><button type="button" class="wss-dot s-' + st + (cur ? ' cur' : '') + '" data-wsstep="' + esc(p.id + "|" + x.k + "|") + '"' +
@@ -46102,7 +46022,7 @@ function wsPhaseStepper(p){
   const nDone = ph.filter(x => x.state === "done" || x.state === "na").length;
   const line = curPh && (curPh.state === "active" || curPh.state === "stop")
     ? (curPh.state === "stop" || (curStep && curStep.state === "wait") ? "Waiting: " : "Now: ") + '<b>' + esc(curPh.label) +
-      (curStep ? ' · ' + esc(wsStepTitle(curK, curStep)) : '') + '</b>' + (stuck ? ' <span class="wss-stuck">STUCK ' + stuck + 'd</span>' : '')
+      (curStep ? ' · ' + esc(wsStepTitle(curK, curStep)) : '') + '</b>' + (idle ? ' <span class="hint">· ' + idleText(idle) + ' ·</span>' : '')
     : '<span class="hint">' + (nDone === ph.length ? 'All phases done' : esc(curPh ? curPh.sub : '')) + '</span>';
   return '<div class="wss wsp">' + dots + '</div><div class="wss-now">' + line + ' <span class="hint">' + nDone + ' of ' + ph.length + ' done</span></div>';
 }
@@ -46303,21 +46223,40 @@ function wireWsStatusWidget(){
   $$("[data-wsedit]").forEach(b => b.onclick = e => { stop(e); patientForm(patient(b.dataset.wsedit)); });
   $$("[data-wsdel]").forEach(b => b.onclick = e => { stop(e); askDeleteSubject(patient(b.dataset.wsdel)); });
 }
-/* The Delete of the old Subject Registration screen, unchanged - one copy, two callers. */
+/* Deleting a subject - ONE dialog for both screens (23 Dec 2026). This was a second copy without
+   the reason field, so from 3 Dec, when the server began to require a reason, every Delete on the
+   Subjects list was refused with nowhere to type one. */
 function askDeleteSubject(p){
   if(!p) return;
+  /* 3 Dec 2026 (the owner): refused once the subject is part of the clinical record, and a
+     reason is required. The server holds the same rule (caseService.remove) and writes
+     the audit line; this only says it before the press. */
+  const blocked = subjectDeleteBlocker(p);
+  if(blocked){
+    return modal("Delete subject", '<p><b>' + esc(p.patientCode) + '</b> cannot be deleted: ' +
+      esc(blocked) + '.</p><div class="info">Use Cancel on the subject instead - it keeps the record.</div>',
+      '<div class="row"><button class="btn" data-close="1">Close</button></div>');
+  }
   modal("Delete subject", '<p>Delete <b>' + esc(p.patientCode) + '</b> and its procedure report? ' +
-    'This cannot be undone.</p>',
+    'This cannot be undone.</p>' +
+    '<div class="field"><label for="d-why">Why is it being deleted? (required)</label>' +
+    '<textarea id="d-why" rows="2" maxlength="400"></textarea></div>',
     '<div class="row"><button class="btn" data-close="1">Cancel</button>' +
-    '<button class="btn btn-danger" id="d-go">Delete</button></div>');
+    '<button class="btn btn-danger" id="d-go" disabled>Delete</button></div>');
+  const why = $("#d-why");
+  why.oninput = () => { $("#d-go").disabled = why.value.trim().length < 5; };
   $("#d-go").onclick = async () => {
+    const reason = why.value.trim();
+    if(reason.length < 5) return;
     if(S.backend){
       const btn = $("#d-go"); btn.disabled = true;
-      try{ await deletePatientRemote(p.id); }
+      try{ await deletePatientRemote(p.id, reason); }
       catch(e){ btn.disabled = false; return toast(e.message || "Could not delete on the server.", "bad"); }
+    }else{
+      logAction("Subject deleted: " + p.patientCode, { locationId:p.siteId, highPriority:true,
+        comments:"Reason: " + reason });
     }
     S.db.patients = S.db.patients.filter(x => x.id !== p.id);
-    logAction("Deleted subject " + p.patientCode, { locationId:p.siteId, highPriority:true });
     commit(); closeModal(); render();
   };
 }
