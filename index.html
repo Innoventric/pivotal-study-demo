@@ -19818,6 +19818,14 @@ const WHATS_NEW = {
       "What a courier writes by hand moves no unit. It goes to the App Admins and the warehouse managers of the site's region, and so does a scan of a unit that is not on its way.",
       "Photos can be added again, in this form and with <b>Take a photo</b> in the scanner."
     ]},
+    { h:"A delivery nobody scanned is not forgotten", items:[
+      "When a courier could not scan, or scanned a unit that is not on its way, App Admins and the region's warehouse managers get a task on Home: <b>Update product arrival</b>. It shows what the courier wrote and the photos.",
+      "Tick the units that arrived and press <b>Confirm arrival</b>, or choose <b>Nothing to update</b> and say why. The first person to finish it closes it for everybody, and the sender is told what arrived and what is missing.",
+      "A task still open after one working day sends a reminder; after two, the Managers get it too."
+    ]},
+    { h:"In Transit", items:[
+      "Each shipment on the way shows how many days it has been in transit, in orange from 14 days. It is only a mark: nothing is sent."
+    ]},
     { h:"Signing out", items:[
       "The app saves everything that is still waiting before it signs you out, and asks first if something could not be saved."
     ]}
@@ -23076,6 +23084,9 @@ async function boot(){
     try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
   }
 
+  /* "#arrival=<taskId>" is the button of an "Update product arrival" mail (23 Dec 2026). */
+  keepArrivalLink();
+
   /* NO ANSWER FROM THE SERVER, and this device holds a report taken offline: start on that,
      as the person who took it, rather than on the standalone sample data. */
   if(!S.backend && await offBootOffline()) return;
@@ -23092,6 +23103,7 @@ async function boot(){
       S.db.reworkReleases = await loadReworkReleases();
       S.db.labelChanges = await loadLabelChanges();
       S.db.approvals = await loadApprovalRequests();
+      S.db.deliveryTasks = await loadArrivalTasks();
     }catch(e){ toast("Could not load what " + me.name + " sees: " + (e.message || "unknown error"), "bad"); }
     enterApp();
     return;
@@ -23136,6 +23148,7 @@ async function boot(){
         S.db.reworkReleases = await loadReworkReleases();
         S.db.labelChanges = await loadLabelChanges();
         S.db.approvals = await loadApprovalRequests();
+        S.db.deliveryTasks = await loadArrivalTasks();
       }
       catch(e){ toast("Could not load live data from the server: " + (e.message || "unknown error"), "bad"); }
       for(const local of held){
@@ -23509,11 +23522,13 @@ function paintModeBar(){
 function enterAppRest(){
   renderUserMenu();
   if(openReviewLink()) return;
+  const linked = openArrivalLink();
   render();
   paintOffline();
   /* Started with no network: no What’s New marker can be written, and the report is the
      job in hand. */
-  if(!S.offlineBoot && !(S.me && S.me.actingAs)) maybeShowWhatsNew();
+  /* Opened from a task's mail: the task is the job in hand, What's New waits for the next visit. */
+  if(!linked && !S.offlineBoot && !(S.me && S.me.actingAs)) maybeShowWhatsNew();
 }
 
 function renderNav(){
@@ -23922,6 +23937,12 @@ function todoItems(){
   /* 0 (chat) — THE SUBJECT CHAT (16 Nov 2026): open questions and tasks this person is
      tagged in, or holds as the site's CPM; reminders set for them that have come due; and,
      for the Clinical Manager, the feasibility decisions waiting after the Digital Model. */
+  /* A delivery no scan confirmed (23 Dec 2026): open until somebody records what arrived. */
+  for(const t of arrivalTasksForMe()) out.push({ ic:"truck", tone: t.remindedAt ? "t-red" : "t-amber", view:"home",
+    title: "Update product arrival — " + locName(t.siteId),
+    sub: "Reported by " + ((t.reports[0] || {}).name || "a courier") + " · " + fmtTs(t.openedAt) +
+      (t.invoiceNo ? " · invoice " + t.invoiceNo : "") + " · not recorded yet",
+    onOpen: () => openArrivalTask(t.taskId) });
   /* Unused units left at a site after a procedure (v3.19.0): the App Admins' and warehouse
      managers' task - keep them there or send them to a warehouse. */
   for(const p of unusedTasksForMe()) out.push({ ic:"alert", tone:"t-amber", view:"home", patientId:p.id,
@@ -25647,7 +25668,9 @@ VIEWS.today = {
   },
   /* The shipment-requests widget asks usableFor() whether each requested product is
      already at the site, and a unit packed for somebody else is not. See ensureShipments. */
-  async load(){ await ensureShipments(); },
+  /* Fresh: an arrival task may have been opened, or finished by somebody else, since. */
+  fresh:true,
+  async load(){ await ensureShipments(); S.db.deliveryTasks = await loadArrivalTasks(); },
   body(){
     const items = todoItems();
 
@@ -33486,6 +33509,165 @@ function unusedTaskFor(p, ids, by, byName){
   return { status:"OPEN", at:nowISO(), by, byName, siteId:p.siteId,
     units: ids.map(id => { const d = device(id) || {}; return { id, sn:d.sn || "", productType:d.productType || "", size:d.size || "" }; }) };
 }
+/* ---- UPDATE PRODUCT ARRIVAL (23 Dec 2026, the owner) ----------------------------------------
+   A courier who could not scan, or who scanned a unit that is not on its way, changes no unit.
+   This task stays on Home until somebody ticks what arrived or says why there is nothing to
+   update. Shared: the first to finish it closes it for everybody. The rules are the server's
+   (deliveryTasks.js); the functions ending in Here are the standalone copy. */
+function arrivalTasks(){ return (S.db && Array.isArray(S.db.deliveryTasks)) ? S.db.deliveryTasks : []; }
+/* The server sends a warehouse manager only the tasks it also mailed them. That rule counts a
+   manager with no territory set as covering every site, and inScope() does not, so asking it
+   here hid the task from the very person who was mailed (found on DEV). */
+function mayHandleArrival(t){
+  if(!S.me || isExternalUser()) return false;
+  return hasRole("ADMIN") || hasRole("MANAGER") || (hasRole("WH_ADMIN") && (S.backend || inScope(t.siteId)));
+}
+/* A Manager may always open one; it is on their Home only once it was escalated to them. */
+function arrivalTasksForMe(){
+  return arrivalTasks().filter(t => t.status === "OPEN" && mayHandleArrival(t) &&
+    (t.escalatedAt || hasRole("ADMIN") || hasRole("WH_ADMIN")));
+}
+async function loadArrivalTasks(){
+  if(!S.backend) return arrivalTasks();
+  try{ return await api("GET", "/api/delivery-tasks"); }
+  catch(e){ return arrivalTasks(); }
+}
+const ARRIVAL_KEY = "pivotal.arrival.link";
+function keepArrivalLink(){
+  if(!location.hash.startsWith("#arrival=")) return false;
+  try{ sessionStorage.setItem(ARRIVAL_KEY, decodeURIComponent(location.hash.slice(9))); }catch(e){}
+  try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
+  return true;
+}
+function openArrivalLink(){
+  let id = "";
+  try{ id = sessionStorage.getItem(ARRIVAL_KEY) || ""; sessionStorage.removeItem(ARRIVAL_KEY); }catch(e){}
+  if(!id || !S.me) return false;
+  openArrivalTask(id);
+  return true;
+}
+window.addEventListener("hashchange", () => { if(keepArrivalLink() && S.me && !$("#app").hidden) openArrivalLink(); });
+
+function openArrivalTaskHere(site, entry, inv){
+  if(!Array.isArray(S.db.deliveryTasks)) S.db.deliveryTasks = [];
+  const sh = inv ? (S.db.shipments || []).find(x => x.invoiceNo === inv) : null;
+  const same = inv && S.db.deliveryTasks.find(t => t.status === "OPEN" && t.invoiceNo === inv);
+  if(same){ same.reports.push(entry); return; }
+  S.db.deliveryTasks.push({ taskId:uid("arr"), status:"OPEN", siteId:site.id, siteName:site.name, invoiceNo:inv || "",
+    shipmentId: sh ? sh.shipmentId : "", openedAt:entry.at, reports:[entry] });
+}
+function arrivalUnitsHere(t){
+  return (S.db.devices || []).filter(d => d.status === "ON_WAY" &&
+      (d.destinationId === t.siteId || (t.shipmentId && d.masterPackId === t.shipmentId)))
+    .map(d => { const sh = (S.db.shipments || []).find(x => x.shipmentId === d.masterPackId);
+      return Object.assign({}, d, { onInvoice: !!t.shipmentId && d.masterPackId === t.shipmentId, invoiceNo: sh ? invoiceNo(sh) : "" }); })
+    .sort((a, b) => b.onInvoice - a.onInvoice);
+}
+
+async function openArrivalTask(id){
+  let t, units;
+  if(S.backend){
+    try{ const out = await api("GET", "/api/delivery-tasks/" + encodeURIComponent(id)); t = out.task; units = out.units; }
+    catch(e){ return toast(e.message || "The task could not be opened.", "bad"); }
+  }else{
+    t = arrivalTasks().find(x => x.taskId === id);
+    if(!t) return toast("No such task.", "bad");
+    units = arrivalUnitsHere(t);
+  }
+  if(t.status !== "OPEN"){
+    S.db.deliveryTasks = arrivalTasks().filter(x => x.taskId !== t.taskId); render();
+    return toast("This task was already closed by " + ((t.decision || {}).byName || "somebody else") + ".", "warn");
+  }
+  const reports = t.reports.map((r, ri) => '<div class="card m-0 mb-12"><div class="card-bd">' +
+    '<div class="kv"><b>Reported</b> ' + esc(fmtTs(r.at)) + '</div>' +
+    '<div class="kv"><b>Courier</b> ' + esc(r.name || "—") + ' · <a href="tel:' + esc(String(r.phone || "").replace(/[^0-9+]/g, "")) + '">' + esc(r.phone || "no phone") + '</a></div>' +
+    (r.manual ? '<div class="kv"><b>Received, in the courier\'s words</b></div><div class="note mb-6" style="white-space:pre-wrap">' + esc(r.manual) + '</div>' : '') +
+    ((r.odd || []).length ? '<div class="kv"><b>Scanned, nothing changed</b> ' + r.odd.map(o => '<span class="mono">' + esc(o.sn) + '</span> ' +
+      (o.outcome === "UNKNOWN" ? "is not in the system" : "was not on its way" + (o.status ? " (" + esc((DEV_STATUS[o.status] || {}).label || o.status) + ")" : ""))).join("; ") + '</div>' : '') +
+    (r.note ? '<div class="kv"><b>Problems or extra info</b> ' + esc(r.note) + '</div>' : '') +
+    ((r.photos || []).length ? '<div class="row mt-8" style="gap:8px;flex-wrap:wrap">' + r.photos.map((ph, n) => {
+      const src = S.backend ? "/api/delivery-tasks/" + encodeURIComponent(t.taskId) + "/photo/" + ri + "/" + n : ph;
+      return '<button type="button" class="btn btn-sm" data-at-photo="' + esc(src) + '" aria-label="Enlarge photo ' + (n + 1) + '" style="padding:4px">' +
+        '<img src="' + esc(src) + '" alt="Delivery photo ' + (n + 1) + '" style="width:96px;height:96px;object-fit:cover;border-radius:var(--r-sm)"></button>'; }).join("") +
+      '</div><div id="at-big-' + ri + '" class="mt-8"></div>' : '') +
+    '</div></div>').join("");
+  const row = d => '<label class="check m-0 mb-6"><input type="checkbox" data-at-unit="' + esc(d.id) + '"><span>' +
+    esc((d.productType === "UNICA" ? "Unica " : "DS ") + (d.size || "")) + ' <span class="mono">' + esc(d.sn || "—") + '</span>' +
+    '<span class="hint"> · exp ' + esc(d.expiration ? fmtDate(d.expiration) : "—") + ' · from ' + esc(locName(d.shippedFromId)) +
+      (d.invoiceNo ? ' · invoice ' + esc(d.invoiceNo) : '') +
+      (d.destinationId !== t.siteId ? ' · <b>sent to ' + esc(locName(d.destinationId)) + '</b>' : '') + '</span></span></label>';
+  const first = units.filter(d => d.onInvoice), rest = units.filter(d => !d.onInvoice);
+  modal("Update product arrival — " + locName(t.siteId),
+    reports +
+    '<h3 class="mt-0 mb-8">Which units arrived?</h3>' +
+    (first.length ? '<div class="hint mb-6">On invoice ' + esc(t.invoiceNo) + '</div>' + first.map(row).join("") : '') +
+    (rest.length ? '<div class="hint mt-8 mb-6">' + (first.length ? 'Also on the way to ' : 'On the way to ') + esc(locName(t.siteId)) + '</div>' + rest.map(row).join("") : '') +
+    (units.length ? '<div class="hint mt-8">Compare with the photos and tick only what arrived. Ticked units become <b>Delivered</b>; ' +
+        'the arrival checks at the site are still needed. The sender is told, with a list of what is missing.</div>'
+      : '<div class="info">No unit is recorded as on its way to ' + esc(locName(t.siteId)) + '. Call the courier or the site, then close the task with the reason.</div>') +
+    '<div id="at-nothing" class="mt-12" hidden><div class="field"><label class="req" for="at-reason">Why is there nothing to update?</label>' +
+      '<textarea id="at-reason" rows="2" maxlength="1000" placeholder="e.g. already recorded, not our product"></textarea></div></div>' +
+    whyBox("at-why"),
+    '<div class="row">' + (units.length ? '<button class="btn btn-primary" id="at-go">Confirm arrival</button>' : '') +
+      '<button class="btn" id="at-none">Nothing to update</button>' +
+      '<button class="btn" data-close="1">Cancel</button></div>');
+  /* The dialog puts the focus on its first field, a checkbox far below: start at the report. */
+  const dlg = $("#modal-root .modal"), top = () => { dlg.scrollTop = 0; const b = dlg.querySelector(".card-bd"); if(b) b.scrollTop = 0; };
+  top(); setTimeout(top, 60);
+  const go = $("#at-go"), none = $("#at-none");
+  const ticked = () => $$("[data-at-unit]").filter(x => x.checked).map(x => x.dataset.atUnit);
+  const paint = () => { const n = ticked().length; if(go) go.textContent = "Confirm arrival" + (n ? " of " + n + " unit" + (n === 1 ? "" : "s") : ""); clearWhy("at-why"); };
+  $$("[data-at-unit]").forEach(x => x.onchange = paint);
+  $$("[data-at-photo]").forEach(x => x.onclick = () => {
+    const box = x.closest(".card-bd").querySelector("[id^=at-big-]"), src = x.dataset.atPhoto;
+    const shown = box.firstElementChild && box.firstElementChild.getAttribute("src") === src;
+    box.innerHTML = shown ? "" : '<img src="' + esc(src) + '" alt="Delivery photo, enlarged" style="max-width:100%;border-radius:var(--r-md)">';
+  });
+  const finish = async (path, body, here, said) => {
+    [go, none].forEach(x => { if(x) x.disabled = true; });
+    let warn = "";
+    if(S.backend){
+      try{
+        const out = await api("POST", "/api/delivery-tasks/" + encodeURIComponent(t.taskId) + "/" + path, body);
+        if(out.auditFailed || out.noticeFailed) warn = out.noticeFailed ? " The sender could NOT be told - please tell them." : " The activity log line was NOT written.";
+      }catch(e){
+        [go, none].forEach(x => { if(x) x.disabled = false; });
+        if(e.code === "ALREADY_CLOSED" || /already closed/i.test(e.message || "")){
+          closeModal(); S.db.deliveryTasks = await loadArrivalTasks(); render(); return toast(e.message, "warn");
+        }
+        return showWhy("at-why", e.message || "The server refused it.");
+      }
+      const ids = body.deviceIds || [];
+      (S.db.devices || []).forEach(d => { if(ids.includes(d.id) && d.status === "ON_WAY") d.status = "DELIVERED"; });
+      S.db.deliveryTasks = arrivalTasks().filter(x => x.taskId !== t.taskId);
+    }else{ here(); commit(); }
+    closeModal(); render(); toast(said + warn, warn ? "bad" : "good");
+  };
+  if(go) go.onclick = () => {
+    const ids = ticked();
+    if(!ids.length) return showWhy("at-why", "Tick the units that arrived, or choose Nothing to update.");
+    finish("arrived", { deviceIds:ids }, () => {
+      const got = S.db.devices.filter(d => ids.includes(d.id)), packs = new Set(got.map(d => d.masterPackId).concat([t.shipmentId]).filter(Boolean));
+      const missing = S.db.devices.filter(d => d.status === "ON_WAY" && packs.has(d.masterPackId) && !ids.includes(d.id));
+      got.forEach(d => { d.status = "DELIVERED"; });
+      t.status = "DONE"; t.decision = { action:"ARRIVED", byName:S.me.name, at:nowISO() };
+      logAction("Product arrival task closed: " + locName(t.siteId), { locationId:t.siteId, highPriority:true,
+        stateChanges:"Delivered (unverified): " + got.map(d => d.sn).join(", "),
+        comments: missing.length ? "NOT reported as arrived, still on the way: " + missing.map(d => d.sn).join(", ") : "" });
+    }, ids.length + " unit(s) marked Delivered. The task is closed.");
+  };
+  none.onclick = () => {
+    const box = $("#at-nothing");
+    if(box.hidden){ box.hidden = false; none.textContent = "Close the task"; $("#at-reason").focus(); return; }
+    const reason = $("#at-reason").value.trim();
+    if(reason.length < 5) return showWhy("at-why", "Write why there is nothing to update.");
+    finish("nothing", { reason }, () => {
+      t.status = "DONE"; t.decision = { action:"NOTHING", byName:S.me.name, at:nowISO(), reason };
+      logAction("Product arrival task closed: " + locName(t.siteId), { locationId:t.siteId, highPriority:true, stateChanges:"Nothing to update", comments:reason });
+    }, "The task is closed.");
+  };
+}
+
 /* Who decides: an App Admin, or a warehouse manager whose stock scope covers the site. */
 function mayDecideUnused(p){
   if(!S.me || isExternalUser()) return false;
@@ -35570,8 +35752,8 @@ async function showDelivery(){
     site = site || {};
     const unmatched = results.filter(r => !r.matched).length;
     b.innerHTML =
-      '<div class="login-h"><h1>Thank you</h1></div>' +
-      '<div class="note" style="font-size:14px"><b>This is an Innoventric product.</b> ' +
+      '<div class="login-h"><h1>Delivery reported</h1></div>' +
+      '<div class="note" style="font-size:14px"><b>The Unica™ System is an Innoventric product.</b> ' +
         'Please keep it at room temperature and notify the cath lab team that it has arrived.</div>' +
       '<div class="card m-0"><div class="card-bd">' +
         '<div class="kv"><b>Site</b> ' + esc(site.name || "") + '</div>' +
@@ -35581,8 +35763,8 @@ async function showDelivery(){
         '<div class="kv"><b>Contact</b> ' + esc(site.contact || "") + '</div>' +
         '<div class="kv"><b>Phone</b> ' + esc(site.phone || "") + '</div>' +
       '</div></div>' +
-      (unmatched || manual ? '<div class="warn mt-12">The team has been told and will check ' +
-        'what arrived. You do not need to do anything else.</div>' : "") +
+      '<div class="okbox mt-12"><b>Thank you for your confirmation.</b> The Innoventric Operations ' +
+        'team has been notified.</div>' +
       '<button class="btn btn-block mt-12" id="dl-again">Report another delivery</button>';
     $("#dl-again").onclick = showDelivery;
   }
@@ -35747,6 +35929,8 @@ async function showDelivery(){
         [manual ? "the courier could not scan and wrote: " + manual : "",
          odd.length ? odd.join(", ") + " scanned, but not on its way" : ""].filter(Boolean).join(" · ") + ".",
         ["ADMIN","WH_ADMIN"], []);
+    if(odd.length || manual) openArrivalTaskHere(site, { at:nowISO(), name:DL.name.trim(), phone:DL.phone.trim(), manual,
+      note:DL.note.trim(), odd:odd.map(c => ({ sn:c, outcome:"NOT_ON_WAY", status:"" })), photos:DL.photos.slice(0, 2) }, DL.inv);
     S.db.logs.unshift({ id:uid("log"), timestamp:nowISO(),
       action:"Delivery reported (public form)", locationId:DL.siteId,
       userName:DL.name + " (no account)", role:"DELIVERY_RECIPIENT",
@@ -35859,6 +36043,18 @@ function shipmentOngoing(sh, us){
   return !shipmentDispatched(sh) ||
     us.some(d => unitOutstanding(d, sh)) ||
     us.some(d => unitOffShipment(d, sh));
+}
+
+/* HOW LONG IT HAS BEEN ON THE WAY (23 Dec 2026, the owner): a mark to look at and nothing more - it
+   sends no mail, raises no alert and opens no task. Orange from 14 days, the same line the
+   "Out 14+ days" figure draws. The longest-out unit still on this shipment speaks for it. */
+function transitAgePill(sh, us){
+  if(!shipmentDispatched(sh)) return "";
+  const days = us.filter(d => unitOutstanding(d, sh)).map(daysInTransit).filter(n => n != null && n >= 0);
+  if(!days.length) return "";
+  const n = Math.max(...days);
+  return '<div><span class="pill ' + (n >= 14 ? "p-orange" : "p-grey") + '">' +
+    (n === 0 ? "less than a day" : n + (n === 1 ? " day" : " days")) + " in transit" + '</span></div>';
 }
 
 VIEWS.transit = {
@@ -36025,7 +36221,8 @@ VIEWS.transit = {
           (offShipment ? '<div><span class="pill p-red">needs correcting</span></div>' +
             '<div class="hint">' + offShipment + ' unit(s) came back and are still ' +
             'attached to this shipment. Open it and take them off.</div>' : '') +
-          (sh.handCarry ? '<div><span class="pill p-blue">hand-carried</span></div>' : '') + '</td>' +
+          (sh.handCarry ? '<div><span class="pill p-blue">hand-carried</span></div>' : '') +
+          transitAgePill(sh, us) + '</td>' +
         '<td>' + esc(locName(sh.originId)) + '</td>' +
         '<td>' + esc(locName(sh.destinationId)) + '</td>' +
         '<td>' + (sh.handCarry ? '<span class="hint">no courier</span>'
