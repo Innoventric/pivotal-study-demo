@@ -15179,6 +15179,45 @@ function numOrNull(v, max, decimals){
   const f = Math.pow(10, decimals);
   return Math.round(n * f) / f;
 }
+/* ---------------------------------------------- WHERE A BOX REALLY GOES (23 Dec 2026)
+   A site's own address and contact are where products are DELIVERED. When they are collected
+   from somewhere else, details.pickup says where and from whom; blank means the same place.
+   On top of either, one shipment may carry an address or a contact typed for it alone
+   (shipTo / shipFrom), which never touches the site. */
+const PLACE_KEYS = ["address", "contact", "phone", "email"];
+function cleanPlace(raw){
+  if(!raw || typeof raw !== "object") return null;
+  const out = {};
+  for(const k of PLACE_KEYS){
+    let v = String(raw[k] == null ? "" : raw[k]).replace(/\r\n?/g, "\n");
+    if(k !== "address") v = v.replace(/\n+/g, " ");
+    out[k] = v.trim().slice(0, k === "address" ? 500 : 200);
+  }
+  return PLACE_KEYS.some(k => out[k]) ? out : null;
+}
+function siteDetailsOf(raw){
+  const r = raw && typeof raw === "object" ? raw : {};
+  const t = (v, n) => String(v == null ? "" : v).slice(0, n);
+  return { pickup: cleanPlace(r.pickup), confirmedAt: t(r.confirmedAt, 40), confirmedBy: t(r.confirmedBy, 200),
+           confirmedByName: t(r.confirmedByName, 200), remindedAt: t(r.remindedAt, 40) };
+}
+/* way "in" = delivered to, "out" = collected from. The contact, phone and email are one
+   person's and are never mixed: a contact typed for the shipment brings their own. */
+function placeOf(loc, way, manual){
+  const l = loc || {};
+  const out = { name: l.name || "", country: l.country || "", address: l.address || "",
+                contact: l.contact || "", phone: l.phone || "", email: l.email || "", manual: false };
+  const over = (p, country) => {
+    if(!p) return;
+    if(p.address){ out.address = p.address; if(!country) out.country = ""; }
+    if(p.contact || p.phone || p.email){ out.contact = p.contact || ""; out.phone = p.phone || ""; out.email = p.email || ""; }
+  };
+  if(way === "out" && l.type === "SITE") over(cleanPlace((l.details || {}).pickup), true);
+  const m = cleanPlace(manual);
+  if(m){ over(m, false); out.manual = true; }
+  return out;
+}
+
 function defaultShipSettings(){
   const values = {};
   for(const it of SHIP_ITEMS){
@@ -15188,7 +15227,8 @@ function defaultShipSettings(){
   const weights = {};
   for(const it of SHIP_ITEMS) weights[it.key] = null;
   const boxes = {};
-  for(const t of FIXED_BOXES) boxes[t] = { l: null, w: null, h: null };
+  for(const t of FIXED_BOXES) boxes[t] = Object.assign({ l: null, w: null, h: null },
+    PACKAGE_TYPES[t].allow ? { weight1: null, weightFull: null } : {});
   return { version: 1, weights, values, boxes, extraItems: [], extraBoxes: [],
            updatedBy: "", updatedAt: "" };
 }
@@ -15211,6 +15251,12 @@ function normShipSettings(raw){
   for(const t of boxKeys(out)){
     const b = (r.boxes || {})[t] || {};
     out.boxes[t] = { l: numOrNull(b.l, 500, 1), w: numOrNull(b.w, 500, 1), h: numOrNull(b.h, 500, 1) };
+    /* 23 Dec 2026 (the owner): what a master box weighs on the scale, packaging included, with one
+       product in it and with two. Blank = the sum of the products' weights, as before. */
+    if((PACKAGE_TYPES[t] || {}).allow){
+      out.boxes[t].weight1 = numOrNull(b.weight1, 1000, 3);
+      out.boxes[t].weightFull = numOrNull(b.weightFull, 1000, 3);
+    }
   }
   return out;
 }
@@ -15240,6 +15286,24 @@ function sumWeight(counts, weights){
   }
   return n ? Math.round(total * 1000) / 1000 : null;
 }
+/* A master box with one or two of its own product: the weight on the settings, when set. */
+function boxWeight(type, counts, items, settings){
+  const t = PACKAGE_TYPES[type], b = (settings.boxes || {})[type] || {};
+  if(t && t.allow && !Object.keys(counts).some(k => counts[k] && t.allow.indexOf(k) < 0)){
+    const w = items === 1 ? b.weight1 : items === t.maxItems ? b.weightFull : null;
+    if(w !== null && w !== undefined) return w;
+  }
+  return sumWeight(counts, settings.weights);
+}
+/* A tracking number for each physical package (23 Dec 2026): tracking[i] is the i-th of the
+   qty identical ones. trackingNA = this package has none, on purpose. */
+function cleanTracking(p, qty){
+  if(p.trackingNA) return { trackingNA: true, tracking: [] };
+  const l = (Array.isArray(p.tracking) ? p.tracking : []).slice(0, qty)
+    .map(v => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, 64));
+  while(l.length && !l[l.length - 1]) l.pop();
+  return { trackingNA: false, tracking: l };
+}
 function normPackageList(list, settings){
   const s = normShipSettings(settings);
   const types = packageTypes(s);
@@ -15262,16 +15326,16 @@ function normPackageList(list, settings){
     if(types[type].fixedDims){
       const b = s.boxes[type] || {};
       dims = { l: b.l, w: b.w, h: b.h };
-      weightEach = sumWeight(counts, s.weights);
+      weightEach = boxWeight(type, counts, items_, s);
     }else{
       const d = p.dims || {};
       dims = { l: numOrNull(d.l, 500, 1), w: numOrNull(d.w, 500, 1), h: numOrNull(d.h, 500, 1) };
       const typed = numOrNull(p.weightEach, 1000, 3);
       weightEach = typed !== null ? typed : sumWeight(counts, s.weights);
     }
-    out.push({ type, qty, counts, dims, weightEach, items: items_,
+    out.push(Object.assign({ type, qty, counts, dims, weightEach, items: items_,
                label: type === "OTHER" ? (String(p.label || "").trim().slice(0, 60) || "Other")
-                                       : types[type].label });
+                                       : types[type].label }, cleanTracking(p, qty)));
   }
   return out;
 }
@@ -15352,6 +15416,7 @@ function packageMismatch(list, shipment, settings){
 const api = {
   SHIP_SETTINGS_FILE, SHIP_ITEMS, PACKAGE_TYPES, FIXED_BOXES, EXTRA_KEY,
   shipItems, packageTypes, boxKeys, packageProblem, normExtraItems,
+  cleanPlace, siteDetailsOf, placeOf,
   shipSettingsPath, defaultShipSettings, normShipSettings,
   normPackageList, packageTotals, packageMismatch, dimsText, fmtNum,
   DOC_COMPANY, DOC_TEXT, DOC_UNIT_VALUE, DOC_KITS, DOC_STATEMENTS,
@@ -15436,6 +15501,14 @@ const ROOM_CHECKS = [
 const POST_CHECKS = [
   "I handed over the patient card",
   "The physician filled in the patient questionnaire"
+];
+
+/* THE BOX LEFT AT THE SITE (23 Dec 2026, the owner): confirmed by whoever closes the report, or
+   answered with why it could not be done. caseFile.packChecks[i] = { v:"YES"|"NO", why }. */
+const PACK_CHECKS = [
+  "The master box holds one empty dummy box and one closed, ready box with a full product",
+  "The label of the used product is removed from the master box, so only the serial number inside it can be read",
+  "The master box is closed, in good condition and undamaged"
 ];
 
 /* Kept for reading back reports written before verification became per-unit. A locked
@@ -15635,7 +15708,7 @@ function recommendationOf(p, stages){
 }
 
 const api = {
-  TRAINING_ITEMS, DEVICE_CHECKS, ROOM_CHECKS, POST_CHECKS, DEVICE_CONFIRMS, CONTRAST_ROWS, PT_STATUS,
+  TRAINING_ITEMS, DEVICE_CHECKS, ROOM_CHECKS, POST_CHECKS, PACK_CHECKS, DEVICE_CONFIRMS, CONTRAST_ROWS, PT_STATUS,
   statusLabel, minsBetween, fmtDur, contrastTotal, fmtContrast, pressureText,
   contrastDiluted, contrastAnyDiluted, contrastInjectionTotal,
   angleKey, angleTextOf, recommendationOf,
@@ -19601,6 +19674,7 @@ function announceOrderRequest(p, opts){
            FIFO would pick are questions about stock the browser is already answering on
            the screen the request was raised from. */
         items: items,
+        deliverTo: SD.placeOf(loc(p.siteId), "in", o.shipTo),
         accessories: o.accessories || "",
         simulator: !!o.simulator, leadApron: !!o.leadApron,
         update: !!opts.update, changes: opts.changes || [] })
@@ -19874,6 +19948,27 @@ document.addEventListener("keydown", e => {
    record ever reaches it. */
 const WHATS_NEW = {
   releases: [
+  { version: "3.34.0", date: "23 December 2026", groups: [
+    { h:"Faster to open", items:[
+      "The app opens faster: the page is sent compressed, and is not sent again when nothing changed."
+    ]},
+    { h:"Sites: drop off and pick up", items:[
+      "A site can have two addresses, each with its own contact person: <b>Drop off</b>, where products are delivered, and <b>Pick up</b>, where they are collected from. One tick says they are the same.",
+      "Every two months the Site owner is asked to check the site’s address and contact people: a mail and a line on Home, answered with <b>Details are correct</b> or <b>Update</b>.",
+      "An order is sent only after confirming that the delivery address and the contact person are correct. Another contact or address can be typed for that order alone."
+    ]},
+    { h:"Shipments", items:[
+      "<b>Returned product</b>: a shipment out of a site back to a warehouse or the HQ needs no scan and no pre-shipping checks. Expired units can be sent back too.",
+      "An address or a contact person can be typed for one shipment.",
+      "Each package has its own tracking number, or <b>Not applicable</b>.",
+      "Administration → Shipments has the total weight of a closed master box, with one product and with two.",
+      "The invoice shows the place the box leaves from as the shipper, with its contact person, and whoever produced the shipment as the <b>Innoventric contact</b>. It also prints the tracking number."
+    ]},
+    { h:"Units and packages at sites", items:[
+      "Every week, the warehouse managers of each territory get the list of units at sites that are not reserved for a subject there and not on their way.",
+      "When a unit stays at the site, the procedure report asks to confirm that the package is closed and ready to ship as it is. What could not be done needs a reason, and the warehouse managers are told."
+    ]}
+  ]},
   { version: "3.33.0", date: "23 December 2026", groups: [
     { h:"Site owner and Patient owner", items:[
       "A site’s Responsible CPM is now called <b>Site owner</b>. Nothing else about it changed.",
@@ -23227,20 +23322,22 @@ async function boot(){
       try{
         // Expiry is a server-side transition now: run it, then load the shared db so
         // the snapshot already reflects anything that just expired.
-        await api("POST", "/api/devices/apply-expiry").catch(() => {});
-        const fresh = await loadRemoteStore();
+        /* ALL AT ONCE since 23 Dec 2026: these seven waited for each other, so a slow line paid
+           for seven round trips before the first screen. The expiry run almost never changes
+           anything (once a day, for whoever is first); only when it did is the store read again. */
+        const [expiry, first, batches, rework, labels, approvalRows, deliveries] = await Promise.all([
+          api("POST", "/api/devices/apply-expiry").catch(() => null), loadRemoteStore(), loadBatches(),
+          loadReworkReleases(), loadLabelChanges(), loadApprovalRequests(), loadArrivalTasks()]);
+        const fresh = expiry && expiry.expired ? await loadRemoteStore() : first;
         fresh.unsaved = (S.db && S.db.unsaved) || {};
         /* Uploads that have not landed are this device's, not the server's - the server
            always answers with an empty queue. Replacing the queue with that deleted every
            waiting file on the next reload, without a word (Oct 2026). */
         fresh.backupQueue = ((S.db && S.db.backupQueue) || []).filter(r => r && !r.synced);
         S.db = fresh;
-        // Role-scoped, so it is a separate call; a refusal must not blank the app.
-        S.db.batches = await loadBatches();
-        S.db.reworkReleases = await loadReworkReleases();
-        S.db.labelChanges = await loadLabelChanges();
-        S.db.approvals = await loadApprovalRequests();
-        S.db.deliveryTasks = await loadArrivalTasks();
+        // Role-scoped, so they are separate calls; a refusal answers empty, never blanks the app.
+        S.db.batches = batches; S.db.reworkReleases = rework; S.db.labelChanges = labels;
+        S.db.approvals = approvalRows; S.db.deliveryTasks = deliveries;
       }
       catch(e){ toast("Could not load live data from the server: " + (e.message || "unknown error"), "bad"); }
       for(const local of held){
@@ -24035,6 +24132,11 @@ function todoItems(){
     sub: "Reported by " + ((t.reports[0] || {}).name || "a courier") + " · " + fmtTs(t.openedAt) +
       (t.invoiceNo ? " · invoice " + t.invoiceNo : "") + " · not recorded yet",
     onOpen: () => openArrivalTask(t.taskId) });
+  /* The two-monthly question to the Site owner (23 Dec 2026): are the details still right? */
+  for(const l of siteDetailsForMe()) out.push({ ic:"case", tone:"t-amber", view:"home",
+    title: "Check the site details — " + l.name,
+    sub: "Address and contact people. Confirm that they are correct, or update them.",
+    onOpen: () => openSiteDetails(l.id) });
   /* Unused units left at a site after a procedure (v3.19.0): the App Admins' and warehouse
      managers' task - keep them there or send them to a warehouse. */
   for(const p of unusedTasksForMe()) out.push({ ic:"alert", tone:"t-amber", view:"home", patientId:p.id,
@@ -25207,6 +25309,72 @@ function siteInfoBtn(siteId){
   return ' <button type="button" class="note-btn" data-siteinfo="' + esc(siteId) + '" title="Site details" ' +
     'aria-label="Details of ' + esc(locName(siteId)) + '">' + SITE_INFO_ICON + '</button>';
 }
+/* ---- WHERE PRODUCTS ARE DELIVERED AND COLLECTED (23 Dec 2026, the owner) ----------------------
+   A site's address and contact are its DROP OFF; details.pickup is the PICK UP when that is
+   another place or another person. The rule is SD.placeOf, shared with the invoice. */
+function placeText(p){
+  return [String((p || {}).address || "").replace(/\s*\n\s*/g, ", "), (p || {}).contact, (p || {}).phone, (p || {}).email]
+    .filter(Boolean).join(" · ");
+}
+/* What is on record, and a tick that opens four fields for this order or shipment alone. */
+function placeEditorHtml(id, label, base, manual){
+  const m = manual || {};
+  const f = (k, l, type) => '<div class="field"><label for="' + id + '-' + k + '">' + l + '</label><input type="' + type +
+    '" id="' + id + '-' + k + '" maxlength="' + (k === "address" ? 500 : 200) + '" value="' +
+    esc(String(m[k] || "").replace(/\s*\n\s*/g, ", ")) + '"></div>';
+  return '<div class="group-box mt-8 mb-8" id="' + id + '"><b>' + esc(label) + '</b> <span class="hint">' + esc(base.name || "") + '</span>' +
+    '<div class="mt-4">' + (placeText(base) ? esc(placeText(base)) : '<span class="t-bad">No address or contact person on record.</span>') + '</div>' +
+    '<label class="check' + (manual ? " on" : "") + ' mt-8"><input type="checkbox" id="' + id + '-on"' + (manual ? " checked" : "") +
+      '><span>Use another contact person or address this time</span></label>' +
+    '<div id="' + id + '-f"' + (manual ? '' : ' hidden') + '>' +
+      f("address", "Address", "text") +
+      '<div class="grid g3">' + f("contact", "Contact person", "text") + f("phone", "Phone", "tel") + f("email", "Email", "email") + '</div>' +
+      '<div class="hint">Leave the address empty to keep the one on record. The site itself is not changed.</div>' +
+    '</div></div>';
+}
+function readPlaceEditor(id){
+  if(!($("#" + id + "-on") || {}).checked) return null;
+  const v = k => ($("#" + id + "-" + k) || {}).value || "";
+  return SD.cleanPlace({ address:v("address"), contact:v("contact"), phone:v("phone"), email:v("email") });
+}
+function wirePlaceEditor(id, changed){
+  const on = $("#" + id + "-on"); if(!on) return;
+  on.onchange = () => { $("#" + id + "-f").hidden = !on.checked; on.closest(".check").classList.toggle("on", on.checked); changed(); };
+  $("#" + id + "-f").oninput = changed;
+}
+/* Asked and not answered yet, for the Site owner. Mirrors siteReminders.detailsOpen. */
+function siteDetailsForMe(){
+  if(!S.me || isExternalUser()) return [];
+  const me = myEmailLc();
+  return S.db.locations.filter(l => l.type === "SITE" && l.details && l.details.remindedAt &&
+    String(l.details.confirmedAt || "") < String(l.details.remindedAt) &&
+    [l.cpmUserId, (user(l.cpmUserId) || {}).email].some(x => x && String(x).toLowerCase() === me));
+}
+function mayConfirmSite(l){
+  return !!(l && l.type === "SITE" && !isExternalUser() && (can("manageLocations") || can("orderProducts") ||
+    [l.cpmUserId, (user(l.cpmUserId) || {}).email].some(x => x && String(x).toLowerCase() === myEmailLc())));
+}
+/* quiet = part of sending an order, which says its own thing. */
+async function confirmSiteDetails(siteId, quiet){
+  const l = loc(siteId); if(!l || !mayConfirmSite(l)) return false;
+  try{
+    if(S.backend){
+      const r = await api("POST", "/api/locations/" + encodeURIComponent(siteId) + "/confirm-details", {});
+      const i = S.db.locations.findIndex(x => x.id === siteId);
+      if(i >= 0) S.db.locations[i] = r.location;
+      if(r.audit) S.db.logs.unshift(r.audit);
+    }else{
+      l.details = Object.assign(SD.siteDetailsOf(l.details), { confirmedAt:nowISO(), confirmedBy:myEmailLc(), confirmedByName:S.me.name });
+      logAction("Site details confirmed: " + l.name, { locationId:l.id });
+      commit();
+    }
+  }catch(e){
+    if(!quiet) toast("Not confirmed: " + (e.message || "the server refused it"), "bad");
+    return false;
+  }
+  if(!quiet) toast("Thank you. The details of " + l.name + " are confirmed.", "good");
+  return true;
+}
 function openSiteDetails(siteId){
   const l = loc(siteId);
   if(!l) return;
@@ -25215,11 +25383,15 @@ function openSiteDetails(siteId){
   const row = (k, v) => '<tr><th style="text-align:left;padding:4px 12px 4px 0;white-space:nowrap">' + esc(k) + '</th><td>' +
     (v ? esc(v) : '<span class="hint">—</span>') + '</td></tr>';
   const subjects = activePatients().filter(p => p.siteId === l.id).length;
+  const det = SD.siteDetailsOf(l.details), pick = l.type === "SITE" && det.pickup ? SD.placeOf(l, "out") : null;
   modal(l.name || "Site",
     '<table style="width:100%">' +
       row("Type", l.type === "SITE" ? "Hospital site" : l.type === "HQ" ? "Head office" : l.type === "WAREHOUSE" ? "Warehouse" : l.type) +
-      row("Country", l.country) + row("Region", l.region) + row("Address", l.address) +
-      row("Contact person", l.contact) + row("Phone", l.phone) + row("Email", l.email) +
+      row("Country", l.country) + row("Region", l.region) +
+      row(l.type !== "SITE" ? "Address" : pick ? "Drop off address" : "Drop off and pick up", l.address) +
+      row(pick ? "Drop off contact" : "Contact person", l.contact) + row("Phone", l.phone) + row("Email", l.email) +
+      (pick ? row("Pick up address", pick.address) + row("Pick up contact", pick.contact) + row("Phone", pick.phone) + row("Email", pick.email) : "") +
+      (l.type === "SITE" ? row("Details confirmed", det.confirmedAt ? fmtDate(det.confirmedAt) + " · " + (det.confirmedByName || det.confirmedBy) : "Not yet") : "") +
       (l.type === "SITE"
         ? row("Physician 1", l.physician1) + row("Physician 2", l.physician2) + row("Echo operator", l.echoist) +
           row("Site owner", cpm) +
@@ -25228,7 +25400,14 @@ function openSiteDetails(siteId){
           row("Subjects registered", String(subjects))
         : "") +
     '</table>',
-    '<div class="row"><button class="btn" data-close="1">Close</button></div>');
+    '<div class="row">' + (mayConfirmSite(l) ? '<button class="btn btn-primary" id="sd-ok">Details are correct</button>' : '') +
+      (l.type === "SITE" && can("manageLocations") ? '<button class="btn" id="sd-edit">Update</button>' : '') +
+      '<button class="btn" data-close="1">Close</button></div>');
+  if($("#sd-ok")) $("#sd-ok").onclick = async e => {
+    e.target.disabled = true;
+    if(await confirmSiteDetails(l.id)){ closeModal(); render(); } else e.target.disabled = false;
+  };
+  if($("#sd-edit")) $("#sd-edit").onclick = () => { closeModal(); locForm(l); };
 }
 document.addEventListener("click", e => {
   const t = e.target && e.target.closest && e.target.closest("[data-siteinfo]");
@@ -31494,7 +31673,8 @@ function orderFormValues(p){
     qu: orderQty(p, "UNICA"), qd: orderQty(p, "DS"),
     sim: !!o.simulator, apr: !!o.leadApron,
     acc: String(o.accessories || "").trim(),
-    dest: String(o.shippingDest || shipDestFor(p) || "").trim()
+    dest: String(o.shippingDest || shipDestFor(p) || "").trim(),
+    to: SD.cleanPlace(o.shipTo)
   };
 }
 function orderChanges(a, b){
@@ -31508,6 +31688,8 @@ function orderChanges(a, b){
   if(a.apr !== b.apr)     out.push("Lead apron " + (b.apr ? "added" : "removed"));
   if(a.acc !== b.acc)     out.push("Accessories: " + (b.acc || "none"));
   if(a.dest !== b.dest)   out.push("Destination: " + (b.dest || "—"));
+  if(JSON.stringify(a.to || null) !== JSON.stringify(b.to || null))
+    out.push("Deliver to: " + (b.to ? placeText(b.to) : "the site's own address and contact"));
   return out;
 }
 /* A copy of the patient as the dialog would leave them, so the stock table answers the
@@ -31579,6 +31761,12 @@ function openOrderDialog(p){
       '<div class="field"><label for="od-acc">Required accessories</label>' +
         '<input type="text" id="od-acc" maxlength="200" value="' + esc(before.acc) + '"></div>' +
     '</div>' +
+    /* WHO RECEIVES IT AND WHERE, CONFIRMED (23 Dec 2026, the owner): what the site has on record is
+       shown, another contact or address may be typed for this order alone, and the order does
+       not go until somebody ticks that these details are right. */
+    placeEditorHtml("od-to", "Delivered to", SD.placeOf(loc(p.siteId), "in"), before.to) +
+    '<label class="check mb-12"><input type="checkbox" id="od-okaddr"><span>I confirm that the delivery ' +
+      'address and the contact person are correct</span></label>' +
     tick("od-sim", "Simulator", before.sim) + tick("od-apr", "Lead apron", before.apr) +
     '<div id="od-stock" class="mt-12"></div>' +
     (update ? '<div id="od-changes" class="mt-12"></div>' : "") +
@@ -31591,7 +31779,8 @@ function openOrderDialog(p){
   const read = () => ({ date: $("#od-date").value, deliv: $("#od-deliv").value,
     qu: qty($("#od-qu").value), qd: qty($("#od-qd").value),
     sim: $("#od-sim").checked, apr: $("#od-apr").checked,
-    acc: ($("#od-acc").value || "").trim(), dest: ($("#od-dest").value || "").trim() });
+    acc: ($("#od-acc").value || "").trim(), dest: ($("#od-dest").value || "").trim(),
+    to: readPlaceEditor("od-to") });
   const paint = () => {
     const v = read();
     clearWhy("od-why");
@@ -31613,6 +31802,9 @@ function openOrderDialog(p){
   ["od-date","od-deliv","od-qu","od-qd","od-sim","od-apr","od-acc","od-dest"].forEach(id => {
     const el = $("#" + id); if(el){ el.onchange = paint; el.oninput = paint; }
   });
+  /* A tick given for one address does not stand for another. */
+  wirePlaceEditor("od-to", () => { $("#od-okaddr").checked = false; paint(); });
+  $("#od-okaddr").onchange = paint;
   paint();
 
   $("#od-go").onclick = () => {
@@ -31622,6 +31814,12 @@ function openOrderDialog(p){
     if(!v.dest)  return showWhy("od-why", "Say where the units are to be shipped.");
     if(v.deliv > v.date) return showWhy("od-why",
       "The units are wanted after the procedure date. Bring the delivery date forward.");
+    const target = SD.placeOf(loc(p.siteId), "in", v.to);
+    if(!target.address || !target.contact) return showWhy("od-why", "There is no " +
+      [target.address ? "" : "delivery address", target.contact ? "" : "contact person"].filter(Boolean).join(" and no ") +
+      " on record for this site. Type it above, or add it to the site first.");
+    if(!$("#od-okaddr").checked) return showWhy("od-why",
+      "Tick that the delivery address and the contact person are correct.");
     const changes = update ? orderChanges(before, v) : [];
     if(update && !changes.length) return showWhy("od-why", "Nothing has changed, so there is nothing to send.");
 
@@ -31641,7 +31839,11 @@ function openOrderDialog(p){
     o.qtyUnica = v.qu === PRODUCT_QTY_DEFAULT ? "" : String(v.qu);
     o.qtyDs    = v.qd === PRODUCT_QTY_DEFAULT ? "" : String(v.qd);
     o.simulator = v.sim; o.leadApron = v.apr; o.accessories = v.acc; o.shippingDest = v.dest;
+    o.shipTo = v.to;
     const stamp = nowISO();
+    o.addressConfirmedBy = S.me.name; o.addressConfirmedAt = stamp;
+    /* The site's own details, seen and confirmed: the two-monthly question starts again. */
+    if(!v.to) confirmSiteDetails(p.siteId, true);
     if(update){
       o.updates = (Array.isArray(o.updates) ? o.updates : []).concat([{ by:S.me.name, at:stamp, changes }]);
     }else{
@@ -32995,12 +33197,19 @@ VIEWS.clinical = {
         if(st) st.innerHTML = usedStateHtml(p);
         /* The not-used list below is the other half of these ticks. */
         const uw = $("#unused-wrap");
-        if(uw) uw.innerHTML = unusedInner(p);
+        if(uw) uw.innerHTML = unusedArea(p);
       }else if(t.dataset.utook){
         if(!t.checked) return;
         cf(p).unusedTook = t.dataset.utook;
         const uw = $("#unused-wrap");
-        if(uw) uw.innerHTML = unusedInner(p);
+        if(uw) uw.innerHTML = unusedArea(p);
+      }else if(t.dataset.pkyes !== undefined || t.dataset.pkno !== undefined){
+        const yes = t.dataset.pkyes !== undefined;
+        setPack(p, +(yes ? t.dataset.pkyes : t.dataset.pkno), { v: t.checked ? (yes ? "YES" : "NO") : "" });
+        const uw = $("#unused-wrap");
+        if(uw) uw.innerHTML = unusedArea(p);
+      }else if(t.dataset.pkwhy !== undefined){
+        setPack(p, +t.dataset.pkwhy, { why: t.value });
       }else if(t.dataset.utstay){
         /* Ticked = taken (the default); unticked = it stays at the site. */
         const id = t.dataset.utstay, c = cf(p);
@@ -33008,7 +33217,7 @@ VIEWS.clinical = {
         if(!t.checked) stay.push(id);
         c.unusedStay = stay;
         const uw = $("#unused-wrap");
-        if(uw) uw.innerHTML = unusedInner(p);
+        if(uw) uw.innerHTML = unusedArea(p);
       }else if(t.dataset.utto){
         const c = cf(p);
         c.unusedTo = Object.assign({}, c.unusedTo || {}, { [t.dataset.utto]: t.value });
@@ -33215,6 +33424,8 @@ function missingForSubmit(p){
      Confirm button stays for applying them earlier. */
   const un = unusedOutstanding(p);
   if(un) out.push("Stage 4 — " + un);
+  const pk = packOutstanding(p);
+  if(pk) out.push("Stage 4 — " + pk);
   /* A training session moved after the order for a perfect fit (26 Oct 2026) must be done
      before the report goes in; caseService.submit refuses it too. Not when cancelling. */
   const cancelling = c.asExpected === "NO" && c.notExpectedBranch === "CANCELLED";
@@ -33568,11 +33779,51 @@ function unusedPlan(p){
   }else plan.__stayed = units.map(d => d.id);
   return plan;
 }
+/* THE BOX THAT STAYS IS READY TO SHIP AS IT IS (23 Dec 2026, the owner). Asked when a unit stays at
+   the site: whoever closes the report confirms the three things in PD.PACK_CHECKS, so the site's
+   coordinators have nothing left to do. Submission waits for all three - or for the reason one
+   could not be done, which the warehouse managers are then told. packChecks[i] = { v:"YES"|"NO", why }.
+   A report submitted before this existed is not asked when it is submitted again. */
+function packNeeded(p){
+  if(p.submitted && !cf(p).packChecks) return false;
+  return unusedPlan(p).__stayed.length > 0 && !!cf(p).unusedTook;
+}
+function packAnswer(p, i){ return ((cf(p).packChecks || [])[i]) || { v:"", why:"" }; }
+function packOutstanding(p){
+  if(!packNeeded(p)) return "";
+  for(let i = 0; i < PD.PACK_CHECKS.length; i++){
+    const a = packAnswer(p, i);
+    if(!a.v) return "confirm that the package left at the site is closed and ready to ship";
+    if(a.v === "NO" && String(a.why || "").trim().length < 3) return "say why a packaging check could not be done";
+  }
+  return "";
+}
+function setPack(p, i, patch){
+  const c = cf(p);
+  c.packChecks = PD.PACK_CHECKS.map((_, k) => Object.assign({ v:"", why:"" }, (c.packChecks || [])[k], k === i ? patch : {}));
+}
+function packBlock(p){
+  const ro = cfReadOnly(p);
+  if(!(ro ? Array.isArray(cf(p).packChecks) : packNeeded(p))) return "";
+  const dis = ro ? " disabled" : "";
+  return '<div class="group-box mt-12"><b>The package left at the site is closed and ready to ship as it is</b>' +
+    '<div class="hint mb-8">Confirmed by whoever closes this report. The study coordinators should have nothing left to do.</div>' +
+    PD.PACK_CHECKS.map((t, i) => {
+      const a = packAnswer(p, i);
+      return '<div class="mb-12"><label class="check' + (a.v === "YES" ? " on" : "") + ' m-0 mb-4"><input type="checkbox" data-pkyes="' + i + '"' +
+          (a.v === "YES" ? " checked" : "") + dis + '><span>' + esc(t) + '</span></label>' +
+        '<label class="check' + (a.v === "NO" ? " on" : "") + ' m-0"><input type="checkbox" data-pkno="' + i + '"' +
+          (a.v === "NO" ? " checked" : "") + dis + '><span class="hint">Could not be done</span></label>' +
+        (a.v === "NO" ? '<div class="field mt-4"><label class="req" for="pk-why-' + i + '">Why</label><input type="text" maxlength="300" id="pk-why-' + i +
+          '" data-pkwhy="' + i + '" value="' + esc(a.why || "") + '"' + dis + '><div class="hint">The warehouse managers are told.</div></div>' : '') + '</div>';
+    }).join("") + '</div>';
+}
 function unusedLabel(d){ return (d.productType === "UNICA" ? "Unica " : "DS ") + (d.size || ""); }
 function unusedBlock(p){
   return '<h3 class="m-0 mt-16 mb-4">Products that were not used</h3><div id="unused-wrap">' +
-    unusedInner(p) + '</div>';
+    unusedArea(p) + '</div>';
 }
+function unusedArea(p){ return unusedInner(p) + packBlock(p); }
 function unusedInner(p){
   const c = cf(p);
   const ro = cfReadOnly(p);
@@ -33634,7 +33885,9 @@ async function reportUnusedUnits(p, plan){
   const taken = Object.keys(plan).filter(k => !k.startsWith("__")).map(id => ({ id, toId: plan[id] }));
   const stayed = (plan.__stayed || []).slice();
   if(!taken.length && !stayed.length) return;
-  const body = { taken, stayed, who: plan.__who || "" };
+  const packIssues = stayed.length ? PD.PACK_CHECKS.map((t, i) => ({ text:t, a:packAnswer(p, i) })).filter(x => x.a.v === "NO")
+    .map(x => ({ text:x.text, why:String(x.a.why || "").trim() })) : [];
+  const body = { taken, stayed, who: plan.__who || "", packIssues };
   if(S.backend && !queueFor(p)){
     try{
       const r = await api("POST", "/api/patients/" + encodeURIComponent(p.id) + "/unused-units", body);
@@ -33655,7 +33908,8 @@ async function reportUnusedUnits(p, plan){
   if(stayed.length) p.unusedTask = unusedTaskFor(p, stayed, myEmailLc(), S.me.name);
   notify((taken.length ? taken.length + " unused unit(s) of " + p.patientCode + " taken back by " + (plan.__who || "the team") : "") +
     (taken.length && stayed.length ? "; " : "") +
-    (stayed.length ? stayed.length + " left at " + locName(p.siteId) + " — decide: keep or send to a warehouse" : ""),
+    (stayed.length ? stayed.length + " left at " + locName(p.siteId) + " — decide: keep or send to a warehouse" : "") +
+    (packIssues.length ? ". Package NOT ready to ship: " + packIssues.map(x => x.why).join("; ") : ""),
     ["WH_ADMIN", "ADMIN"], [], p.siteId);
   commit();
 }
@@ -33958,6 +34212,9 @@ function resetShip(){
             be recorded until the courier answers. It is added later on the Shipments
             screen, which is the whole reason a shipment is a record now. */
          courier:"", tracking:"",
+         /* 23 Dec 2026: a product coming back from a site, and an address or contact typed for
+            this shipment alone (null = the places' own). */
+         returned:false, shipTo:null, shipFrom:null,
          simulatorKit:false, leadApronsKit:false, extraQty:{},
          /* Anything travelling that is not tracked stock. No serials and no traceability
             by design - these carry nothing the system could verify, and putting
@@ -34010,6 +34267,9 @@ function startShipmentFor(ref){
      this particular request did not mention one. */
   if(row.simulator) SH.simulatorKit = true;
   if(row.leadApron) SH.leadApronsKit = true;
+  /* Another contact or address typed on the order goes with the box. */
+  const ordered = row.patientId && patient(row.patientId);
+  SH.shipTo = SD.cleanPlace((((ordered || {}).anat || {}).order || {}).shipTo);
   saveDrafts();
   go("shipment");
   toast("Shipment started for " + row.id + ". Scan the units.", "good");
@@ -34135,8 +34395,52 @@ function reworkTripOk(d){
   return !!dest && (dest.type === "HQ" || SH.destId === (d.rework && d.rework.returnTo));
 }
 function isReworkLine(l){ const d = l && l.deviceId && device(l.deviceId); return !!d && d.status === "SENT_FOR_REWORK"; }
+/* A RETURNED PRODUCT (23 Dec 2026, the owner): from a hospital site back to a warehouse or an HQ.
+   Whoever arranges it is usually not at the site, so nothing is scanned and nothing is
+   checked before it goes; the four arrival checks are run where it lands, as always. The
+   tick only counts on that journey - the server refuses it on any other. */
+function mayBeReturn(){
+  const d = SH && loc(SH.destId);
+  return !!(SH && shipFromSite() && d && d.type !== "SITE");
+}
+function shipReturned(){ return !!(SH && SH.returned && mayBeReturn()); }
+function returnUnits(){
+  const spoken = committedUnitIds();
+  return fifoOrder(S.db.devices.filter(d => d.locationId === SH.originId && ["IN_WH","IN_SITE","EXPIRED"].includes(d.status) && !spoken.has(d.id)));
+}
+function returnPickCard(){
+  const list = returnUnits(), on = new Set((SH.lines || []).map(l => l.deviceId));
+  return '<div class="card"><div class="card-hd"><h2>Step 2 · What is coming back</h2><span class="hint">' + on.size + ' ticked</span></div>' +
+    '<div class="card-bd"><p class="hint">The units on record at <b>' + esc(locName(SH.originId)) + '</b>. Tick what is being collected — ' +
+      'no scan and no checks here. They are checked when they arrive at <b>' + esc(locName(SH.destId)) + '</b>.</p>' +
+    (list.length ? list.map(d => {
+      const p = d.allocatedTo && patient(d.allocatedTo);
+      const exp = d.status === "EXPIRED" || (d.expiration && String(d.expiration).slice(0, 10) < todayISO());
+      return '<label class="check' + (on.has(d.id) ? " on" : "") + ' mb-6"><input type="checkbox" data-shret="' + esc(d.id) + '"' +
+        (on.has(d.id) ? " checked" : "") + (d.allocatedTo ? " disabled" : "") + '><span><b>' + esc(devName(d)) + '</b> <span class="mono">' +
+        esc(d.sn || d.ref) + '</span> · expires ' + esc(fmtDate(d.expiration)) + (exp ? ' <span class="badge p-red">expired</span>' : '') +
+        (d.allocatedTo ? ' <span class="badge p-orange">reserved for ' + esc((p && p.patientCode) || "a subject") + ' — release it first</span>' : '') +
+        '</span></label>'; }).join("")
+      : '<div class="empty">No unit is on record at this site.</div>') + '</div></div>';
+}
+function tickReturn(id, on){
+  SH.lines = (SH.lines || []).filter(l => l.deviceId !== id);
+  const d = on && device(id);
+  if(d) SH.lines.push({ sn:d.sn, ref:d.ref, size:d.size, productType:d.productType, expiration:d.expiration, mfgDate:d.mfgDate,
+    deviceId:d.id, expired:false, handEntered:false, pickedFromStock:true, confirmed:true, returned:true });
+  const c = shipCounts();
+  SH.mode = c.UNICA && c.DS ? "BOTH" : c.DS ? "DS" : "UNICA";
+  SH.qty = { UNICA: c.UNICA || 1, DS: c.DS || 1 };
+}
+/* Every change of the journey: a tick that no longer applies goes, with the units it chose. */
+function settleReturn(){
+  if(!shipReturned() && (SH.lines || []).some(l => l.returned)) SH.lines = [];
+  if(!mayBeReturn()) SH.returned = false;
+}
+
 function shipFifoFlags(){
   const flags = {};
+  if(shipReturned()) return flags;
   const byGroup = {};
   (SH.lines || []).forEach(l => {
     if(isReworkLine(l)){ flags[l.deviceId] = false; return; }
@@ -34401,10 +34705,17 @@ VIEWS.shipment = {
           '<option value="">— choose —</option>' +
           locationOptions(S.db.locations.filter(l => l.id !== SH.originId), SH.destId) + '</select>' +
           '<div class="hint">Any location in the study, not only the ones you can see stock for.</div></div>' +
-      '</div></div></div>';
+      '</div>' +
+      (mayBeReturn() ? '<label class="check' + (SH.returned ? " on" : "") + ' mb-8"><input type="checkbox" id="sh-ret"' +
+        (SH.returned ? " checked" : "") + '><span><b>Returned product</b> — it is coming back from the site: no scan and no ' +
+        'pre-shipping checks</span></label>' : '') +
+      (SH.originId ? placeEditorHtml("sh-from", "Collected from", SD.placeOf(loc(SH.originId), "out"), SH.shipFrom) : '') +
+      (SH.destId ? placeEditorHtml("sh-to", "Delivered to", SD.placeOf(loc(SH.destId), "in"), SH.shipTo) : '') +
+      '</div></div>';
 
+    const back = shipReturned();
     /* Step 2 — what to send and how many of each */
-    h += '<div class="card"><div class="card-hd"><h2>Step 2 · What to send</h2></div><div class="card-bd">' +
+    h += back ? returnPickCard() : '<div class="card"><div class="card-hd"><h2>Step 2 · What to send</h2></div><div class="card-bd">' +
       '<div class="field"><label class="req">Products</label><div class="row" style="gap:8px;flex-wrap:wrap">' +
         [["UNICA","Implant only"],["DS","Delivery System only"],["BOTH","Implant + Delivery System"]].map(([v,l]) =>
           '<label class="check' + (SH.mode === v ? " on" : "") + ' m-0">' +
@@ -34424,7 +34735,7 @@ VIEWS.shipment = {
     /* Step 2b — scan the units. Always visible so the step is obvious; the scan field
        itself unlocks once an origin (From) is chosen, since every unit is validated
        against the stock there. */
-    h += shipmentScanCard(req, counts);
+    if(!back) h += shipmentScanCard(req, counts);
 
     /* Step 3 — who is sending, any FIFO override, and the single confirm-all */
     const flags = shipFifoFlags();
@@ -34482,9 +34793,8 @@ VIEWS.shipment = {
             '<input type="text" id="sh-track" value="' + esc(SH.tracking) + '" ' +
             'placeholder="if you have it now"></div>' +
         '</div>' +
-        '<div class="hint pull-up">The <b>AWB</b> is added later, on the ' +
-          'Shipments screen — it is issued when the courier is booked, and the paperwork ' +
-          'is generated from there too.</div>') +
+        '<div class="hint pull-up">Printed on the invoice. A number for each package goes under ' +
+          '<b>Packages</b> below. An <b>AWB</b> issued later is added on <b>In Transit</b>.</div>') +
       /* Travelling alongside the units and tracked by nobody. Two named checkboxes rather
          than free text, because these two go often enough that typing them every time is
          how one gets left off a customs document. */
@@ -34606,8 +34916,13 @@ VIEWS.shipment = {
     });
     const pv = $("#sh-preview"); if(pv) pv.onclick = () => previewShipmentDocs();
     const b = (id, f) => { const e = $(id); if(e) e.onchange = ev => { f(ev); saveDrafts(); }; };
-    b("#sh-o", e => { SH.originId = e.target.value; clearWhy("sh-why"); render(); });
-    b("#sh-d", e => { SH.destId = e.target.value; clearWhy("sh-why"); render(); });
+    /* An address typed for one place is not the next place's. */
+    b("#sh-o", e => { SH.originId = e.target.value; SH.shipFrom = null; settleReturn(); clearWhy("sh-why"); render(); });
+    b("#sh-d", e => { SH.destId = e.target.value; SH.shipTo = null; settleReturn(); clearWhy("sh-why"); render(); });
+    b("#sh-ret", e => { SH.returned = e.target.checked; SH.lines = []; clearWhy("sh-why"); render(); });
+    $$("[data-shret]").forEach(c => c.onchange = () => { tickReturn(c.dataset.shret, c.checked); clearWhy("sh-why"); saveDrafts(); render(); });
+    wirePlaceEditor("sh-from", () => { SH.shipFrom = readPlaceEditor("sh-from"); saveDrafts(); });
+    wirePlaceEditor("sh-to", () => { SH.shipTo = readPlaceEditor("sh-to"); saveDrafts(); });
     $$('input[name="sh-mode"]').forEach(r => r.onchange = e => {
       SH.mode = e.target.value; pruneShipLines(); saveDrafts(); render();
     });
@@ -35302,6 +35617,8 @@ function doShip(){
   if(SHIP_BUSY) return;
   if(!SH.originId) return showWhy("sh-why", "Step 1 — choose where the units are coming from.");
   if(!SH.destId)   return showWhy("sh-why", "Step 1 — choose where they are going.");
+  const back = shipReturned();
+  if(back && !SH.lines.length) return showWhy("sh-why", "Step 2 — tick the units that are coming back.");
   const req = shipReq();
   if(!Object.keys(req).length || Object.values(req).some(n => n < 1))
     return showWhy("sh-why", "Step 2 — choose what to send and how many.");
@@ -35319,7 +35636,7 @@ function doShip(){
      expired, and its line has been confirmed. */
   for(const l of SH.lines){
     const dev = l.deviceId ? device(l.deviceId) : null;
-    if(!dev || dev.locationId !== SH.originId || !["IN_WH","IN_SITE"].includes(dev.status))
+    if(!dev || dev.locationId !== SH.originId || !(["IN_WH","IN_SITE"].includes(dev.status) || (back && dev.status === "EXPIRED")))
       return showWhy("sh-why", "A scanned unit (" + l.sn + ") is not in stock at this location. " +
         "Remove it, or check it in on the Receive Devices screen first.");
     if(l.expired) return showWhy("sh-why", "A scanned unit (" + l.sn + ") is past its expiry date.");
@@ -35463,6 +35780,7 @@ function doShip(){
         const created = await api("POST", "/api/shipments", {
           originId: from, destinationId: to, senderName: shipper, handCarry: carrying,
           courier: SH.courier, tracking: SH.tracking,
+          returned: back, shipTo: SH.shipTo || null, shipFrom: SH.shipFrom || null,
           simulatorKit: !!SH.simulatorKit, leadApronsKit: !!SH.leadApronsKit,
           extraItems: shipExtraItemsForSave(),
           /* Which request this box answers, so the queue can count units against it
@@ -35534,6 +35852,7 @@ function doShip(){
         locationId: from, stateChanges: units.length + " unit(s) packed, not yet dispatched",
         comments: "From " + locName(from) + " to " + locName(to) + " · " +
           units.map(u => u.sn + " (" + identifiedHow(u.id) + ")").join(", ") +
+          (back ? " · RETURNED PRODUCT: no pre-shipping checks" : "") +
           (SH.courier ? " · " + SH.courier : "") + overrideNote(),
         /* The FIFO decision is made HERE, not at dispatch, so the line that records it is
            the one worth flagging. Dispatch writes its own high-priority line per unit; this
@@ -35558,6 +35877,7 @@ function doShip(){
     sentBy:(S.me && S.me.email) || "", sentAt:at, preparedAt:at, dispatchedAt:null,
     handCarry:carrying,
     courier:SH.courier, tracking:SH.tracking, awb:"",
+    returned:back, shipTo:SH.shipTo || null, shipFrom:SH.shipFrom || null,
     simulatorKit:!!SH.simulatorKit, leadApronsKit:!!SH.leadApronsKit,
     extraItems: shipExtraItemsForSave(),
     /* The same link the served path sends, so the queue behaves identically with no
@@ -35577,7 +35897,8 @@ function doShip(){
   logAction("Shipment " + packId + " prepared for " + locName(to), {
     locationId: from, stateChanges: units.length + " unit(s) packed, not yet dispatched",
     comments: "From " + locName(from) + " to " + locName(to) + " · " +
-      units.map(u => u.sn + " (" + identifiedHow(u.id) + ")").join(", ") + overrideNote(),
+      units.map(u => u.sn + " (" + identifiedHow(u.id) + ")").join(", ") +
+      (back ? " · RETURNED PRODUCT: no pre-shipping checks" : "") + overrideNote(),
     highPriority: anyBypass });
   commit(); resetShip();
   toast("Shipment invoice " + S.db.shipments[0].invoiceNo + " prepared. Nothing has left yet — confirm the hand-over " +
@@ -35714,7 +36035,7 @@ async function dispatchShipmentOnce(shipmentId){
        those went out on this shipment, and writing `shipped: true` puts a false line in
        the note, counts the box as having left complete, and tells the operator "N had
        already left" about a device sitting in a patient. Reported now, not swallowed. */
-    if(!["IN_WH","IN_SITE"].includes(dev.status)){
+    if(!["IN_WH","IN_SITE"].includes(dev.status) && !(sh.returned && dev.status === "EXPIRED")){
       const onThisPack = inTransit(dev) && dev.masterPackId === sh.shipmentId;
       if(onThisPack){
         skipped++; done++;
@@ -35804,8 +36125,13 @@ async function dispatchShipmentOnce(shipmentId){
         const saved = await api("POST", "/api/shipments/" + encodeURIComponent(sh.shipmentId) + "/dispatch", {});
         Object.assign(sh, saved);
       }catch(e){ /* the device rows are the authority; the stamp can be retried */ }
-      try{ await api("PATCH", "/api/shipments/" + encodeURIComponent(sh.shipmentId), { outcome }); }
-      catch(_){}
+      /* The reply is kept (23 Dec 2026): this write moves the record's ETag, and with the old one
+         here the courier details typed next were refused as "saved a moment before you". */
+      try{
+        const kept = await api("PATCH", "/api/shipments/" + encodeURIComponent(sh.shipmentId), { outcome });
+        delete kept.archive;
+        Object.assign(sh, kept);
+      }catch(_){}
     }else{
       sh.dispatchedAt = nowISO(); sh.dispatchedBy = (S.me && S.me.email) || ""; sh.outcome = outcome;
     }
@@ -36620,7 +36946,7 @@ function shipmentCard(sh){
     '<div class="kv"><b>Sent</b> ' + esc(fmtTs(sh.sentAt)) + '</div>' +
     '<div class="kv"><b>' + (sh.handCarry ? "Carried by" : "Shipped by") + '</b> ' +
       esc(sh.senderName || "—") + '</div>' +
-    '<div class="kv"><b>Units</b> ' + units.length + '</div>' +
+    '<div class="kv"><b>Units</b> ' + units.length + (sh.returned ? ' <span class="badge p-orange">returned product</span>' : '') + '</div>' +
     '<div class="kv"><b>Also in the box</b> ' +
       esc([sh.simulatorKit ? "Simulator Kit" : "", sh.leadApronsKit ? "Lead aprons kit" : ""]
         .concat((sh.extraItems || []).map(e => e.qty + " × " + e.label))
@@ -36765,6 +37091,9 @@ function shipmentCard(sh){
         '<div class="field"><label for="sh-e-track">Tracking number</label>' +
           '<input type="text" id="sh-e-track" value="' + esc(sh.tracking || "") + '"></div>' +
       '</div>' +
+      '<div class="hint pull-up-sm">The invoice prints the AWB, or the tracking number when there is no AWB.</div>' +
+      placeEditorHtml("sh-e-from", "Collected from", SD.placeOf(loc(sh.originId), "out"), sh.shipFrom) +
+      placeEditorHtml("sh-e-to", "Delivered to", SD.placeOf(loc(sh.destinationId), "in"), sh.shipTo) +
       /* The invoice's own fields, and the only place they can be typed. They are not
          known when the box is packed - the courier has not been booked and nobody has
          weighed it - which is why they live here beside the AWB rather than on the Send
@@ -36886,6 +37215,7 @@ function transitPackageEditor(sh){
       list: ((sh.invoice || {}).packageList || []).map(p => ({ type: p.type, qty: p.qty,
         counts: Object.assign({}, p.counts), label: p.type === "OTHER" ? (p.label || "") : "",
         dims: p.type === "OTHER" ? Object.assign({}, p.dims) : { l: "", w: "", h: "" },
+        tracking: (p.tracking || []).slice(), trackingNA: !!p.trackingNA,
         weightEach: p.type === "OTHER" && p.weightEach !== null && p.weightEach !== undefined ? p.weightEach : "" })) };
   }
   TR_PE.shipment = sh;
@@ -36895,6 +37225,7 @@ function transitPackageEditor(sh){
 function wireShipmentCard(){
   $$("[data-shreq]").forEach(b => b.onclick = () => askLinkRequest(b.dataset.shreq));
   if(TR_PE && $("#pk-tr")) wirePackageEditor(TR_PE, () => { TR_PE.dirty = true; });
+  wirePlaceEditor("sh-e-from", () => {}); wirePlaceEditor("sh-e-to", () => {});
   const save = $("#sh-e-save");
   if(save) save.onclick = async () => {
     /* What the server filed under SHIPMENTS with this save, if anything. Declared out
@@ -36909,6 +37240,7 @@ function wireShipmentCard(){
     const body = { awb: val("#sh-e-awb", ""),
                    courier: val("#sh-e-courier", ""),
                    tracking: val("#sh-e-track", ""),
+                   shipFrom: readPlaceEditor("sh-e-from"), shipTo: readPlaceEditor("sh-e-to"),
                    /* Merged onto what is already there, so a save cannot blank the
                       per-shipment unit values, which have no field on this screen. */
                    invoice: (sh && isLayout2(sh) && TR_PE && TR_PE.shId === id)
@@ -37163,6 +37495,9 @@ function shipSettingsTab(){
         ? txt("bl|" + t, ty.label, "Box name", "Box name", 60)
         : '<b>' + esc(ty.label) + '</b>' + (ty.hint ? '<div class="hint">' + esc(ty.hint) + '</div>' : '')) + '</td>' +
       ["l", "w", "h"].map(k => '<td>' + num("b|" + t + "|" + k, b[k], "0.1", ty.label + " " + k.toUpperCase()) + '</td>').join("") +
+      ["weight1", "weightFull"].map(k => '<td>' + (ty.allow
+        ? num("b|" + t + "|" + k, b[k], "0.001", ty.label + (k === "weight1" ? " weight with 1 product" : " weight with 2 products"))
+        : '<span class="hint">—</span>') + '</td>').join("") +
       '<td class="cell-act">' + (ty.extra ? del("b|" + t, ty.label || "box") : '') + '</td></tr>';
   };
   return '<div id="ss-form">' +
@@ -37175,13 +37510,15 @@ function shipSettingsTab(){
       '<div class="tbl-wrap"><table><thead><tr><th>Product</th><th>Weight (kg)</th><th>Unit value (USD)</th>' +
         '<th>HS code</th><th></th></tr></thead><tbody>' + items.map(prodRow).join("") + '</tbody></table></div>' +
       '<div class="hint mt-6">A weight left blank prints as missing on the invoice. The weight of a box is the sum of the ' +
-        'products packed in it. A product you add is sent by quantity, under "Also in the box" on Ship Devices.</div>' +
+        'products packed in it, unless a master box has a total weight of its own below. A product you add is sent by quantity, under "Also in the box" on Ship Devices.</div>' +
     '</div></div>' +
     '<div class="card"><div class="card-hd"><h2>Boxes</h2>' +
       (edit ? '<button type="button" class="btn btn-sm" data-ss-add="box">+ Add a box</button>' : '') +
     '</div><div class="card-bd">' +
       '<div class="tbl-wrap"><table><thead><tr><th>Box</th><th>Length (cm)</th><th>Width (cm)</th><th>Height (cm)</th>' +
-        '<th></th></tr></thead><tbody>' + SD.boxKeys(d).map(boxRow).join("") + '</tbody></table></div>' +
+        '<th>Total weight with 1 product (kg)</th><th>Total weight with 2 products (kg)</th><th></th></tr></thead><tbody>' + SD.boxKeys(d).map(boxRow).join("") + '</tbody></table></div>' +
+      '<div class="hint mt-6"><b>Total weight</b> is what the closed master box weighs on the scale, packaging and products ' +
+        'included. Left blank, the invoice adds up the weights of the products inside, without the packaging.</div>' +
       '<div class="hint mt-6">Any other package is described when it is packed: its own dimensions and weight.</div>' +
     '</div></div>' +
     (edit
@@ -37231,7 +37568,7 @@ function wireShipSettings(){
 function blankPackage(type){
   const counts = {};
   SD.shipItems(shipSettingsNow()).forEach(it => counts[it.key] = 0);
-  return { type: type || "MASTER", qty: 1, counts, label: "", dims: { l: "", w: "", h: "" }, weightEach: "" };
+  return { type: type || "MASTER", qty: 1, counts, label: "", tracking: [], trackingNA: false, dims: { l: "", w: "", h: "" }, weightEach: "" };
 }
 /* A first packing list from what is going: the products paired into Master boxes, a
    Simulator box for the simulator kit, the lead aprons as "Other". Only a proposal - the
@@ -37288,7 +37625,16 @@ function packageEditorHtml(pe){
         : '<input type="number" min="0" step="0.001" placeholder="' + esc(kg !== null ? SD.fmtNum(kg, 3) : "kg") +
           '" data-pk-i="' + i + '" data-pk-f="weightEach" value="' + esc(String(p.weightEach ?? "")) + '" style="max-width:80px">') +
         (over ? '<div class="hint t-bad">' + esc(over) + '</div>' : '') + '</td>' +
-      '<td><button type="button" class="btn btn-sm" data-pk-del="' + i + '" title="Remove this row">✕</button></td></tr>';
+      '<td><button type="button" class="btn btn-sm" data-pk-del="' + i + '" title="Remove this row">✕</button></td></tr>' +
+      /* A TRACKING NUMBER FOR EACH PACKAGE (23 Dec 2026, the owner): two identical boxes are one row
+         here and two numbers at the courier. */
+      '<tr><td colspan="' + (ITEMS.length + 5) + '"><div class="row"><span class="hint">Tracking number' +
+        (n.qty > 1 ? "s, one for each package" : "") + '</span>' +
+        (p.trackingNA ? '' : Array.from({ length: Math.min(n.qty || 1, 20) }, (_, k) => '<input type="text" maxlength="64" data-pk-i="' + i +
+          '" data-pk-f="t-' + k + '" aria-label="Tracking number of package ' + (k + 1) + '" placeholder="' +
+          (n.qty > 1 ? "package " + (k + 1) : "if there is one") + '" value="' + esc((p.tracking || [])[k] || "") + '" style="max-width:180px">').join("")) +
+        '<label class="check m-0' + (p.trackingNA ? " on" : "") + '"><input type="checkbox" data-pk-i="' + i + '" data-pk-f="tna"' +
+          (p.trackingNA ? " checked" : "") + '><span>Not applicable</span></label></div></td></tr>';
   }).join("");
   const tot = SD.packageTotals(norm);
   const miss = pe.shipment ? SD.packageMismatch(norm, pe.shipment, settings) : [];
@@ -37319,6 +37665,8 @@ function wirePackageEditor(pe, onChange){
     const p = pe.list[i], f = el.dataset.pkF;
     if(f === "type"){ p.type = el.value; if(p.type !== "OTHER"){ p.label = ""; p.dims = { l: "", w: "", h: "" }; p.weightEach = ""; } }
     else if(f === "qty") p.qty = Math.max(1, parseInt(el.value, 10) || 1);
+    else if(f === "tna") p.trackingNA = el.checked;
+    else if(f.startsWith("t-")){ p.tracking = p.tracking || []; p.tracking[Number(f.slice(2))] = el.value.trim(); }
     else if(f === "label") p.label = el.value;
     else if(f === "weightEach") p.weightEach = el.value;
     else if(f.startsWith("c-")) p.counts[f.slice(2)] = Math.max(0, parseInt(el.value, 10) || 0);
@@ -37340,7 +37688,8 @@ function wirePackageEditor(pe, onChange){
    settings it holds; the browser's numbers are only what the person sees meanwhile. */
 function packageListForSave(list){
   return (list || []).map(p => ({ type: p.type, qty: p.qty, counts: Object.assign({}, p.counts),
-    label: p.label || "", dims: Object.assign({}, p.dims), weightEach: p.weightEach }));
+    label: p.label || "", dims: Object.assign({}, p.dims), weightEach: p.weightEach,
+    tracking: Array.from(p.tracking || [], t => t || ""), trackingNA: !!p.trackingNA }));
 }
 
 /* Step 3's packing list. While nobody has touched it, it is re-suggested from the units
@@ -37407,6 +37756,9 @@ async function saveShipSettings(btn){
   for(const it of SD.shipItems(clean)){
     if(String(next.weights[it.key] ?? "").trim() !== "" && clean.weights[it.key] === null) bad.push(it.label + " weight");
     if(String(next.values[it.key] ?? "").trim() !== "" && clean.values[it.key] === null) bad.push(it.label + " unit value");
+  }
+  for(const t of SD.boxKeys(clean)) for(const k of ["weight1", "weightFull"]){
+    if(String(((next.boxes[t] || {})[k]) ?? "").trim() !== "" && clean.boxes[t][k] === null) bad.push(types[t].label + " total weight");
   }
   for(const t of SD.boxKeys(clean)) for(const k of ["l", "w", "h"]){
     if(String(((next.boxes[t] || {})[k]) ?? "").trim() !== "" && clean.boxes[t][k] === null) bad.push(types[t].label + " " + k.toUpperCase());
@@ -37683,6 +38035,7 @@ async function openDraftDoc(kind, variant){
   const body = { kind, variant, shipment:{
     originId:SH.originId, destinationId:SH.destId, senderName:SH.shipper, handCarry:!!SH.handCarry,
     courier:SH.courier, tracking:SH.tracking, simulatorKit:!!SH.simulatorKit,
+    returned:shipReturned(), shipTo:SH.shipTo || null, shipFrom:SH.shipFrom || null,
     leadApronsKit:!!SH.leadApronsKit, extraItems: shipExtraItemsForSave(), lineItems:SH.lineItems || [],
     invoice:Object.assign({}, SH.invoice || {}, { packageList: packageListForSave(SH.packages) }),
     unitIds:(SH.lines || []).map(l => l.deviceId).filter(Boolean) } };
@@ -45625,6 +45978,7 @@ function locForm(l){
      in a new country must not wait on someone editing a Choice column in SharePoint. */
   const knownCountries = Array.from(new Set(S.db.locations.map(x => String(x.country || "").trim())
     .filter(Boolean))).sort((a, b) => a.localeCompare(b));
+  const pick = SD.siteDetailsOf(l.details).pickup;
   modal(isNew ? "Add a location" : "Edit " + l.name,
     '<div class="grid g2"><div class="field"><label class="req" for="l-n">Name</label>' +
       '<input type="text" id="l-n" value="' + esc(l.name) + '"></div>' +
@@ -45658,7 +46012,7 @@ function locForm(l){
       '<div class="hint">Who answers for this place. A warehouse manager assigned to this ' +
         'region covers it automatically — including when it is a country nobody has ' +
         'used before.</div></div>' +
-      '<div class="field"><label for="l-a">Address</label>' +
+      '<div class="field"><label for="l-a" id="l-a-lab">Address</label>' +
       '<input type="text" id="l-a" value="' + esc(l.address) + '"></div></div>' +
     /* THE DAY THE SITE OPENED - typed, because nothing in the data knows it. The row is
        created whenever somebody gets round to it, which can be months either side of the
@@ -45690,6 +46044,19 @@ function locForm(l){
       '<input type="text" id="l-c" value="' + esc(l.contact) + '"></div>' +
       '<div class="field"><label for="l-p">Phone</label><input type="tel" id="l-p" value="' + esc(l.phone) + '"></div>' +
       '<div class="field"><label for="l-e">Email</label><input type="email" id="l-e" value="' + esc(l.email) + '"></div></div>' +
+    /* DROP OFF AND PICK UP (23 Dec 2026, the owner): the fields above are where products are
+       delivered; unticking this opens a second set for where they are collected. */
+    '<div id="l-pick-row">' +
+      '<label class="check' + (pick ? '' : ' on') + ' mb-8"><input type="checkbox" id="l-same"' + (pick ? '' : ' checked') + '>' +
+        '<span>Products are <b>collected from</b> the same address and contact person (drop off = pick up)</span></label>' +
+      '<div id="l-pick"' + (pick ? '' : ' hidden') + '><div class="group-box mb-12">' +
+        '<div class="field"><label class="req" for="l-pa">Pick up address — where products are collected from</label>' +
+          '<input type="text" id="l-pa" maxlength="500" value="' + esc((pick || {}).address || "") + '"></div>' +
+        '<div class="grid g3"><div class="field"><label class="req" for="l-pc">Pick up contact person</label>' +
+          '<input type="text" id="l-pc" maxlength="200" value="' + esc((pick || {}).contact || "") + '"></div>' +
+          '<div class="field"><label for="l-pp">Phone</label><input type="tel" id="l-pp" maxlength="200" value="' + esc((pick || {}).phone || "") + '"></div>' +
+          '<div class="field"><label for="l-pe">Email</label><input type="email" id="l-pe" maxlength="200" value="' + esc((pick || {}).email || "") + '"></div></div>' +
+      '</div></div></div>' +
     /* v3.0.0 (the owner, item 24): who usually does the procedure here. A new procedure report
        starts with these names; the team on the day confirms them or changes them. */
     '<div class="grid g3" id="l-phys-row"' + (l.type === "SITE" ? '' : ' hidden') + '>' +
@@ -45725,8 +46092,18 @@ function locForm(l){
   const typeSel = $("#l-t"), openRow = $("#l-open-row");
   if(typeSel && openRow) typeSel.onchange = () => { openRow.hidden = typeSel.value !== "SITE";
     if($("#l-phys-row")) $("#l-phys-row").hidden = typeSel.value !== "SITE";
-    if($("#l-cpm-row")) $("#l-cpm-row").hidden = typeSel.value !== "SITE"; };
+    if($("#l-cpm-row")) $("#l-cpm-row").hidden = typeSel.value !== "SITE"; paintPick(); };
   if(typeSel && openRow) openRow.hidden = typeSel.value !== "SITE";
+  function paintPick(){
+    const site = typeSel.value === "SITE", same = $("#l-same").checked;
+    $("#l-pick-row").hidden = !site;
+    $("#l-pick").hidden = same;
+    $("#l-same").closest(".check").classList.toggle("on", same);
+    $("#l-a-lab").textContent = !site ? "Address" : same ? "Address (drop off and pick up)" : "Drop off address";
+    document.querySelector('label[for="l-c"]').textContent = site && !same ? "Drop off contact person" : "Contact person";
+  }
+  $("#l-same").onchange = paintPick;
+  paintPick();
 
   $("#l-save").onclick = async () => {
     const name = $("#l-n").value.trim();
@@ -45748,6 +46125,12 @@ function locForm(l){
     if(l.siteNumber && l.siteNumber !== siteNumber &&
        (S.db.patients || []).some(x => new RegExp("^" + l.siteNumber + "-\\d+(-CU)?$", "i").test(String(x.patientCode || ""))))
       return showWhy("l-why", "Site number " + l.siteNumber + " is already in subject codes, so it cannot be changed.");
+    const pickup = $("#l-t").value !== "SITE" || $("#l-same").checked ? null
+      : { address:$("#l-pa").value.trim(), contact:$("#l-pc").value.trim(), phone:$("#l-pp").value.trim(), email:$("#l-pe").value.trim() };
+    if(pickup && (!pickup.address || !pickup.contact))
+      return showWhy("l-why", "Fill in the pick up address and its contact person, or tick that they are the same as the drop off.");
+    if(!S.backend) l.details = Object.assign(SD.siteDetailsOf(l.details), { pickup },
+      $("#l-t").value === "SITE" ? { confirmedAt:nowISO(), confirmedBy:myEmailLc(), confirmedByName:S.me.name } : {});
     Object.assign(l, { name, type:$("#l-t").value, address:$("#l-a").value.trim(),
       country:$("#l-country").value.trim(),
       region:$("#l-region").value.trim(),
@@ -45776,7 +46159,7 @@ function locForm(l){
           openedAt:l.openedAt || "",
           contact:l.contact, phone:l.phone, email:l.email, cpmUserId:l.cpmUserId,
           physician1:l.physician1 || "", physician2:l.physician2 || "", echoist:l.echoist || "",
-          siteNumber:l.siteNumber || "",
+          siteNumber:l.siteNumber || "", pickup,
           _etag:l._etag });
         const movedPts = saved.movedPatients || []; delete saved.movedPatients;
         movedPts.forEach(takeOwnerChange);
