@@ -19811,6 +19811,17 @@ document.addEventListener("keydown", e => {
    record ever reaches it. */
 const WHATS_NEW = {
   releases: [
+  { version: "3.31.0", date: "23 December 2026", groups: [
+    { h:"The courier's delivery form", items:[
+      "Products are scanned, no longer typed. A courier who cannot scan ticks <b>I cannot scan</b>, writes what was received and adds a photo.",
+      "A scan marks the unit Delivered and tells the person who sent the shipment, by email and in the app. Only a unit that is on its way can be marked this way.",
+      "What a courier writes by hand moves no unit. It goes to the App Admins and the warehouse managers of the site's region, and so does a scan of a unit that is not on its way.",
+      "Photos can be added again, in this form and with <b>Take a photo</b> in the scanner."
+    ]},
+    { h:"Signing out", items:[
+      "The app saves everything that is still waiting before it signs you out, and asks first if something could not be saved."
+    ]}
+  ]},
   { version: "3.30.0", date: "22 December 2026", groups: [
     { h:"The Audit Trail says what happened", items:[
       "Each line is a sentence: who did what, in which stage and for which subject, instead of a field name and a code. Older lines read this way too.",
@@ -22076,6 +22087,15 @@ function withTimeout(p, ms){
 
 /* One scanning path for every platform. The engine differs underneath; the operator
    sees the same camera, the same framing box and the same words either way. */
+/* Giving up on the camera. A field normally opens for typing; one that takes scans only (the
+   courier form) says what happens instead in its own `cannotScan`. */
+function scanByHand(id){
+  const h = SCANFIELDS[id] || {};
+  closeModal();
+  if(h.cannotScan) return h.cannotScan();
+  MANUAL_OPEN[id] = true; render();
+}
+function scanByHandWords(id, usual){ return (SCANFIELDS[id] || {}).cannotScan ? "I cannot scan it" : usual; }
 function startScan(id, label){
   /* The camera is taking over, so the wedge's claim on the caret ends here. Without
      this a phone that had once had a keystroke in the field would be handed focus
@@ -22083,6 +22103,7 @@ function startScan(id, label){
      picture the operator is trying to aim. */
   SCAN_FOCUS = null;
   if(!cameraPossible()){
+    if((SCANFIELDS[id] || {}).cannotScan) return scanByHand(id);
     MANUAL_OPEN[id] = true;
     toast("No camera scanner on this device — type it in, it will be recorded as hand-entered.", "warn");
     return render();
@@ -22113,12 +22134,12 @@ function startScan(id, label){
     '<button class="btn btn-primary" id="scan-photo" aria-label="Take a photo">' +
       '<svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" ' +
       'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="' + ICON.camera + '"/></svg></button>' +
-    '<button class="btn" id="scan-type">Enter by hand instead</button>' +
+    '<button class="btn" id="scan-type">' + scanByHandWords(id, "Enter by hand instead") + '</button>' +
     '<span class="spacer"></span>' +
     '<button class="btn btn-sm" id="scan-cam" hidden>Switch camera</button>' +
     '<button class="btn btn-sm" id="scan-torch">Flash</button></div>');
 
-  $("#scan-type").onclick = () => { MANUAL_OPEN[id] = true; closeModal(); render(); };
+  $("#scan-type").onclick = () => scanByHand(id);
 
   /* Photo fallback: the phone's own camera app focuses far better than a live web
      video stream (it does real autofocus / macro and shoots at full resolution), so
@@ -22442,7 +22463,7 @@ function startScan(id, label){
         const camLabel = (track && track.label) || "";
         msg.innerHTML = '<b>Still nothing.</b> Tap the picture to refocus, try Flash, hold the ' +
           'label ~15–20&nbsp;cm away and steady' + (backCams.length > 1 ? ', try <b>Switch camera</b>' : '') +
-          ', or <a href="#" id="scan-give-up">enter it by hand</a>.' +
+          ', or <a href="#" id="scan-give-up">' + scanByHandWords(id, "enter it by hand").toLowerCase() + '</a>.' +
           '<div class="hint mt-6">Readers: ' + esc(kit) +
           ' · built-in: ' + esc(detState) +
           ' · camera ' + video.videoWidth + '×' + video.videoHeight +
@@ -22450,7 +22471,7 @@ function startScan(id, label){
           ' · ' + passes + ' passes</div>';
         const giveUp = $("#scan-give-up");
         if(giveUp) giveUp.onclick = e => {
-          e.preventDefault(); MANUAL_OPEN[id] = true; closeModal(); render();
+          e.preventDefault(); scanByHand(id);
         };
       }
       schedule();
@@ -22562,12 +22583,12 @@ function scanOverlay(html, id){
   over.innerHTML = html +
     '<div class="row" style="justify-content:center;margin-top:4px">' +
       '<button class="btn btn-sm" id="scan-over-photo">Take a photo</button>' +
-      '<button class="btn btn-sm" id="scan-over-hand">Enter by hand</button>' +
+      '<button class="btn btn-sm" id="scan-over-hand">' + scanByHandWords(id, "Enter by hand") + '</button>' +
     '</div>';
   over.hidden = false;
   const ph = $("#scan-over-photo"), hd = $("#scan-over-hand");
   if(ph) ph.onclick = () => { const i = $("#scan-photo-input"); if(i) i.click(); };
-  if(hd) hd.onclick = () => { MANUAL_OPEN[id] = true; closeModal(); render(); };
+  if(hd) hd.onclick = () => scanByHand(id);
 }
 
 /* ============================================ SOURCE IMAGES (pressure / echo) =
@@ -23211,13 +23232,33 @@ function deliveryLinkHTML(){
       'For couriers and hospital reception. One short screen, nothing else is shown.</div>';
 }
 
+/* SIGNING OUT SAVES, AND DELETES NO RECORDS (the owner, 23 Dec 2026). What is still being typed or
+   uploaded is sent first, for as long as sending it is getting somewhere; the copy on this
+   device stays. Returns what the server still does not have. */
+async function saveBeforeSignOut(){
+  if(!S.backend || !S.me || S.me.actingAs) return 0;
+  flushAllSaves();
+  const left = () => OFF.ops.filter(o => o.user === S.me.email).length + pendingUploads().length +
+    new Set(Object.keys((S.db && S.db.unsaved) || {}).filter(id => S.db.unsaved[id] && !OFF.ops.some(o => o.pid === id))).size;
+  if(!left() && !savesOutstanding()) return 0;
+  const until = Date.now() + 15000;
+  await Promise.race([Promise.all([offFlush(), flushQueue()]), new Promise(r => setTimeout(r, 15000))]);
+  while(Date.now() < until && (savesOutstanding() || _flushing || OFF.flushing)) await new Promise(r => setTimeout(r, 200));
+  return left() || (savesOutstanding() ? 1 : 0);
+}
+let _signingOut = false;
 async function signOut(){
-  /* What this device recorded and the server has not had yet stays on the device - it is
-     sent when this person signs in here again. Said before they go, never after. */
-  const waiting = OFF.ops.filter(o => S.me && o.user === S.me.email);
-  if(S.backend && waiting.length && !S._signOutOk){
+  if(_signingOut) return;
+  _signingOut = true;
+  let waiting = 0;
+  try{ if(!S._signOutOk) waiting = await saveBeforeSignOut(); }
+  catch(e){ waiting = 1; }
+  finally{ _signingOut = false; }
+  /* What the server has still not had stays on the device - it is sent when this person signs
+     in here again. Said before they go, never after. */
+  if(waiting){
     modal("Changes are still waiting",
-      "<p><b>" + waiting.length + " change(s)</b> recorded on this device have not reached the server yet.</p>" +
+      "<p><b>" + waiting + " change(s)</b> recorded on this device have not reached the server yet.</p>" +
       "<p>They stay on this device and are sent the next time you sign in here. Do not clear this browser’s data, " +
       "and sign in on THIS device to send them.</p>",
       '<div class="row"><button class="btn" data-close="1">Stay signed in</button>' +
@@ -35516,7 +35557,7 @@ async function showDelivery(){
 
   /* One delivery can contain several units, so this screen collects a list, an
      optional note, and optional photos of what arrived — then reports them together. */
-  const DL = { items:[], note:"", photos:[], siteId:"", name:"", phone:"", inv:"" };
+  const DL = { items:[], cannot:false, manual:"", note:"", photos:[], siteId:"", name:"", phone:"", inv:"" };
   /* Opened from the QR code on an invoice: the site and the invoice number come with it.
      The site is only a starting choice - somebody who is somewhere else can change it. */
   try{
@@ -35525,7 +35566,7 @@ async function showDelivery(){
     DL.inv = String(q.get("inv") || "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 30);
   }catch(e){}
 
-  function confirmScreen(site, results){
+  function confirmScreen(site, results, manual){
     site = site || {};
     const unmatched = results.filter(r => !r.matched).length;
     b.innerHTML =
@@ -35534,48 +35575,37 @@ async function showDelivery(){
         'Please keep it at room temperature and notify the cath lab team that it has arrived.</div>' +
       '<div class="card m-0"><div class="card-bd">' +
         '<div class="kv"><b>Site</b> ' + esc(site.name || "") + '</div>' +
-        '<div class="kv"><b>Reported</b> ' + results.length + ' device(s)' +
-          (unmatched ? ' · ' + unmatched + ' not recognised' : '') + '</div>' +
+        (results.length ? '<div class="kv"><b>Scanned</b> ' + results.length + ' device(s)' +
+          (unmatched ? ' · ' + unmatched + ' to be checked' : '') + '</div>' : '') +
+        (manual ? '<div class="kv"><b>Your note</b> sent to the team</div>' : '') +
         '<div class="kv"><b>Contact</b> ' + esc(site.contact || "") + '</div>' +
         '<div class="kv"><b>Phone</b> ' + esc(site.phone || "") + '</div>' +
       '</div></div>' +
-      (unmatched ? '<div class="warn mt-12">Some product IDs could not be matched to ' +
-        'units we were expecting. The site team has been alerted to check them by hand — you do not ' +
-        'need to do anything else.</div>' : "") +
+      (unmatched || manual ? '<div class="warn mt-12">The team has been told and will check ' +
+        'what arrived. You do not need to do anything else.</div>' : "") +
       '<button class="btn btn-block mt-12" id="dl-again">Report another delivery</button>';
     $("#dl-again").onclick = showDelivery;
   }
 
-  function addCode(code, scanned){
+  function addCode(code){
     code = String(code || "").trim();
     if(!code) return;
-    /* A scanned label is four lines; the serial is one of them, and the serial is what
-       identifies the unit at the other end. Reduce it here, or the whole label travels
-       to the server and matches nothing.
-
-       This page has no account and no device list, so it parses the label rather than
-       looking anything up - and a label it cannot parse is passed through untouched, so
-       a courier is never blocked by a code this app does not recognise. Whether it
-       matches is the server's answer to give. */
-    if(window.DeviceQr && /[\r\n]/.test(code)){
-      try{ code = window.DeviceQr.parseDeviceQr(code).sn; }
+    /* The label carries more than the serial, and the serial is what identifies the unit. This
+       page has no account and no device list, so it reads the label and looks nothing up; a
+       code it cannot read is passed on as it is, and the server answers whether it matches. */
+    if(window.DeviceQr){
+      try{ code = window.DeviceQr.labelData(code).sn || code; }
       catch(e){ /* not a label we know - send what was scanned */ }
     }
-    if(DL.items.some(x => x.code.toUpperCase() === code.toUpperCase()))
+    if(DL.items.some(x => x.toUpperCase() === code.toUpperCase()))
       return toast("That device is already in the list.", "warn");
-    DL.items.push({ code, scanned: !!scanned }); paint();
+    DL.items.push(code); paint();
   }
-  function addCurrent(){ const el = $("#dl-scan"); if(el){ addCode(el.value, false); el.value = ""; } }
-  /* The input IS the scan field here (id "dl-scan"), which is what lets wireScanFields
-     bind the wedge handler to it below. It used to be called "dl-code" and was wired
-     with a plain Enter-submits handler of its own, so a hardware scanner reading the
-     real four-line label delivered only the FIRST line - the catalogue number - and
-     reported it as a hand-typed product ID. The other three lines were typed at a page
-     that had already re-rendered, and vanished.
-     wasManual is inverted rather than hard-coded: this used to record every delivery as
-     "scanned", including one somebody typed. */
-  SCANFIELDS["dl-scan"] = { label:"product label",
-    onCode:(code, wasManual) => addCode(code, !wasManual) };
+  /* SCANS ONLY (the owner, 23 Dec 2026). There is no field to type an ID into: a courier who cannot
+     scan ticks the box and writes what was received, which moves no unit and goes to the
+     operations and warehouse people. */
+  SCANFIELDS["dl-scan"] = { label:"product label", onCode:code => addCode(code),
+    cannotScan:() => { DL.cannot = true; paint(); const el = $("#dl-manual"); if(el) el.focus(); } };
 
   /* Shrink a captured photo to keep the upload small (public form, ~4MB body cap). */
   function resizePhoto(file, cb){
@@ -35595,28 +35625,28 @@ async function showDelivery(){
   }
 
   function paint(){
-    /* If any device was entered by hand (not scanned), a photo of the package and
-       labels is required so the team can identify what actually arrived. */
-    const needPhoto = DL.items.some(it => !it.scanned);
+    /* When it could not be scanned, a photo of the package and labels is required, so the
+       team can identify what actually arrived. */
+    const needPhoto = DL.cannot;
     b.innerHTML =
       '<div class="login-h"><h1>Report a delivery</h1>' +
         '<p>One short screen. You do not need an account.</p></div>' +
-      '<div class="field"><label class="req" for="dl-scan">Product ID / label code</label>' +
-        '<div class="row" style="gap:6px;flex-wrap:nowrap">' +
-          '<input type="text" id="dl-scan" placeholder="scan or type, e.g. DS-S-210726-0001" autocomplete="off">' +
-          '<button type="button" class="btn btn-primary" id="dl-scanbtn" style="flex:none">Scan</button>' +
-        '</div>' +
-        '<div class="hint">Scan the square code on the box, or type the ID printed next to it, ' +
-          'then <a href="#" id="dl-add">add it</a>.</div></div>' +
+      '<button type="button" class="btn btn-primary btn-block btn-lg mb-6" id="dl-scanbtn">' +
+        (DL.items.length ? "Scan another product" : "Scan the product") + '</button>' +
+      '<div class="hint mb-12">Point the camera at the square code on the box.</div>' +
       (DL.items.length ?
         '<div class="card m-0 mb-12"><div class="card-bd">' +
-          '<b>' + DL.items.length + ' device(s) to report</b>' +
+          '<b>' + DL.items.length + ' device(s) scanned</b>' +
           '<div class="tbl-wrap mt-6"><table><tbody>' +
-          DL.items.map((it,i) => '<tr><td class="mono">' + esc(it.code) +
-            (it.scanned ? '' : ' <span class="pill p-grey">typed</span>') + '</td>' +
+          DL.items.map((it,i) => '<tr><td class="mono">' + esc(it) + '</td>' +
             '<td style="text-align:right"><button class="btn btn-sm btn-danger" data-dl-rm="' + i + '">Remove</button></td></tr>').join("") +
           '</tbody></table></div></div></div>' : '') +
-      '<button class="btn btn-block mb-12" id="dl-more">Scan another device</button>' +
+      '<label class="check mb-12"><input type="checkbox" id="dl-cannot"' + (DL.cannot ? " checked" : "") + '> ' +
+        '<span>I cannot scan</span></label>' +
+      (DL.cannot ? '<div class="field"><label class="req" for="dl-manual">Which products did you receive?</label>' +
+        '<textarea id="dl-manual" rows="3" maxlength="2000" placeholder="e.g. 2 boxes, the IDs printed on the labels">' +
+          esc(DL.manual) + '</textarea>' +
+        '<div class="hint">This is sent to the team, who will check it.</div></div>' : '') +
       (DL.inv ? '<div class="note mb-12">Delivery of invoice <b>' + esc(DL.inv) + '</b>.</div>' : '') +
       '<div class="field"><label class="req" for="dl-site">Which site are you at?</label><select id="dl-site">' +
         '<option value="">— choose —</option>' +
@@ -35632,7 +35662,7 @@ async function showDelivery(){
           (needPhoto ? '' : ' (optional)') + '</label>' +
         '<div class="' + (needPhoto ? "warn" : "hint") + ' m-0 mb-6">' +
           'Please photograph <b>the package</b> and <b>the labels</b>.' +
-          (needPhoto ? ' A photo is <b>required</b> here because a code was entered by hand, not scanned.' : '') +
+          (needPhoto ? ' A photo is <b>required</b> here because the products were not scanned.' : '') +
           '</div>' +
         '<input type="file" accept="image/*" capture="environment" id="dl-photo-input" style="display:none">' +
         '<button type="button" class="btn' + (needPhoto ? " btn-primary" : "") + '" id="dl-photo-btn" aria-label="Take a photo">' +
@@ -35655,15 +35685,8 @@ async function showDelivery(){
   function wire(){
     $("#dl-back").onclick = e => { e.preventDefault(); location.hash = ""; showLogin(); };
     $("#dl-scanbtn").onclick = () => startScan("dl-scan", "product label");
-    $("#dl-more").onclick = () => startScan("dl-scan", "product label");
-    $("#dl-add").onclick = e => { e.preventDefault(); addCurrent(); };
-    /* The wedge handler owns Enter on this field now - it ends a LINE, and the four
-       lines are delivered together once the keystrokes stop. The local handler this
-       replaces submitted on the FIRST Enter, so a hardware scan of the real label added
-       the catalogue number as a product ID and threw the serial away. Typing still works
-       unchanged: Enter (or leaving the field) commits what is there, and a payload that
-       arrived at human speed is still recorded as hand-entered. */
-    wireScanFields();
+    $("#dl-cannot").onchange = e => { DL.cannot = e.target.checked; paint(); };
+    if($("#dl-manual")) $("#dl-manual").oninput = e => { DL.manual = e.target.value; clearWhy("dl-why"); };
     $$("[data-dl-rm]").forEach(bn => bn.onclick = () => { DL.items.splice(+bn.dataset.dlRm, 1); paint(); });
     $("#dl-site").onchange = e => { DL.siteId = e.target.value; clearWhy("dl-why"); };
     $("#dl-name").oninput = e => { DL.name = e.target.value; };
@@ -35677,57 +35700,67 @@ async function showDelivery(){
   }
 
   async function submit(){
-    const codeEl = $("#dl-scan"); if(codeEl && codeEl.value.trim()) addCurrent();
-    if(!DL.items.length) return showWhy("dl-why", "Scan or enter at least one product ID.");
+    const manual = DL.cannot ? DL.manual.trim() : "";
+    if(DL.cannot && manual.length < 3) return showWhy("dl-why", "Write which products you received.");
+    if(!DL.items.length && !manual) return showWhy("dl-why", "Scan at least one product, or tick “I cannot scan”.");
     if(!DL.siteId)       return showWhy("dl-why", "Choose which site you are at.");
     if(!DL.name.trim() || !DL.phone.trim()) return showWhy("dl-why", "Your name and phone are required.");
-    if(DL.items.some(it => !it.scanned) && !DL.photos.length)
-      return showWhy("dl-why", "A code was entered by hand — please add a photo of the package and the labels before reporting.");
+    if(manual && !DL.photos.length)
+      return showWhy("dl-why", "Please add a photo of the package and the labels before reporting.");
     clearWhy("dl-why");
-    const codes = DL.items.map(x => x.code);
+    const codes = DL.items.slice();
     const site = siteById(DL.siteId);
 
     if(S.backend){
       const go = $("#dl-go"); if(go) go.disabled = true;
       try{
         const out = await api("POST", "/api/deliveries/report",
-          { codes, siteId:DL.siteId, reporterName:DL.name.trim(), reporterPhone:DL.phone.trim(),
-            note:((DL.inv ? "Invoice " + DL.inv + ". " : "") + DL.note.trim()).trim(), photos:DL.photos });
-        confirmScreen(out.site || site, out.results || codes.map(c => ({ code:c, matched:false })));
+          { codes, scanned:true, manualNote:manual, invoice:DL.inv, siteId:DL.siteId,
+            reporterName:DL.name.trim(), reporterPhone:DL.phone.trim(), note:DL.note.trim(), photos:DL.photos });
+        confirmScreen(out.site || site, out.results || codes.map(c => ({ code:c, matched:false })), !!manual);
       }catch(e){ if(go) go.disabled = false; showWhy("dl-why", e.message || "Could not report the delivery."); }
       return;
     }
 
     // ---- standalone (local) — photos are not persisted without a server ----
-    const results = [];
+    const results = [], odd = [], sent = new Map();
     for(const code of codes){
       const d = findDeviceByCode(code);
-      /* A courier saying "delivered" does not move the unit into anybody's stock -
-         only a verified arrival or an authorised override does. This page needs no
-         account at all, which is the other reason it must not relocate stock: it
-         would let anyone holding a serial number file a unit into a site. */
-      if(d){ d.destinationId = d.destinationId || DL.siteId; d.status = "DELIVERED"; }
-      results.push({ code, matched: !!d });
+      /* The server's rule (deviceService.reportDelivery): only a unit on its way is confirmed,
+         and it does not move into anybody's stock. */
+      if(d && d.status === "ON_WAY"){
+        d.status = "DELIVERED";
+        const sh = (S.db.shipments || []).find(x => x.shipmentId === d.masterPackId);
+        const from = sh && S.db.users.find(u => u.email === sh.sentBy), by = from ? from.id : "";
+        sent.set(by, (sent.get(by) || []).concat(d.sn));
+      }else if(!d || d.status !== "DELIVERED") odd.push(code);
+      results.push({ code, matched: !!d && d.status === "DELIVERED" });
     }
     const matched = results.filter(r => r.matched).length;
-    S.db.notifications.unshift({ id:uid("ntf"), ts:nowISO(),
-      text:"Delivery reported at " + site.name + " by " + DL.name + " (" + DL.phone + "): " +
-           results.length + " device(s), " + matched + " matched" +
-           (DL.note ? " — note: " + DL.note : "") + (DL.photos.length ? " — " + DL.photos.length + " photo(s)" : "") + ".",
-      forRoles:["ADMIN","CPM","WH_ADMIN"], locationId:DL.siteId, read:false, forUserIds:[] });
+    const tell = (text, forRoles, forUserIds) => S.db.notifications.unshift({ id:uid("ntf"), ts:nowISO(), text,
+      forRoles, forUserIds, locationId:DL.siteId, read:false });
+    const who = DL.name + " (" + DL.phone + ")";
+    sent.forEach((sns, by) => tell("Delivered at " + site.name + " (scanned by " + who + "): " + sns.join(", ") + ".",
+      by ? [] : ["ADMIN","WH_ADMIN"], by ? [by] : []));
+    if(odd.length || manual)
+      tell("Delivery reported at " + site.name + " by " + who + ": " +
+        [manual ? "the courier could not scan and wrote: " + manual : "",
+         odd.length ? odd.join(", ") + " scanned, but not on its way" : ""].filter(Boolean).join(" · ") + ".",
+        ["ADMIN","WH_ADMIN"], []);
     S.db.logs.unshift({ id:uid("log"), timestamp:nowISO(),
-      action:"Delivery reported (public form) — " + results.length + " device(s)", locationId:DL.siteId,
+      action:"Delivery reported (public form)", locationId:DL.siteId,
       userName:DL.name + " (no account)", role:"DELIVERY_RECIPIENT",
-      stateChanges:matched + " matched → Delivered (unverified)",
-      comments:"Codes: " + codes.join(", ") + (DL.note ? " | note: " + DL.note : "") + " | phone " + DL.phone,
-      highPriority: matched < results.length });
+      stateChanges:matched + " scanned → Delivered (unverified)" + (manual ? "; written by hand, nothing changed" : ""),
+      comments:"Scanned: " + codes.join(", ") + (manual ? " | written by hand: " + manual : "") +
+        (DL.note ? " | note: " + DL.note : "") + " | phone " + DL.phone,
+      highPriority: !!(odd.length || manual) });
     S.db.backupQueue.unshift({ id:uid("bkp"), path:site.name + "/Condition_Reports",
       filename:"delivery_report_" + Date.now() + ".json",
       content:JSON.stringify({ type:"CASUAL_DELIVERY_REPORT", site:site.name, siteId:DL.siteId,
-        reportedBy:{ name:DL.name, phone:DL.phone }, results, note:DL.note, photos:DL.photos.length, at:nowISO() }),
+        reportedBy:{ name:DL.name, phone:DL.phone }, results, writtenByHand:manual, note:DL.note, photos:DL.photos.length, at:nowISO() }),
       ts:nowISO(), synced:false, syncNote:"Queued" });
     saveDB(S.db);
-    confirmScreen(site, results);
+    confirmScreen(site, results, !!manual);
   }
 
   paint();
